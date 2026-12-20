@@ -270,15 +270,15 @@ function resultHTML(){
 }
 
 function collectAIQuestions(item){
- const d=item?.result||{},out=[],add=(list,section)=>{(Array.isArray(list)?list:[]).forEach((q,i)=>{if(Array.isArray(q.options)&&q.options.length>=2)out.push({question:q.question||q.q||'',translation:q.translation||'',options:q.options,answer:Number(q.answer??q.a??0),explanation:q.explanation||'',section,index:i,sourceId:item.id})})};
- if(item.kind==='exam'){add(d.listening?.questions,'Nghe hiểu');add(d.reading?.questions,'Đọc hiểu');add(d.languageQuestions,'Ngôn ngữ')}else add(d.questions,'');
+ const d=item?.result||{},out=[],add=(list,section,audioText='')=>{(Array.isArray(list)?list:[]).forEach((q,i)=>{if(Array.isArray(q.options)&&q.options.length>=2)out.push({question:q.question||q.q||'',translation:q.translation||'',options:q.options,answer:Number(q.answer??q.a??0),explanation:q.explanation||'',section,index:i,sourceId:item.id,audioText})})};
+ if(item.kind==='exam'){add(d.listening?.questions,'Nghe hiểu',(d.listening?.audioScript||[]).map(x=>x.text||'').join('。'));add(d.reading?.questions,'Đọc hiểu');add(d.languageQuestions,'Ngôn ngữ')}else if(item.kind==='listening')add(d.questions,'Nghe hiểu',(d.audioScript||[]).map(x=>x.text||'').join('。'));else add(d.questions,'');
  return out;
 }
 function startAITask(qs,title,mode){if(!qs.length){AI_TASK_TAB='bank';return rd()}AI_QSESSION={questions:qs.map(q=>({...q,options:q.options.slice(),selected:null})),index:0,score:0,title,mode,done:false};AI_REVIEW=null;tab='tasks';AI_TASK_TAB='session';rd()}
 function finishAITask(){const s=AI_QSESSION;if(!s||s.done)return;s.done=true;s.completedAt=Date.now();const a={id:'at_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),title:s.title,mode:s.mode,score:s.score,total:s.questions.length,completedAt:s.completedAt,questions:s.questions.map(q=>({...q}))};AI_ATTEMPTS.unshift(a);AI_ATTEMPTS=AI_ATTEMPTS.slice(0,100);persistAIAttempts();AI_TASK_TAB='result';rd()}
 function taskQuestionHTML(q,i,review=false){
  const a=Number(q.answer),s=q.selected;
- return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' · '+E(q.section||'')+'</div><h3>'+E(q.question)+'</h3>'+(q.translation?'<p class=mut>'+E(q.translation)+'</p>':'')+'<div class=ai-task-options>'+q.options.map((o,j)=>'<div class="ai-task-option '+(review?(j===a?'correct':j===s&&s!==a?'incorrect':''):(j===s?'selected':''))+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(review&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(review?'<p class=ai-task-feedback>'+(s===a?'✓ Trả lời đúng':'Đáp án đúng: '+E(q.options[a]||''))+'</p><p class=mut>'+E(q.explanation||'')+'</p>':'')+'</article>';
+ return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' · '+E(q.section||'')+'</div>'+(q.audioText?'<button data-say="'+E(q.audioText)+'">▶ Nghe đoạn thoại</button>':'')+'<h3>'+E(q.question)+'</h3>'+(q.translation?'<p class=mut>'+E(q.translation)+'</p>':'')+'<div class=ai-task-options>'+q.options.map((o,j)=>'<div class="ai-task-option '+(review?(j===a?'correct':j===s&&s!==a?'incorrect':''):(j===s?'selected':''))+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(review&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(review?'<p class=ai-task-feedback>'+(s===a?'✓ Trả lời đúng':'Đáp án đúng: '+E(q.options[a]||''))+'</p><p class=mut>'+E(q.explanation||'')+'</p>':'')+'</article>';
 }
 function taskViewHTML(){
  const tabs=[['bank','Kho bài'],['history','Lịch sử làm bài'],['random','Luyện ngẫu nhiên']];
