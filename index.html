@@ -133,6 +133,52 @@ body.practice-session .practice-result{border:0;border-radius:28px;background:li
  body.practice-session .timer-row{gap:7px;padding:8px 9px}
 }
 @media(max-width:380px){body.practice-view .practice-tile{min-height:150px}body.practice-session .answer-grid{grid-template-columns:1fr}}
+
+/* Calm, accessible practice UI: prioritize legibility over decorative color */
+body.practice-view,body.practice-session{background:#f6f7f8;color:#20252b}
+body.practice-view .practice-hero{background:#fff;border:1px solid #e6e8eb;box-shadow:none;border-radius:18px}
+body.practice-view .practice-hero h2{color:#20252b}
+body.practice-view .practice-stats span{background:#f5f6f7;border:1px solid #e8eaed;color:#59616b}
+body.practice-view .practice-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+body.practice-view .practice-tile{background:#fff!important;color:#20252b;border:1px solid #e5e8eb;border-radius:16px;box-shadow:0 2px 8px rgba(25,35,45,.035);min-height:180px;transition:border-color .18s,box-shadow .18s,transform .18s}
+body.practice-view .practice-tile:before{display:none}
+body.practice-view .practice-tile:hover{background:#fff!important;border-color:#aeb8c2;box-shadow:0 7px 18px rgba(25,35,45,.07);transform:translateY(-2px)}
+body.practice-view .practice-tile b{color:#20252b}
+body.practice-view .practice-tile .mut{color:#727b85}
+body.practice-view .practice-icon{background:#f0f2f4;color:#45515d}
+body.practice-view .tile-cta{background:#f1f3f5;color:#45515d}
+body.practice-view .srs-panel{background:#fff;color:#20252b;border:1px solid #e5e8eb;box-shadow:none;border-radius:18px}
+body.practice-view .srs-panel:after{display:none}
+body.practice-view .srs-panel h3{color:#20252b}
+body.practice-view .srs-panel .mut,body.practice-view .srs-panel .eyebrow{color:#6f7882}
+body.practice-view .srs-panel .pri{background:#202a34;color:#fff;box-shadow:none}
+body.practice-view .practice-settings{background:#fff;border:1px solid #e5e8eb;border-radius:16px}
+body.practice-session .session-top{border:1px solid #e1e5e8;border-radius:18px;box-shadow:none}
+body.practice-session .progress-track,body.practice-session .timer-track{background:#e9ecef}
+body.practice-session .progress-track i,body.practice-session .timer-track i{background:#647789}
+body.practice-session .timer-chip{background:#f1f3f5;color:#4d5965}
+body.practice-session .question-panel{box-shadow:0 3px 16px rgba(25,35,45,.045);border:1px solid #e8ebee;border-radius:20px}
+body.practice-session .modern-flash{background:#fff;border:1px solid #e4e8eb;box-shadow:0 5px 22px rgba(25,35,45,.055);border-radius:20px}
+body.practice-session .modern-flash .flash-word{color:#20252b}
+body.practice-session .modern-flash .flash-hint,body.practice-session .modern-flash small,body.practice-session .modern-flash .flash-pinyin,body.practice-session .modern-flash .flash-meaning,body.practice-session .modern-flash .flash-example{color:#4f5a65}
+body.practice-session .modern-flash .flash-meaning{font-weight:700}
+body.practice-session .answer-option{border:1px solid #dce2e7;border-radius:15px;box-shadow:none}
+body.practice-session .answer-option:hover:not(:disabled){background:#f6f8fa;border-color:#9eabb7}
+body.practice-session .answer-option span{background:#f1f3f5;border:0;color:#52606d}
+body.practice-session .answer-option.is-correct{border-color:#75b58d;background:#f2faf5}
+body.practice-session .answer-option.is-wrong{border-color:#d9a19b;background:#fff7f5}
+body.practice-session .listen-big{background:#eef2f5;color:#394b5a;box-shadow:none}
+body.practice-session .small-audio{background:#f0f3f5;color:#465866}
+body.practice-session .answer-feedback.good{background:#f1f8f3;color:#315b40}
+body.practice-session .answer-feedback.wrong{background:#fbf4f2;color:#75483f}
+body.practice-session .han-input{display:block;width:min(100%,520px);margin:22px auto 10px;padding:16px 18px;border:1.5px solid #cfd6dc;border-radius:13px;background:#fff;color:#20252b;font:inherit;font-size:19px;outline:none}
+body.practice-session .han-input:focus{border-color:#647789;box-shadow:0 0 0 3px rgba(100,119,137,.12)}
+body.practice-session .hint-area{min-height:22px;color:#59636e;line-height:1.65}
+body.practice-session .hint-area p{margin:6px 0}
+body.practice-session .hint-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+body.practice-session .hint-actions button{border:1px solid #dce2e7;border-radius:12px;padding:11px 16px;background:#f7f8f9;color:#34414d;font-weight:650}
+body.practice-session .hint-actions button.pri{background:#344554;color:white;border-color:#344554}
+@media(max-width:760px){body.practice-view .practice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.practice-view .practice-tile{min-height:150px}body.practice-session .han-input{font-size:17px;padding:14px}}
 </style></head><body><main>
 <header><div class=logo>學</div><h1>Học tiếng Trung</h1><span id=cnt></span></header>
 <div id="v"></div></main>
@@ -159,10 +205,10 @@ const rows=()=>W.filter(w=>fl(w)&&(!S||(w.w+w.p+w.m).toLowerCase().includes(S)))
 const V={
 list:()=>`<p class=mut>${W.length} từ. ${E(MSG)} Mỗi dòng: từ | pinyin | loại từ | nghĩa | ví dụ (nghĩa) | ghi chú</p><textarea id=ta placeholder="Dán danh sách từ vựng vào đây"></textarea><div class=row><button class=pri data-a=add>Thêm từ</button><input type=file id=fl accept=".csv,.txt,.tsv"><button data-a=demo>Tải lại từ CSV</button></div><div class=row>${tf()}</div><input type=search id=q placeholder="Tìm từ..." value="${E(S)}"><div id=tb>${rows()}</div>`,
 card:()=>{
- const modes=[['flash','Flashcard','Lật thẻ và tự nhớ nghĩa','▤'],['quiz','Trắc nghiệm','Chọn nghĩa hoặc từ phù hợp','☑'],['match','Nối từ','Ghép chữ Hán với nghĩa','⠿'],['py','Pinyin','Nhận diện cách đọc','拼'],['listenpick','Nghe chọn','Nghe rồi chọn đáp án','♫']];
+ const modes=[['flash','Flashcard','Lật thẻ và tự nhớ nghĩa','▤'],['quiz','Trắc nghiệm','Chọn nghĩa hoặc từ phù hợp','☑'],['py','Gõ chữ Hán','Nhập chữ phồn thể từ nghĩa và gợi ý','文'],['listenpick','Nghe chọn','Nghe rồi chọn đáp án','♫']];
  const due=W.filter(w=>w.srs&&w.srs.due<=Date.now()).length;
  if(!C||!C.session){
-  return `<section class="practice-hero"><div class=eyebrow>KHÔNG GIAN HỌC TẬP</div><h2>Luyện tập từ vựng</h2><p>Chọn cách học phù hợp. Tiến độ và lịch ôn được lưu trên thiết bị này.</p><div class=practice-stats><span>📚 <b>${W.length}</b> từ</span><span>✓ <b>${W.filter(w=>w.k).length}</b> đã thuộc</span><span>⏰ <b>${due}</b> đến hạn ôn</span></div></section><div class=practice-grid>${modes.map(([id,name,desc,ic])=>`<button class="practice-tile" data-a=practice-mode data-mode=${id}><span class=practice-icon>${ic}</span><b>${name}</b><span class=mut>${desc}</span><span class=tile-cta>Bắt đầu →</span></button>`).join('')}</div><section class=srs-panel><div><span class=eyebrow>GHI NHỚ DÀI HẠN</span><h3>Ôn tập ngắt quãng</h3><p class=mut>Ưu tiên từ bạn hay quên và những từ đã đến hạn ôn.</p></div><div class=srs-bottom><div class=srs-count><b>${due}</b><span>từ cần ôn hôm nay</span></div><button class=pri data-a=srs-start ${W.length?'':'disabled'}>Bắt đầu ôn tập</button></div></section><section class=practice-settings><label for=practice-time>Thời gian mỗi câu</label><select id=practice-time><option value=0>Không giới hạn</option><option value=15>15 giây</option><option value=30 selected>30 giây</option><option value=45>45 giây</option><option value=60>60 giây</option></select><p class=mut>Áp dụng cho trắc nghiệm, pinyin, nối từ và nghe chọn.</p></section>${sel()}`;
+  return `<section class="practice-hero"><div class=eyebrow>KHÔNG GIAN HỌC TẬP</div><h2>Luyện tập từ vựng</h2><p>Chọn cách học phù hợp. Tiến độ và lịch ôn được lưu trên thiết bị này.</p><div class=practice-stats><span>📚 <b>${W.length}</b> từ</span><span>✓ <b>${W.filter(w=>w.k).length}</b> đã thuộc</span><span>⏰ <b>${due}</b> đến hạn ôn</span></div></section><div class=practice-grid>${modes.map(([id,name,desc,ic])=>`<button class="practice-tile" data-a=practice-mode data-mode=${id}><span class=practice-icon>${ic}</span><b>${name}</b><span class=mut>${desc}</span><span class=tile-cta>Bắt đầu →</span></button>`).join('')}</div><section class=srs-panel><div><span class=eyebrow>GHI NHỚ DÀI HẠN</span><h3>Ôn tập ngắt quãng</h3><p class=mut>Ưu tiên từ bạn hay quên và những từ đã đến hạn ôn.</p></div><div class=srs-bottom><div class=srs-count><b>${due}</b><span>từ cần ôn hôm nay</span></div><button class=pri data-a=srs-start ${W.length?'':'disabled'}>Bắt đầu ôn tập</button></div></section><section class=practice-settings><label for=practice-time>Thời gian mỗi câu</label><select id=practice-time><option value=0>Không giới hạn</option><option value=15>15 giây</option><option value=30 selected>30 giây</option><option value=45>45 giây</option><option value=60>60 giây</option></select><p class=mut>Áp dụng cho trắc nghiệm, gõ chữ Hán và nghe chọn.</p></section>${sel()}`;
  }
  if(C.empty)return `<section class=practice-result><h2>Chưa có từ phù hợp</h2><p class=mut>Hãy thêm hoặc tải từ vựng trước khi luyện tập.</p><button class=pri data-a=practice-exit>Quay lại</button></section>`;
  if(C.done)return `<section class=practice-result><div class=result-mark>✓</div><div class=eyebrow>HOÀN THÀNH PHIÊN HỌC</div><h2>${C.s}/${C.it.length} câu đúng</h2><p class=mut>${C.s===C.it.length?'Tuyệt vời! Bạn đã trả lời chính xác tất cả.':'Tiếp tục ôn những từ chưa chắc nhé.'}</p><div class=practice-actions><button class=pri data-a=practice-retry>Làm lại</button><button data-a=practice-exit>Về luyện tập</button></div></section>`;
@@ -171,10 +217,10 @@ card:()=>{
   return `<div class=session-top><button class=back-btn data-a=practice-exit>← Luyện tập</button><span>FLASHCARD</span><b>${C.i+1} / ${C.it.length}</b></div><div class=progress-track><i style="width:${(C.i+1)/C.it.length*100}%"></i></div><button class="flash-card modern-flash" data-a=flip><div class=flash-word>${E(w.w)}</div>${C.f?`<div class=flash-pinyin>${E(w.p)}</div><div class=flash-meaning>${E(w.m)}</div><div class=flash-example>${E(w.ex||w.nt||'')}</div>`:`<div class=flash-hint>Nhớ nghĩa và cách dùng trước khi lật thẻ</div>`}<small>${C.f?'Chạm để ẩn đáp án':'Chạm để lật thẻ'}</small></button><div class=flash-controls><button data-a=play>🔊 Nghe</button><button data-a=mark0>Chưa thuộc</button><button class=pri data-a=mark1>Đã thuộc ✓</button></div><div class=mut style="text-align:center">Phím Space để lật thẻ · ← Trước · → Tiếp</div>`;
  }
  const w=C.it[C.i],mode=C.kind,seconds=C.limit?Math.max(0,Math.ceil((C.deadline-Date.now())/1000)):null;
- const prompt=mode==='listenpick'?'<div class=listen-prompt><button class=listen-big data-a=playq>▶</button><b>Nghe và chọn nghĩa</b><span class=mut>Âm thanh tự phát khi câu hỏi xuất hiện</span></div>':mode==='py'?`<div class=question-word>${E(w.w)}</div><div class=mut>Chọn Pinyin chính xác</div>`:mode==='match'?`<div class=question-word>${E(w.w)}</div><div class=mut>Chọn nghĩa tương ứng</div>`:mode==='vi2zh'?`<div class=question-word question-vn>${E(w.m)}</div><div class=mut>Chọn từ tiếng Trung</div>`:`<div class=question-word>${E(w.w)}</div><div class=mut>${E(w.p)}</div><div class=mut>Chọn nghĩa phù hợp</div>`;
- const label=o=>mode==='py'?o.p:mode==='vi2zh'?o.w:o.m;
- const feedback=C.answer==null?'':C.correct?`<div class=answer-feedback good><b>✓ Chính xác!</b><span>Đang chuyển sang câu tiếp theo…</span></div>`:`<div class=answer-feedback wrong><b>Chưa chính xác</b><span>Đáp án đúng: <strong>${E(label(w))}</strong></span><p><b>Pinyin:</b> ${E(w.p)} · <b>Nghĩa:</b> ${E(w.m)}</p><p>${E(w.nt||'')}</p><p>${E(w.ex||'')}</p><button data-a=next-question>Đã hiểu · Câu tiếp theo →</button></div>`;
- return `<div class=session-top><button class=back-btn data-a=practice-exit>← Luyện tập</button><span>${E(({quiz:'TRẮC NGHIỆM',match:'NỐI TỪ',py:'LUYỆN PINYIN',listenpick:'NGHE CHỌN'})[mode]||'LUYỆN TẬP')}</span><b>Câu ${C.i+1} / ${C.it.length}</b></div><div class=progress-track><i style="width:${(C.i+1)/C.it.length*100}%"></i></div><div class=timer-row><span class=timer-chip>★ ${C.s} điểm</span><span id=timer-label class=timer-chip ${seconds!==null&&seconds<=5?'data-urgent=1':''}>${seconds===null?'∞':seconds+'s'}</span><div class=timer-track><i id=timer-fill style="width:${C.limit?Math.max(0,seconds/C.limit*100):100}%"></i></div></div><section class=question-panel>${prompt}${mode==='listenpick'?'':`<button class=small-audio data-a=playq>🔊 Nghe lại</button>`}<div class=answer-grid>${C.o.map((o,j)=>`<button class="answer-option ${C.answer==null?'':o===w?'is-correct':C.answer===j?'is-wrong':''}" data-a=answer data-i=${j} ${C.answer!=null?'disabled':''}><span>${j+1}</span><b>${E(label(o))}</b></button>`).join('')}</div>${feedback}</section><div class=keyboard-hint>Chọn đáp án bằng phím 1–4</div>`;
+ const prompt=mode==='listenpick'?'<div class=listen-prompt><button class=listen-big data-a=playq>▶</button><b>Nghe và chọn nghĩa</b><span class=mut>Âm thanh tự phát khi câu hỏi xuất hiện</span></div>':mode==='py'?`<div class=question-word question-vn>${E(w.m)}</div><div class=mut>Nhập chữ Hán phồn thể tương ứng</div><input id=han-input class=han-input type=text autocomplete=off autocapitalize=off spellcheck=false placeholder="Nhập chữ Hán..." value="${E(C.typed||'')}"><div class=hint-area>${C.hint>=1?`<p><b>Pinyin:</b> ${E(w.p)}</p>`:''}${C.hint>=2?`<p><b>Ví dụ:</b> ${E(w.ex||w.nt||'Chưa có ví dụ cho từ này.')}</p>`:''}</div><div class=hint-actions><button data-a=py-hint>💡 Gợi ý ${C.hint>=2?'(đã mở hết)':C.hint===1?'(thêm gợi ý)':''}</button><button class=pri data-a=py-submit>Kiểm tra</button></div>`:mode==='vi2zh'?`<div class=question-word question-vn>${E(w.m)}</div><div class=mut>Chọn từ tiếng Trung</div>`:`<div class=question-word>${E(w.w)}</div><div class=mut>${E(w.p)}</div><div class=mut>Chọn nghĩa phù hợp</div>`;
+ const label=o=>mode==='vi2zh'?o.w:o.m;
+ const feedback=C.answer==null?'':C.correct?`<div class=answer-feedback good><b>✓ Chính xác!</b><span>Đang chuyển sang câu tiếp theo…</span></div>`:`<div class=answer-feedback wrong><b>${mode==='py'?'Chưa đúng chính tả':'Chưa chính xác'}</b><span>Đáp án đúng: <strong>${E(w.w)}</strong> · ${E(w.p)}</span><p><b>Nghĩa:</b> ${E(w.m)}</p><p>${E(w.nt||'')}</p><p>${E(w.ex||'')}</p><button data-a=next-question>Đã hiểu · Câu tiếp theo →</button></div>`;
+ return `<div class=session-top><button class=back-btn data-a=practice-exit>← Luyện tập</button><span>${E(({quiz:'TRẮC NGHIỆM',py:'GÕ CHỮ HÁN',listenpick:'NGHE CHỌN'})[mode]||'LUYỆN TẬP')}</span><b>Câu ${C.i+1} / ${C.it.length}</b></div><div class=progress-track><i style="width:${(C.i+1)/C.it.length*100}%"></i></div><div class=timer-row><span class=timer-chip>★ ${C.s} điểm</span><span id=timer-label class=timer-chip ${seconds!==null&&seconds<=5?'data-urgent=1':''}>${seconds===null?'∞':seconds+'s'}</span><div class=timer-track><i id=timer-fill style="width:${C.limit?Math.max(0,seconds/C.limit*100):100}%"></i></div></div><section class=question-panel>${prompt}${mode==='listenpick'?'':`<button class=small-audio data-a=playq>🔊 Nghe lại</button>`}${mode==='py'?'':`<div class=answer-grid>${C.o.map((o,j)=>`<button class="answer-option ${C.answer==null?'':o===w?'is-correct':C.answer===j?'is-wrong':''}" data-a=answer data-i=${j} ${C.answer!=null?'disabled':''}><span>${j+1}</span><b>${E(label(o))}</b></button>`).join('')}</div>`}${feedback}</section><div class=keyboard-hint>Chọn đáp án bằng phím 1–4</div>`;
 },
 quiz:()=>{if(!Q)return V.card();if(Q.empty)return V.card()+`<p class=mut>Không đủ từ phù hợp cho chế độ này. Hãy tải thêm từ vựng.</p>`;if(Q.done)return V.card()+`<div class=card><div class=big2>${Q.s}/${Q.it.length}</div><p class=mut>Hoàn thành lượt luyện tập.</p><button class=pri data-a=practice-start>Làm lại</button></div>`;const w=Q.it[Q.i],m=Q.mode||'zh2vi';const prompt=m==='listenpick'?'<div class=big2>Nghe và chọn nghĩa</div><button class=pri data-a=playq>▶ Phát âm</button>':m==='py'?'<div class=big2>Chọn Pinyin đúng</div><div class=big>'+E(w.w)+'</div>':m==='match'?'<div class=big2>Nối từ với nghĩa</div><div class=big>'+E(w.w)+'</div>':m==='vi2zh'?'<div class=big2>'+E(w.m)+'</div>':m==='listen'?'<button class=pri data-a=playq>🔊 Nghe từ</button>':m==='fill'?'<div class=big2>'+E(zh(w).replace(w.w,'＿＿'))+'</div>':'<div class=big>'+E(w.w)+'</div><div>'+E(w.p)+'</div>';const label=o=>m==='py'?o.p:m==='vi2zh'?o.w:o.m;return V.card()+`<div class=pg><i style="width:${Q.i/Q.it.length*100}%"></i></div><p class=mut>Câu ${Q.i+1}/${Q.it.length}</p><div class=card>${prompt}</div>${Q.o.map((o,j)=>`<button class="opt ${Q.a==null?'':o===w?'ok':Q.a===j?'no':''}" data-a=ans data-i=${j} ${Q.a!=null?'disabled':''}>${E(label(o))}</button>`).join('')}${Q.a!=null?`<button class=pri data-a=nx>Tiếp tục →</button>`:''}`},
 read:()=>`${sel()}<button class=pri data-a=ai ${R&&R.l?'disabled':''}>${R&&R.l?'Đang tạo...':'Tạo bài đọc bằng AI'}</button>${R&&R.err?`<p class=mut>${E(R.err)}</p>`:''}${R&&R.zh?`<div class=card style="text-align:left"><div class=big2>${E(R.zh)}</div><button data-say="${E(R.zh)}">🔊 Nghe</button><details><summary>Pinyin và nghĩa</summary><p>${E(R.py||'')}</p><p>${E(R.vi||'')}</p></details></div>${(R.qs||[]).map((q,i)=>`<div class=card style="text-align:left"><b>${E(q.q)}</b><div class=mut>${E(q.vi||'')}</div>${(q.opts||[]).map((o,j)=>`<button class="opt ${R.an[i]==null?'':j==q.a?'ok':R.an[i]==j?'no':''}" data-a=rq data-i=${i} data-j=${j}>${E(o)}</button>`).join('')}</div>`).join('')}`:''}`,
@@ -184,7 +230,7 @@ V.home=()=>{const known=W.filter(w=>w.k).length,percent=W.length?Math.round(know
 <div class=row style="gap:12px"><div class=card style="flex:1;min-width:130px;text-align:left;margin:0"><div class=mut>Tổng từ vựng</div><div class=big2>${W.length}</div></div><div class=card style="flex:1;min-width:130px;text-align:left;margin:0"><div class=mut>Đã ghi nhớ</div><div class=big2>${known}</div></div><div class=card style="flex:1;min-width:130px;text-align:left;margin:0"><div class=mut>Tỷ lệ ghi nhớ</div><div class=big2>${percent}%</div></div></div>
 <div class=card style="text-align:left"><div class=row style="justify-content:space-between;align-items:center;margin-top:0"><b>Tiến độ từ vựng</b><span class=mut>${known}/${W.length} từ</span></div><div class=pg><i style="width:${percent}%"></i></div><p class=mut>Đánh dấu từ đã thuộc trong mục Từ vựng hoặc Flashcard để cập nhật tiến độ.</p></div>
 <h3>Tiếp tục học</h3><div class=row><button class=pri data-t=card>Ôn flashcard</button><button data-t=card>Luyện tập</button><button data-t=read>Luyện cùng AI</button></div>
-<h3>Khu vực học tập</h3><div class=row><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=list><b>Từ vựng</b><div class=mut>Tra cứu và lọc từ</div></button><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=card><b>Flashcard</b><div class=mut>Ghi nhớ mặt chữ</div></button></div><div class=row><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=card><b>Luyện tập</b><div class=mut>Flashcard, trắc nghiệm, nối từ, pinyin và nghe chọn</div></button><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=read><b>AI học tập</b><div class=mut>Tạo nội dung theo từ vựng</div></button></div>
+<h3>Khu vực học tập</h3><div class=row><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=list><b>Từ vựng</b><div class=mut>Tra cứu và lọc từ</div></button><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=card><b>Flashcard</b><div class=mut>Ghi nhớ mặt chữ</div></button></div><div class=row><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=card><b>Luyện tập</b><div class=mut>Flashcard, trắc nghiệm, gõ chữ Hán và nghe chọn</div></button><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=read><b>AI học tập</b><div class=mut>Tạo nội dung theo từ vựng</div></button></div>
 `};
 function rd(){document.body.classList.toggle('practice-view',tab==='card');document.body.classList.toggle('practice-session',tab==='card'&&!!C?.session);$('#nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k==tab?'on':''}" data-t=${k} aria-current=${k==tab}><span class=ic>${IC[k]}</span>${v}</button>`).join('');$('#v').innerHTML=V[tab]();$('#cnt').textContent=W.filter(w=>w.k).length+'/'+W.length+' thuộc';const a=$('#sf');if(a){a.value=cfg.f;$('#sn').value=cfg.n;if($('#sm'))$('#sm').value=cfg.m}}
 function qn(){const w=Q.it[Q.i],m=Q.mode||'zh2vi',k=m==='vi2zh'||m==='fill'?'w':m==='py'?'p':'m';Q.o=sh([w,...sh(W.filter(x=>x!==w&&x[k]&&x[k]!==w[k])).slice(0,3)]);Q.a=null}
@@ -215,8 +261,8 @@ function qnPractice(){
 function startPractice(kind,review=false){
  let it=review?W.filter(w=>w.srs&&w.srs.due<=Date.now()).sort((a,b)=>a.srs.due-b.srs.due):pool();
  if(review&&!it.length)it=W.filter(w=>!w.k||!w.srs).slice(0,20);
- if(kind==='py')it=it.filter(w=>w.p);
- if(kind==='match'||kind==='listenpick')it=it.filter(w=>w.w&&w.m);
+ if(kind==='py')it=it.filter(w=>w.p&&w.m);
+ if(kind==='listenpick'||kind==='py')it=it.filter(w=>w.w&&w.m);
  it=sh(it).slice(0,Math.max(1,cfg.n||20));
  if(!it.length){C={kind,session:1,empty:1};tab='card';rd();return}
  const limit=Number(cfg.time??30);
@@ -250,7 +296,7 @@ document.addEventListener('click',e=>{
  if(a==='srs-start'){startPractice('quiz',true);return}
  if(a==='practice-exit'){clearInterval(practiceClock);C=null;tab='card';return rd()}
  if(a==='practice-retry'){startPractice(C.kind,C.review);return}
- if(a==='flip'){C.f=C.f?0:1;rd();return}
+ if(a==='flip'){C.f=C.f?0:1;rd();say(C.it[C.i].w);return}
  if(a==='play'){if(C?.it?.[C.i])say(C.it[C.i].w);return}
  if(a==='playq'){if(C?.it?.[C.i])say(C.it[C.i].w);return}
  if(a==='prev'){if(C&&C.i>0){C.i--;C.f=0;rd()}return}
@@ -260,12 +306,14 @@ document.addEventListener('click',e=>{
  }
  if(a==='answer'){
   if(!C||C.answer!=null)return;
-  C.answer=i;const w=C.it[C.i];C.correct=C.o[i]===w;
+  C.answer=i;const w=C.it[C.i];C.correct=C.o[i]===w;say(w.w);
   if(C.correct){C.s++;scheduleWord(w,true);rd();setTimeout(()=>{if(C?.session&&C.answer!=null)nextPracticeQuestion()},700)}
   else{C.bad=(C.bad||0)+1;scheduleWord(w,false);rd()}
   return
  }
  if(a==='next-question'){nextPracticeQuestion();return}
+ if(a==='py-hint'){if(C?.kind==='py'&&C.answer==null){C.hint=Math.min(2,(C.hint||0)+1);rd();$('#han-input')?.focus()}return}
+ if(a==='py-submit'){if(C?.kind==='py'&&C.answer==null){const w=C.it[C.i],v=String(C.typed||$('#han-input')?.value||'').normalize('NFC').replace(/[\\s，。！？、,.!?]/g,'');if(!v){$('#han-input')?.focus();return}C.answer=0;C.correct=v===w.w.normalize('NFC');say(w.w);if(C.correct){C.s++;scheduleWord(w,true);rd();setTimeout(()=>{if(C?.session&&C.answer!=null)nextPracticeQuestion()},700)}else{C.bad=(C.bad||0)+1;scheduleWord(w,false);rd()}}return}
  if(a==='add'){imp($('#ta').value);rd()}else if(a==='demo')loadCSV(1);else if(a==='tk'){W[i].k=W[i].k?0:1;sv();rd()}
  else if(a==='ai')ai();else if(a==='health')checkWorker();
  else if(a==='rq'){if(R.answers&&R.answers[i]==null){R.answers[i]=+t.dataset.j;rd()}}
@@ -288,7 +336,7 @@ document.addEventListener('keydown',e=>{
  if(C.kind==='flash'&&e.key==='ArrowLeft'){if(C.i>0){C.i--;C.f=0;rd()}return}
  if(C.kind!=='flash'&&C.answer==null&&['1','2','3','4'].includes(e.key)){const b=document.querySelectorAll('[data-a=answer]')[Number(e.key)-1];b?.click()}
 });
-document.addEventListener('input',e=>{if(e.target.id=='q'){S=e.target.value.toLowerCase();$('#tb').innerHTML=rows()}});
+document.addEventListener('input',e=>{if(e.target.id==='han-input'&&C?.kind==='py'){C.typed=e.target.value;return}if(e.target.id=='q'){S=e.target.value.toLowerCase();$('#tb').innerHTML=rows()}});
 
 let WORKER_URL=localStorage.getItem('cn_worker_url')||'';
 V.read=()=>`<div class=row><input id=worker placeholder="Backend URL (Cloud Run hoặc Worker)" value="${E(WORKER_URL)}"></div><div class=row><input id=topic placeholder="Chủ đề, ví dụ: đi học, giao thông" value="${E(R?.topic||'')}"><select id=length><option>100-150 chữ</option><option>150-250 chữ</option><option>250-350 chữ</option></select><select id=count><option value=5>5 câu hỏi</option><option value=10>10 câu hỏi</option><option value=15>15 câu hỏi</option></select></div><textarea id=extra placeholder="Yêu cầu thêm: chỉ dùng từ bài 1-15, tránh từ quá thông dụng...">${E(R?.instructions||'Ưu tiên từ vựng trong danh sách đã chọn; dùng phồn thể Đài Loan, trình độ TOCFL A1.')}</textarea><div class=row><button class=pri data-a=ai ${R?.l?'disabled':''}>${R?.l?'Đang tạo bài đọc...':'Tạo bài đọc bằng AI'}</button><button data-a=health>Kiểm tra Worker</button></div>${R?.err?`<p class=mut>${E(R.err)}</p>`:''}${R?.health?`<p class=mut>${E(R.health)}</p>`:''}${R?.result?`<div class=card style="text-align:left"><h3>${E(R.result.title||'Bài đọc')}</h3><div class=big2>${E(R.result.text||'')}</div><button data-say="${E(R.result.text||'')}">🔊 Nghe bài đọc</button><details><summary>Pinyin và nghĩa</summary><p>${E(R.result.pinyin||'')}</p><p>${E(R.result.translation||'')}</p></details><p class=mut>Từ đã dùng: ${(R.result.usedWords||[]).map(E).join('、')}</p>${(R.result.extraWords||[]).length?`<p class=mut>Từ ngoài danh sách: ${R.result.extraWords.map(E).join('、')}</p>`:''}</div>${(R.result.questions||[]).map((q,i)=>`<div class=card style="text-align:left"><b>${i+1}. ${E(q.question)}</b><p class=mut>${E(q.translation||'')}</p>${(q.options||[]).map((o,j)=>`<button class="opt ${R.answers?.[i]==null?'':j==q.answer?'ok':R.answers[i]==j?'no':''}" data-a=rq data-i=${i} data-j=${j}>${E(o)}</button>`).join('')} ${R.answers?.[i]!=null?`<p class=mut>${E(q.explanation||'')}</p>`:''}</div>`).join('')}`:''}`;
