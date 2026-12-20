@@ -70,14 +70,20 @@ Sau đó mở http://localhost:8000.
 ```text
 .
 ├── index.html             # Cấu trúc trang và logic ứng dụng
-├── style.css              # Toàn bộ giao diện, responsive và theme sáng/tối\n├── scripts/\n│   └── check-contrast.cjs # Kiểm tra tương phản các token màu
+├── style.css              # Toàn bộ giao diện, responsive và theme sáng/tối
+├── scripts/
+│   └── check-contrast.cjs # Kiểm tra tương phản các token màu
 ├── tu-vung-TOCFL.csv      # Dữ liệu từ vựng
 ├── worker.js              # Backend Cloudflare Workers
 ├── wrangler.toml          # Cấu hình triển khai Worker
 └── AI_BACKEND_SETUP.md    # Hướng dẫn cấu hình backend AI
 ```
 
-## Kiểm tra tương phản màu\n\nChạy `node scripts/check-contrast.cjs` để tính tỷ lệ tương phản của các cặp chữ/nền và hai đầu gradient chính. Script chỉ phục vụ kiểm tra phát triển, không tham gia build hay chạy ứng dụng.\n\n## Cấu hình AI backend
+## Kiểm tra tương phản màu
+
+Chạy `node scripts/check-contrast.cjs` để tính tỷ lệ tương phản của các cặp chữ/nền và hai đầu gradient chính. Script chỉ phục vụ kiểm tra phát triển, không tham gia build hay chạy ứng dụng.
+
+## Cấu hình AI backend
 
 Các chức năng AI cần backend riêng. Không đặt thông tin bí mật hoặc API key trong `index.html`, `style.css` hay file CSV.
 
@@ -122,7 +128,13 @@ Ví dụ:
 
 Nên dùng chữ phồn thể Đài Loan để phù hợp mục tiêu học tập của ứng dụng.
 
-## Giao diện sáng/tối\n\n- Giao diện mặc định tự theo chế độ sáng/tối của hệ điều hành.\n- Nút ở cuối thanh điều hướng cho phép chọn thủ công; lựa chọn được lưu trong `localStorage` bằng key `cn_theme` (`light` hoặc `dark`).\n- Chọn lại theo hệ điều hành bằng cách xóa giá trị `cn_theme` trong localStorage.\n\n## Lưu trữ dữ liệu và quyền riêng tư
+## Giao diện sáng/tối
+
+- Giao diện mặc định tự theo chế độ sáng/tối của hệ điều hành.
+- Nút ở cuối thanh điều hướng cho phép chọn thủ công; lựa chọn được lưu trong `localStorage` bằng key `cn_theme` (`light` hoặc `dark`).
+- Chọn lại theo hệ điều hành bằng cách xóa giá trị `cn_theme` trong localStorage.
+
+## Lưu trữ dữ liệu và quyền riêng tư
 
 - Từ vựng đã nhập, trạng thái học và lịch sử luyện tập được lưu trong `localStorage` của trình duyệt trên thiết bị hiện tại.
 - Dữ liệu này không tự đồng bộ giữa các trình duyệt hoặc thiết bị.
