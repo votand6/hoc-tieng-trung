@@ -302,17 +302,17 @@ function audioPlayerHTML(text){
  const sec=Math.max(1,Math.ceil(t.length/7));
  return '<div class="ai-audio-player" data-audio-player data-audio-text="'+E(t)+'"><div class=ai-audio-controls><button data-a=audio-play>▶ Phát lời thoại</button><button data-a=audio-pause>Ⅱ Tạm dừng</button><button data-a=audio-stop>■ Dừng</button><select data-audio-rate aria-label="Tốc độ"><option value=.8>0.8x</option><option value=1 selected>1.0x</option><option value=1.2>1.2x</option></select><span class=ai-audio-status data-audio-status role=status aria-live=polite>Giọng đọc zh-TW của trình duyệt</span></div><input data-audio-seek type=range min=0 max='+sec+' value=0 step=1 aria-label="Tua lời thoại"><div class=ai-audio-time><span data-audio-current>00:00</span><span data-audio-duration>'+formatAITime(sec*1000)+'</span></div></div>';
 }
-function startLessonAudio(from=0,text=AI_SPEECH_TEXT){
+function startLessonAudio(from=0,text=AI_SPEECH_TEXT,player=null){
  const content=String(text||'').trim();
- if(!content){const status=document.querySelector('[data-audio-status]');if(status)status.textContent='Bài này chưa có lời thoại.';return}
- if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){const status=document.querySelector('[data-audio-status]');if(status)status.textContent='Trình duyệt không hỗ trợ phát giọng đọc.';return}
+ if(!content){const status=player?.querySelector('[data-audio-status]')||document.querySelector('[data-audio-status]');if(status)status.textContent='Bài này chưa có lời thoại.';return}
+ if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){const status=player?.querySelector('[data-audio-status]')||document.querySelector('[data-audio-status]');if(status)status.textContent='Trình duyệt không hỗ trợ phát giọng đọc.';return}
  AI_SPEECH_TEXT=content;window.speechSynthesis.cancel();clearInterval(AI_SPEECH_TIMER);
  AI_SPEECH_OFFSET=Math.max(0,Math.min(AI_SPEECH_TEXT.length-1,from));AI_SPEECH_RATE=+(document.querySelector('[data-audio-rate]')?.value||1);
  const u=new SpeechSynthesisUtterance(AI_SPEECH_TEXT.slice(AI_SPEECH_OFFSET));u.lang='zh-TW';u.rate=AI_SPEECH_RATE;
  u.onboundary=e=>{if(e.charIndex!=null){AI_SPEECH_OFFSET=from+e.charIndex;AI_SPEECH_STARTED=Date.now()}};
- u.onend=()=>{clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=null;AI_SPEECH_STARTED=0;AI_SPEECH_OFFSET=AI_SPEECH_TEXT.length;const status=document.querySelector('[data-audio-status]');if(status)status.textContent='Đã phát xong.';updateAudioUI()};
- u.onerror=e=>{clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=null;const status=document.querySelector('[data-audio-status]');if(status)status.textContent='Không phát được giọng đọc ('+(e.error||'lỗi trình duyệt')+'). Hãy thử trình duyệt khác hoặc kiểm tra giọng tiếng Trung.'};
- const status=document.querySelector('[data-audio-status]');if(status)status.textContent='Đang phát lời thoại…';
+ u.onend=()=>{clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=null;AI_SPEECH_STARTED=0;AI_SPEECH_OFFSET=AI_SPEECH_TEXT.length;const status=player?.querySelector('[data-audio-status]')||document.querySelector('[data-audio-status]');if(status)status.textContent='Đã phát xong.';updateAudioUI()};
+ u.onerror=e=>{clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=null;const status=player?.querySelector('[data-audio-status]')||document.querySelector('[data-audio-status]');if(status)status.textContent='Không phát được giọng đọc ('+(e.error||'lỗi trình duyệt')+'). Hãy thử trình duyệt khác hoặc kiểm tra giọng tiếng Trung.'};
+ const status=player?.querySelector('[data-audio-status]')||document.querySelector('[data-audio-status]');if(status)status.textContent='Đang phát lời thoại…';
  AI_SPEECH_STARTED=Date.now();AI_SPEECH_PAUSED=false;window.speechSynthesis.speak(u);
  clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=setInterval(updateAudioUI,250);
 }
@@ -440,7 +440,7 @@ document.addEventListener('click',e=>{
  if(a==='task-tab'){stopLessonAudio();AI_TASK_TAB=t.dataset.tab;AI_QSESSION=null;AI_REVIEW=null;AI_TRANSLATIONS=false;AI_PREVIEW_ANSWERS=false;AI_VIEW_ITEM=null;AI_RANDOM_SHORTAGE=null;rd()}
  else if(a==='task-view'||a==='mini-view'){const x=AI_SAVED.find(v=>v.id===t.dataset.id);if(x){stopLessonAudio();AI_PREVIEW_FROM=tab;AI_VIEW_ITEM=x;AI_TRANSLATIONS=false;AI_PREVIEW_ANSWERS=false;AI_TASK_TAB='detail';rd()}}
  else if(a==='sheet-close'||a==='sheet-backdrop'){if(a==='sheet-backdrop'&&e.target!==t)return;stopLessonAudio();AI_TASK_TAB='bank';AI_VIEW_ITEM=null;AI_PREVIEW_ANSWERS=false;rd()}
- else if(a==='audio-play'){const p=t.closest('[data-audio-player]');if(p){const text=p.dataset.audioText||AI_SPEECH_TEXT;if(window.speechSynthesis?.paused&&text===AI_SPEECH_TEXT){window.speechSynthesis.resume();AI_SPEECH_PAUSED=false;AI_SPEECH_STARTED=Date.now();AI_SPEECH_TIMER=setInterval(updateAudioUI,250);const st=p.querySelector('[data-audio-status]');if(st)st.textContent='Đang phát lời thoại…'}else startLessonAudio(Math.round(+(p.querySelector('[data-audio-seek]')?.value||0)*7*AI_SPEECH_RATE),text)}}
+ else if(a==='audio-play'){const p=t.closest('[data-audio-player]');if(p){const text=p.dataset.audioText||AI_SPEECH_TEXT;if(window.speechSynthesis?.paused&&text===AI_SPEECH_TEXT){window.speechSynthesis.resume();AI_SPEECH_PAUSED=false;AI_SPEECH_STARTED=Date.now();AI_SPEECH_TIMER=setInterval(updateAudioUI,250);const st=p.querySelector('[data-audio-status]');if(st)st.textContent='Đang phát lời thoại…'}else startLessonAudio(Math.round(+(p.querySelector('[data-audio-seek]')?.value||0)*7*AI_SPEECH_RATE),text,p)}}
  else if(a==='audio-pause'){if(window.speechSynthesis?.speaking){window.speechSynthesis.pause();AI_SPEECH_PAUSED=true;clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=null;const st=t.closest('[data-audio-player]')?.querySelector('[data-audio-status]');if(st)st.textContent='Đã tạm dừng.'}}
  else if(a==='audio-stop'){stopLessonAudio();const p=t.closest('[data-audio-player]');if(p){const st=p.querySelector('[data-audio-status]');if(st)st.textContent='Đã dừng.';const slider=p.querySelector('[data-audio-seek]');if(slider)slider.value=0;const current=p.querySelector('[data-audio-current]');if(current)current.textContent='00:00'}updateAudioUI()}
  else if(a==='preview-answer-toggle'){stopLessonAudio();AI_PREVIEW_ANSWERS=!AI_PREVIEW_ANSWERS;rd()}
@@ -482,9 +482,9 @@ document.addEventListener('click',e=>{
  else if(a==='exit-confirm'){stopLessonAudio();const m=document.querySelector('#ai-exit-modal');if(m)m.hidden=true;clearInterval(AI_CLOCK);AI_CLOCK=null;AI_FOCUS=false;AI_QSESSION=null;AI_TASK_TAB='bank';tab=AI_EXIT_FROM==='studio'?'read':'tasks';rd()}
 });
 
-document.addEventListener('change',e=>{if(e.target.matches('[data-audio-rate]')){const rate=+e.target.value;if(window.speechSynthesis?.speaking){const pos=Math.round(speechPosition()*7*AI_SPEECH_RATE);AI_SPEECH_RATE=rate;const p=e.target.closest('[data-audio-player]');startLessonAudio(pos,p?.dataset.audioText||AI_SPEECH_TEXT)}else AI_SPEECH_RATE=rate}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-audio-rate]')){const rate=+e.target.value;if(window.speechSynthesis?.speaking){const pos=Math.round(speechPosition()*7*AI_SPEECH_RATE);AI_SPEECH_RATE=rate;const p=e.target.closest('[data-audio-player]');startLessonAudio(pos,p?.dataset.audioText||AI_SPEECH_TEXT,p)}else AI_SPEECH_RATE=rate}});
 document.addEventListener('input',e=>{if(e.target.matches('[data-audio-seek]')){const sec=+e.target.value;const c=document.querySelector('[data-audio-current]');if(c)c.textContent=formatAITime(sec*1000)}});
-document.addEventListener('change',e=>{if(e.target.matches('[data-audio-seek]')){const p=e.target.closest('[data-audio-player]');startLessonAudio(Math.round(+e.target.value*7*AI_SPEECH_RATE),p?.dataset.audioText||AI_SPEECH_TEXT)}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-audio-seek]')){const p=e.target.closest('[data-audio-player]');startLessonAudio(Math.round(+e.target.value*7*AI_SPEECH_RATE),p?.dataset.audioText||AI_SPEECH_TEXT,p)}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(AI_FOCUS){stopLessonAudio();const m=document.querySelector('#ai-exit-modal');if(m)m.hidden=false;return}if(AI_VIEW_ITEM){stopLessonAudio();AI_TASK_TAB='bank';AI_VIEW_ITEM=null;AI_PREVIEW_ANSWERS=false;rd()}});
 document.addEventListener('click',e=>{const modal=document.querySelector('#ai-exit-modal');if(modal&&!modal.hidden&&e.target===modal)stopLessonAudio()});
 window.addEventListener('beforeunload',stopLessonAudio);
