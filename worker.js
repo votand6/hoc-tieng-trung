@@ -525,6 +525,7 @@ export default {
         result = {title:firstTitle||body.title||"Bộ câu hỏi TOCFL",questions,usedWords:Array.from(usedWords),extraWords:Array.from(extraWords)};
         ctx = {...ctx,count:total,targets:allTargets,coverage:""};
         checkResult(kind,ctx,result);
+      } else {
         for (let attempt=0; attempt<3; attempt++) {
           try {
             ctx = prepare(kind,body,words,lastError);
