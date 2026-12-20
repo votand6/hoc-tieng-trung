@@ -260,7 +260,7 @@ function resultHTML(){
  const d=R.result;if(!d)return '';
  let h='<div class=ai-result-head><div><span class=eyebrow>ĐÃ TẠO XONG</span><h2>'+E(d.title||AI_TYPES[R.kind].label)+'</h2></div><button class=pri data-a=ai-save>＋ Lưu vào Bài tập</button></div>';
  if(R.kind==='reading')h+=passageHTML(d)+qHTML(d.questions,'main');
- if(R.kind==='listening')h+='<div class="card text-left"><h3>'+E(d.title||'Bài nghe')+'</h3><button data-say="'+E(d.fullText||'')+'">▶ Nghe toàn bài</button><p>'+E(d.translation||'')+'</p></div>'+audioHTML(d.audioScript)+qHTML(d.questions,'main');
+ if(R.kind==='listening')h+='<div class="card text-left"><h3>'+E(d.title||'Bài nghe')+'</h3><button data-say="'+E(d.fullText||'')+'">▶ Nghe toàn bài</button>'+(AI_TRANSLATIONS?'<p>'+E(d.translation||'')+'</p>':'')+'</div>'+audioHTML(d.audioScript)+qHTML(d.questions,'main');
  if(R.kind==='quiz')h+=qHTML(d.questions,'main');
  if(R.kind==='exam'){
   if(d.listening)h+='<h3>Phần 1 · Nghe hiểu</h3>'+audioHTML(d.listening.audioScript)+qHTML(d.listening.questions,'listen');
