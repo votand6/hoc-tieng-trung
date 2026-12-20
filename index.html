@@ -65,7 +65,7 @@ function applyTheme(choice){
 }
 function ensureThemeButton(){
  let footer=document.querySelector('.nav-footer');
- if(!footer){$('#nav').insertAdjacentHTML('beforeend','<div class="nav-footer"><div class="nav-coins">★ Điểm học tập</div><button class="nav-theme" type="button" data-theme-toggle>☾ Tối</button></div>')}
+ if(!footer){$('#nav').insertAdjacentHTML('beforeend','<div class="nav-footer"><div class="nav-coins">★ TOCFL A1</div><button class="nav-theme" type="button" data-theme-toggle>☾ Tối</button></div>')}
  applyTheme(localStorage.getItem('cn_theme')||'system');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-theme-toggle]');if(b)applyTheme(b.dataset.themeNext||'dark')});
