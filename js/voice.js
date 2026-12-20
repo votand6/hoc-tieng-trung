@@ -3,8 +3,8 @@ async function getChineseVoice(){
  if(!('speechSynthesis' in window))return {voice:null,reason:'unsupported'};
  const synth=window.speechSynthesis;let voices=synth.getVoices();
  if(!voices.length)voices=await new Promise(resolve=>{let elapsed=0;const poll=()=>{const list=synth.getVoices();if(list.length||elapsed>=1200)return resolve(list);elapsed+=150;setTimeout(poll,150)};poll()});
- const chinese=voices.filter(v=>/^zh([_-]|$)/i.test(v.lang||''));
- const taiwan=chinese.find(v=>/^zh[-_]TW$/i.test(v.lang||'')||/zh[-_]Hant.*TW/i.test(v.lang||''));
+ const chinese=voices.filter(v=>/^(zh|cmn)([_-]|$)/i.test(v.lang||''));
+ const taiwan=chinese.find(v=>/^(zh|cmn)[-_]TW$/i.test(v.lang||'')||/^(zh|cmn)[-_]Hant.*TW/i.test(v.lang||''));
  const traditional=chinese.find(v=>/Hant/i.test(v.lang||''));
  return {voice:taiwan||traditional||chinese[0]||null,exact:!!taiwan,reason:chinese.length?'missing-tw':'missing-chinese'};
 }
