@@ -442,7 +442,9 @@ function validDeckResult(kind,result){
   ? [result.listening?.questions,result.reading?.questions,result.languageQuestions,
      Array.isArray(result.listening?.items)?result.listening.items.map(item=>item?.question):null,
      Array.isArray(result.reading?.items)?result.reading.items.map(item=>item?.question):null]
-  : [result.questions];
+  : kind==="listening"&&Array.isArray(result.items)
+    ? [result.items.map(item=>item?.question)]
+    : [result.questions];
  return lists.some(list=>Array.isArray(list)&&list.some(q=>{
   const question=typeof q?.question==="string"?q.question:typeof q?.text==="string"?q.text:"";
   const options=Array.isArray(q?.options)?q.options:Array.isArray(q?.choices)?q.choices:[];
