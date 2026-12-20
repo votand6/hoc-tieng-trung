@@ -285,6 +285,12 @@ function previewQuestionHTML(q,i){
  const a=Number(q.answer);
  return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' · '+E(q.section||'')+'</div>'+(q.audioText?'<button data-say="'+E(q.audioText)+'">▶ Nghe đoạn thoại</button>':'')+'<h3>'+E(q.question)+'</h3><div class=ai-task-options>'+q.options.map((o,j)=>'<div class="ai-task-option '+(AI_PREVIEW_ANSWERS&&j===a?'correct':'')+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(AI_PREVIEW_ANSWERS&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(AI_PREVIEW_ANSWERS?'<p class=ai-task-feedback>Đáp án đúng: '+E(q.options[a]||'')+(q.explanation?' · '+E(q.explanation):'')+'</p>':'')+'</article>';
 }
+function contextQuestions(item,kind){
+ const d=item?.result||{};
+ if(item.kind!=='exam')return item.kind===kind?collectAIQuestions(item):[];
+ const section=kind==='reading'?d.reading:d.listening,list=section?.questions||[],audio=kind==='listening'?(d.listening?.audioScript||[]).map(x=>x.text||'').join('。'):'';
+ return list.filter(q=>Array.isArray(q.options)&&q.options.length>=2).map((q,i)=>({question:q.question||q.q||'',translation:q.translation||'',options:q.options,answer:Number(q.answer??q.a??0),explanation:q.explanation||'',section:kind==='reading'?'Đọc hiểu':'Nghe hiểu',index:i,sourceId:item.id,audioText:audio}));
+}
 function standaloneQuestions(item){
  const d=item?.result||{},out=[];
  const add=(list,section)=>{(Array.isArray(list)?list:[]).forEach((q,i)=>{if(Array.isArray(q.options)&&q.options.length>=2)out.push({question:q.question||q.q||'',translation:q.translation||'',options:q.options,answer:Number(q.answer??q.a??0),explanation:q.explanation||'',section,index:i,sourceId:item.id,topic:item.topic||'',level:item.level||item.scope||'A1'})})};
@@ -374,13 +380,13 @@ document.addEventListener('click',e=>{
   const level=$('#random-level')?.value||'',topics=Array.from($('#random-topic')?.selectedOptions||[]).map(o=>o.value).filter(Boolean),kw=($('#random-keyword')?.value||'').trim().toLowerCase(),useContext=$('#random-context')?.checked!==false,useSingle=$('#random-single')?.checked!==false;
   const wantR=useContext?Math.max(0,+($('#random-reading')?.value||0)):0,wantL=useContext?Math.max(0,+($('#random-listening')?.value||0)):0,wantQ=useSingle?Math.max(0,+($('#random-count')?.value||0)):0,requested=wantR+wantL+wantQ;
   const matchItem=x=>(!level||(x.level||x.scope||'A1')===level)&&(!topics.length||topics.includes(x.topic))&&(!kw||((x.topic||'')+' '+JSON.stringify(x.result||{})).toLowerCase().includes(kw));
-  let reads=sh(AI_SAVED.filter(x=>x.kind==='reading'&&matchItem(x))),listens=sh(AI_SAVED.filter(x=>x.kind==='listening'&&matchItem(x)));
-  const rankItems=arr=>$('#random-priority')?.checked?arr.sort((a,b)=>{const score=x=>collectAIQuestions(x).reduce((n,q)=>{const z=questionStats(q);return n+(z.seen===0?2:z.wrong*3)},0);return score(b)-score(a)}):arr;
+  let reads=sh(AI_SAVED.filter(x=>(x.kind==='reading'||(x.kind==='exam'&&x.result?.reading?.questions?.length))&&matchItem(x))),listens=sh(AI_SAVED.filter(x=>(x.kind==='listening'||(x.kind==='exam'&&x.result?.listening?.questions?.length))&&matchItem(x)));
+  const rankItems=arr=>$('#random-priority')?.checked?arr.sort((a,b)=>{const score=x=>contextQuestions(x,arr===reads?'reading':'listening').reduce((n,q)=>{const z=questionStats(q);return n+(z.seen===0?2:z.wrong*3)},0);return score(b)-score(a)}):arr;
   reads=rankItems(reads);listens=rankItems(listens);
   let standalone=AI_SAVED.flatMap(standaloneQuestions).filter(q=>(!level||q.level===level)&&(!topics.length||topics.includes(q.topic))&&(!kw||(q.question+' '+q.options.join(' ')+' '+q.topic).toLowerCase().includes(kw)));
   if($('#random-priority')?.checked)standalone.sort((a,b)=>{const x=questionStats(a),y=questionStats(b);return (y.seen===0?2:y.wrong*3)-(x.seen===0?2:x.wrong*3)});else standalone=sh(standalone);
-  const chosenR=reads.slice(0,wantR),chosenL=listens.slice(0,wantL),chosenQ=standalone.slice(0,wantQ);let qs=[...chosenR,...chosenL].flatMap(collectAIQuestions).concat(chosenQ).map(q=>({...q,selected:null}));
-  const available=qs.length,requestedItems=wantQ+Math.round(wantR*(reads.length?reads.reduce((n,x)=>n+collectAIQuestions(x).length,0)/reads.length:3))+Math.round(wantL*(listens.length?listens.reduce((n,x)=>n+collectAIQuestions(x).length,0)/listens.length:3));
+  const chosenR=reads.slice(0,wantR),chosenL=listens.slice(0,wantL),chosenQ=standalone.slice(0,wantQ);let qs=chosenR.flatMap(x=>contextQuestions(x,'reading')).concat(chosenL.flatMap(x=>contextQuestions(x,'listening')),chosenQ).map(q=>({...q,selected:null}));
+  const available=qs.length,requestedItems=wantQ+Math.round(wantR*(reads.length?reads.reduce((n,x)=>n+contextQuestions(x,'reading').length,0)/reads.length:3))+Math.round(wantL*(listens.length?listens.reduce((n,x)=>n+contextQuestions(x,'listening').length,0)/listens.length:3));
   const sourceShort=chosenR.length<wantR||chosenL.length<wantL||chosenQ.length<wantQ;
   if(a==='random-build'&&sourceShort){AI_RANDOM_SHORTAGE={available,requested:Math.max(available,requestedItems),questions:qs};rd();return}
   if(!qs.length){AI_RANDOM_SHORTAGE={available:0,requested:requestedItems,questions:[]};rd();return}
