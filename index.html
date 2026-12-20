@@ -4,31 +4,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f8f7;--sf:#fff;--ink:#12303a;--mut:#5f7983;--bd:#d6e6e3;--pri:#0e9f8e;--on:#fff;--pri2:#d5f2ed;--ok:#16a064;--okbg:#dcf5e8;--no:#e5484d;--nobg:#fde4e4;--sh:0 6px 24px rgba(14,100,92,.09);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1c20;--sf:#172a30;--ink:#e8f3f2;--mut:#8fb0b6;--bd:#27424a;--pri:#3cc9b5;--on:#07302b;--pri2:#1c3b40;--okbg:#14382a;--nobg:#432123;--sh:none;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
-main{max-width:680px;margin:0 auto;padding:14px 16px 120px}
-header{display:flex;align-items:center;gap:12px;margin-bottom:14px}.logo{width:42px;height:42px;border-radius:13px;background:var(--pri);color:var(--on);display:grid;place-items:center;font:700 24px "Noto Serif TC","Songti TC",serif}
-h1{font-size:20px;margin:0;font-weight:700;flex:1}#cnt{background:var(--pri2);color:var(--ink);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600}
-button,select,input,textarea{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;transition:background .15s,border-color .15s}
-button{cursor:pointer;font-weight:600}button:hover:not(:disabled){border-color:var(--pri)}button:disabled{opacity:.6}
-:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
-.pri{background:var(--pri);color:var(--on);border-color:var(--pri)}.pri:hover:not(:disabled){filter:brightness(1.07)}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.row select{flex:1;min-width:130px}
-.card{background:var(--sf);border:1px solid var(--bd);border-radius:22px;padding:26px 20px;margin:14px 0;text-align:center;box-shadow:var(--sh)}
-.big{font:500 68px/1.2 "Noto Serif TC","Songti TC","PMingLiU",serif}.big2{font:500 26px/1.4 "Noto Serif TC","Songti TC",serif}.mut{color:var(--mut);font-size:14px}
-.opt{display:block;width:100%;margin:8px 0;text-align:left;padding:14px 16px;border-radius:14px;border-width:2px;font-weight:500}
-.opt.ok{background:var(--okbg);border-color:var(--ok)}.opt.no{background:var(--nobg);border-color:var(--no)}
-textarea,input[type=search]{width:100%;margin:6px 0}textarea{min-height:90px}
-.pg{height:8px;background:var(--pri2);border-radius:99px;overflow:hidden;margin:8px 0}.pg i{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .3s}
-.w{display:flex;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--bd)}.w b{font:500 26px "Noto Serif TC","Songti TC",serif;min-width:72px}.w span{flex:1}
-.tg{padding:6px 12px;font-size:14px;border-radius:99px}.kd{border-color:var(--ok);color:var(--ok);background:var(--okbg)}
-details{margin-top:10px;text-align:left}summary{cursor:pointer;color:var(--pri);font-weight:600}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--sf);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;color:var(--mut);font-size:12px;padding:4px 0}
-nav .ic{display:inline-flex;padding:5px 18px;border-radius:14px}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-nav button.on{color:var(--pri)}nav button.on .ic{background:var(--pri2)}
-@media(min-width:760px){nav{left:50%;right:auto;transform:translateX(-50%);bottom:16px;width:560px;border:1px solid var(--bd);border-radius:24px;box-shadow:0 10px 30px rgba(14,100,92,.18)}}
+:root{color-scheme:light;--bg:#f7f8f7;--sf:#fff;--ink:#252a27;--mut:#7a827d;--bd:#e8ebe8;--pri:#356b58;--on:#fff;--pri2:#eaf2ed;--ok:#27845d;--okbg:#e8f5ed;--no:#c64e4e;--nobg:#faeaea;--sh:0 1px 3px rgba(20,35,25,.04);box-sizing:border-box}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang TC","Noto Sans TC",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 42px 60px 270px;min-height:100vh}
+header{display:flex;align-items:center;gap:13px;margin:0 0 26px;padding-bottom:20px;border-bottom:1px solid var(--bd)}
+.logo{width:38px;height:38px;border-radius:11px;background:#e7efe9;color:var(--pri);display:grid;place-items:center;font:700 22px "Noto Serif TC",serif}
+h1{font-size:19px;margin:0;font-weight:680;letter-spacing:-.3px;flex:1}#cnt{background:#f0f2f0;color:#68736b;border:1px solid var(--bd);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600}
+#v{max-width:850px;margin:auto}
+#v:before{content:"KHÔNG GIAN HỌC TẬP";display:block;color:#9aa39d;font-size:10px;font-weight:750;letter-spacing:1.3px;margin:0 0 8px}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--bd);border-radius:9px;padding:9px 12px;transition:border-color .15s,background .15s}
+button{cursor:pointer;font-weight:570}button:hover:not(:disabled){border-color:#9bb9a7;background:#fbfdfb}button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #a8c9b5;outline-offset:2px}
+.pri{background:var(--pri);color:#fff;border-color:var(--pri)}.pri:hover:not(:disabled){background:#285844;border-color:#285844}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}.row select{flex:1;min-width:135px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:13px;padding:22px;margin:14px 0;text-align:center;box-shadow:var(--sh)}
+.big{font:500 58px/1.3 "Noto Serif TC","Songti TC","PMingLiU",serif}.big2{font:500 25px/1.5 "Noto Serif TC","Songti TC",serif}.mut{color:var(--mut);font-size:13px}
+.opt{display:block;width:100%;margin:8px 0;text-align:left;padding:12px 14px;border-radius:9px;border-width:1px;font-weight:500}
+.opt.ok{background:var(--okbg);border-color:var(--ok);color:#216443}.opt.no{background:var(--nobg);border-color:var(--no);color:#963d3d}
+textarea,input[type=search],#worker{width:100%;margin:6px 0}textarea{min-height:100px;resize:vertical}
+.pg{height:6px;background:#edf0ed;border-radius:99px;overflow:hidden;margin:10px 0}.pg i{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .3s}
+.w{display:flex;gap:12px;align-items:center;padding:13px 4px;border-bottom:1px solid var(--bd)}.w b{font:500 25px "Noto Serif TC","Songti TC",serif;min-width:76px}.w span{flex:1}
+.tg{padding:6px 10px;font-size:12px;border-radius:7px}.kd{border-color:#a7cbb5;color:var(--ok);background:var(--okbg)}
+details{margin-top:12px;text-align:left}summary{cursor:pointer;color:var(--pri);font-weight:600}
+h2,h3{letter-spacing:-.25px}h3{font-size:16px}
+nav{position:fixed;inset:0 auto 0 0;z-index:5;width:238px;display:flex;flex-direction:column;align-items:stretch;gap:5px;background:#fff;border-right:1px solid var(--bd);padding:25px 15px}
+nav:before{content:"中文學習中心";font-size:17px;font-weight:750;letter-spacing:-.4px;color:#304d3d;padding:8px 12px 26px}
+nav button{width:100%;display:flex;flex-direction:row;align-items:center;gap:12px;text-align:left;border:0;background:transparent;color:#737d76;font-size:14px;padding:10px 12px;border-radius:8px}
+nav .ic{display:inline-flex;padding:0;border-radius:0}nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:#285b43;background:#edf4ef;font-weight:650}nav button.on .ic{background:transparent}
+nav button:hover:not(.on){background:#f6f8f6}
+@media(max-width:760px){main{padding:18px 16px 92px;margin:0 auto}header{margin-bottom:18px;padding-bottom:14px}nav{inset:auto 0 0 0;width:100%;height:auto;flex-direction:row;justify-content:space-around;gap:0;border-right:0;border-top:1px solid var(--bd);padding:7px 5px calc(7px + env(safe-area-inset-bottom,0px))}nav:before{display:none}nav button{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:5px 1px;font-size:10px}nav .ic{padding:2px}nav svg{width:20px;height:20px}.card{padding:18px 14px}.big{font-size:48px}}
+@media(min-width:761px) and (max-width:1000px){main{padding-left:250px;padding-right:25px}nav{width:220px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
 <header><div class=logo>學</div><h1>Học tiếng Trung</h1><span id=cnt></span></header>
@@ -38,9 +44,9 @@ nav button.on{color:var(--pri)}nav button.on .ic{background:var(--pri2)}
 const $=s=>document.querySelector(s),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function ld(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function sv(){try{localStorage.setItem('cn_w',JSON.stringify(W));localStorage.setItem('cn_h',JSON.stringify(H))}catch(e){}}
-let W=ld('cn_w',[]),H=ld('cn_h',[]),tab='list',cfg={f:'all',n:10,m:'zh2vi',tp:'',lv:''},Q=null,C=null,R=null,S='';
-const IC={list:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V22h16"/></svg>',card:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M7 3h10"/></svg>',quiz:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',read:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>',stat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'};
-const TABS={list:'Từ vựng',card:'Flashcard',quiz:'Bài tập',read:'Bài đọc',stat:'Thống kê'};
+let W=ld('cn_w',[]),H=ld('cn_h',[]),tab='home',cfg={f:'all',n:10,m:'zh2vi',tp:'',lv:''},Q=null,C=null,R=null,S='';
+const IC={home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>',list:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V22h16"/></svg>',card:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M7 3h10"/></svg>',quiz:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',read:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>',stat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'};
+const TABS={home:'Tổng quan',list:'Từ vựng',card:'Flashcard',quiz:'Bài tập',read:'AI học tập',stat:'Thống kê'};
 const MODES={zh2vi:'Hán → Việt',vi2zh:'Việt → Hán',listen:'Nghe → nghĩa',fill:'Điền từ'};
 const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const say=t=>{try{t=String(t);if(t.length<14)t=t.replace(/\(.*?\)/g,'').split('/')[0];speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.8;speechSynthesis.speak(u)}catch(e){}};
@@ -58,6 +64,13 @@ card:()=>{if(!C)return sel()+`<button class=pri data-a=cs>Bắt đầu</button>`
 quiz:()=>{if(!Q)return sel()+`<button class=pri data-a=qs>Bắt đầu</button>`;if(Q.empty)return sel()+`<p>Không có từ phù hợp (chế độ điền từ cần từ có câu ví dụ chứa chính từ đó).</p><button class=pri data-a=qs>Thử lại</button>`;if(Q.done)return`<div class=card><div class=big2>${Q.s}/${Q.it.length}</div>${Q.bad.length?`<p class=mut>Cần ôn: ${Q.bad.map(w=>E(w.w)).join(' ')}</p>`:'<p>Hoàn hảo!</p>'}</div><button class=pri data-a=qs>Làm lại</button>`;const w=Q.it[Q.i],m=cfg.m;let p=m=='zh2vi'?`<div class=big>${E(w.w)}</div><div>${E(w.p)}</div>`:m=='vi2zh'?`<div class=big2>${E(w.m)}</div>`:m=='listen'?`<button class=pri data-say="${E(w.w)}">🔊 Nghe</button>`:`<div class=big2>${E(zh(w).replace(w.w,'＿＿'))}</div><div class=mut>${E(vi(w))}</div>`;return`${sel()}<div class=pg><i style="width:${Q.i/Q.it.length*100}%"></i></div><p class=mut>Câu ${Q.i+1}/${Q.it.length}</p><div class=card>${p}</div>${Q.o.map((o,j)=>`<button class="opt ${Q.a==null?'':o==w?'ok':Q.a==j?'no':''}" data-a=ans data-i=${j}>${E(m=='vi2zh'||m=='fill'?o.w:o.m)}</button>`).join('')}${Q.a!=null?`<button class=pri data-a=nx>Tiếp</button>`:''}`},
 read:()=>`${sel()}<button class=pri data-a=ai ${R&&R.l?'disabled':''}>${R&&R.l?'Đang tạo...':'Tạo bài đọc bằng AI'}</button>${R&&R.err?`<p class=mut>${E(R.err)}</p>`:''}${R&&R.zh?`<div class=card style="text-align:left"><div class=big2>${E(R.zh)}</div><button data-say="${E(R.zh)}">🔊 Nghe</button><details><summary>Pinyin và nghĩa</summary><p>${E(R.py||'')}</p><p>${E(R.vi||'')}</p></details></div>${(R.qs||[]).map((q,i)=>`<div class=card style="text-align:left"><b>${E(q.q)}</b><div class=mut>${E(q.vi||'')}</div>${(q.opts||[]).map((o,j)=>`<button class="opt ${R.an[i]==null?'':j==q.a?'ok':R.an[i]==j?'no':''}" data-a=rq data-i=${i} data-j=${j}>${E(o)}</button>`).join('')}</div>`).join('')}`:''}`,
 stat:()=>{const k=W.filter(w=>w.k).length;return`<div class=card><div class=big2>${k}/${W.length}</div><p class=mut>từ đã thuộc</p><div class=pg><i style="width:${W.length?k/W.length*100:0}%"></i></div></div><h3>Lịch sử bài tập</h3>${H.length?H.map(h=>`<div class=w><span>${E(h.d)} · ${E(MODES[h.m]||h.m)}</span><b style="min-width:0">${h.s}/${h.n}</b></div>`).join(''):'<p class=mut>Chưa có bài nào.</p>'}`}};
+V.home=()=>{const known=W.filter(w=>w.k).length,percent=W.length?Math.round(known/W.length*100):0;return `
+<section style="margin:8px 0 22px"><div class=mut>CHÀO MỪNG QUAY LẠI</div><h2 style="font-size:28px;margin:4px 0 6px">Hôm nay học một chút nhé.</h2><p class=mut>Không cần học thật nhiều, chỉ cần duy trì đều đặn.</p></section>
+<div class=row style="gap:12px"><div class=card style="flex:1;min-width:130px;text-align:left;margin:0"><div class=mut>Tổng từ vựng</div><div class=big2>${W.length}</div></div><div class=card style="flex:1;min-width:130px;text-align:left;margin:0"><div class=mut>Đã ghi nhớ</div><div class=big2>${known}</div></div><div class=card style="flex:1;min-width:130px;text-align:left;margin:0"><div class=mut>Tỷ lệ ghi nhớ</div><div class=big2>${percent}%</div></div></div>
+<div class=card style="text-align:left"><div class=row style="justify-content:space-between;align-items:center;margin-top:0"><b>Tiến độ từ vựng</b><span class=mut>${known}/${W.length} từ</span></div><div class=pg><i style="width:${percent}%"></i></div><p class=mut>Đánh dấu từ đã thuộc trong mục Từ vựng hoặc Flashcard để cập nhật tiến độ.</p></div>
+<h3>Tiếp tục học</h3><div class=row><button class=pri data-t=card>Ôn flashcard</button><button data-t=quiz>Làm bài tập</button><button data-t=read>Luyện cùng AI</button></div>
+<h3>Khu vực học tập</h3><div class=row><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=list><b>Từ vựng</b><div class=mut>Tra cứu và lọc từ</div></button><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=card><b>Flashcard</b><div class=mut>Ghi nhớ mặt chữ</div></button></div><div class=row><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=quiz><b>Bài tập</b><div class=mut>Kiểm tra kiến thức</div></button><button style="flex:1;min-width:145px;text-align:left;padding:16px" data-t=read><b>AI học tập</b><div class=mut>Tạo nội dung theo từ vựng</div></button></div>
+`};
 function rd(){$('#nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k==tab?'on':''}" data-t=${k} aria-current=${k==tab}><span class=ic>${IC[k]}</span>${v}</button>`).join('');$('#v').innerHTML=V[tab]();$('#cnt').textContent=W.filter(w=>w.k).length+'/'+W.length+' thuộc';const a=$('#sf');if(a){a.value=cfg.f;$('#sn').value=cfg.n;if($('#sm'))$('#sm').value=cfg.m}}
 function qn(){const w=Q.it[Q.i],k=(cfg.m=='vi2zh'||cfg.m=='fill')?'w':'m';Q.o=sh([w,...sh(W.filter(x=>x!=w&&x[k]!=w[k])).slice(0,3)]);Q.a=null}
 async function ai(){const it=pool().slice(0,15);if(!it.length)return;R={l:1,an:{}};rd();try{const s=window.claude&&await claude.use('sample');if(!s){R={zh:it.map(zh).filter(Boolean).join(' '),an:{},err:'AI chưa sẵn sàng, đây là các câu ví dụ của những từ đã chọn.'};return rd()}
@@ -68,9 +81,35 @@ else if(a=='cs'){C={it:pool(),i:0,f:0};rd()}else if(a=='flip'){C.f=1;rd()}else i
 else if(a=='qs'){let it=pool();if(cfg.m=='fill')it=it.filter(w=>zh(w).includes(w.w));Q=it.length?{it,i:0,s:0,bad:[]}:{empty:1};if(it.length)qn();rd()}
 else if(a=='ans'){if(Q.a!=null)return;Q.a=i;const w=Q.it[Q.i];if(Q.o[i]==w){Q.s++;w.k=1}else{Q.bad.push(w);w.k=0}sv();rd()}
 else if(a=='nx'){Q.i++;if(Q.i>=Q.it.length){Q.done=1;H.unshift({d:new Date().toLocaleDateString('vi-VN'),m:cfg.m,s:Q.s,n:Q.it.length});H=H.slice(0,50);sv()}else qn();rd()}
-else if(a=='ai')ai();else if(a=='rq'){if(R.an[i]==null){R.an[i]=+t.dataset.j;rd()}}});
+else if(a=='ai')ai();else if(a=='health')checkWorker();else if(a=='rq'){if(R.answers&&R.answers[i]==null){R.answers[i]=+t.dataset.j;rd()}}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id=='st'||t.id=='sl'){cfg[t.id=='st'?'tp':'lv']=t.value;Q=null;C=null;return rd()}if(t.id=='sf'||t.id=='sn'||t.id=='sm'){cfg[t.id=='sf'?'f':t.id=='sn'?'n':'m']=t.id=='sn'?+t.value:t.value;Q=null;C=null;rd()}
 if(t.id=='fl'&&t.files[0]){const r=new FileReader();r.onload=()=>{imp(String(r.result));rd()};r.readAsText(t.files[0])}});
 document.addEventListener('input',e=>{if(e.target.id=='q'){S=e.target.value.toLowerCase();$('#tb').innerHTML=rows()}});
+
+let WORKER_URL=localStorage.getItem('cn_worker_url')||'';
+V.read=()=>`<div class=row><input id=worker placeholder="Worker URL (https://...workers.dev)" value="${E(WORKER_URL)}"></div><div class=row><input id=topic placeholder="Chủ đề, ví dụ: đi học, giao thông" value="${E(R?.topic||'')}"><select id=length><option>100-150 chữ</option><option>150-250 chữ</option><option>250-350 chữ</option></select><select id=count><option value=5>5 câu hỏi</option><option value=10>10 câu hỏi</option><option value=15>15 câu hỏi</option></select></div><textarea id=extra placeholder="Yêu cầu thêm: chỉ dùng từ bài 1-15, tránh từ quá thông dụng...">${E(R?.instructions||'Ưu tiên từ vựng trong danh sách đã chọn; dùng phồn thể Đài Loan, trình độ TOCFL A1.')}</textarea><div class=row><button class=pri data-a=ai ${R?.l?'disabled':''}>${R?.l?'Đang tạo bài đọc...':'Tạo bài đọc bằng AI'}</button><button data-a=health>Kiểm tra Worker</button></div>${R?.err?`<p class=mut>${E(R.err)}</p>`:''}${R?.health?`<p class=mut>${E(R.health)}</p>`:''}${R?.result?`<div class=card style="text-align:left"><h3>${E(R.result.title||'Bài đọc')}</h3><div class=big2>${E(R.result.text||'')}</div><button data-say="${E(R.result.text||'')}">🔊 Nghe bài đọc</button><details><summary>Pinyin và nghĩa</summary><p>${E(R.result.pinyin||'')}</p><p>${E(R.result.translation||'')}</p></details><p class=mut>Từ đã dùng: ${(R.result.usedWords||[]).map(E).join('、')}</p>${(R.result.extraWords||[]).length?`<p class=mut>Từ ngoài danh sách: ${R.result.extraWords.map(E).join('、')}</p>`:''}</div>${(R.result.questions||[]).map((q,i)=>`<div class=card style="text-align:left"><b>${i+1}. ${E(q.question)}</b><p class=mut>${E(q.translation||'')}</p>${(q.options||[]).map((o,j)=>`<button class="opt ${R.answers?.[i]==null?'':j==q.answer?'ok':R.answers[i]==j?'no':''}" data-a=rq data-i=${i} data-j=${j}>${E(o)}</button>`).join('')} ${R.answers?.[i]!=null?`<p class=mut>${E(q.explanation||'')}</p>`:''}</div>`).join('')}`:''}`;
+async function ai(){
+ const base=($('#worker')?.value||WORKER_URL).trim().replace(/\\/$/,'');
+ if(!base){R={err:'Nhập URL Cloudflare Worker trước. Ví dụ: https://ten-worker.ten-tai-khoan.workers.dev'};return rd()}
+ WORKER_URL=base;localStorage.setItem('cn_worker_url',base);
+ const words=pool().slice(0,80);
+ if(!words.length){R={err:'Chưa có từ vựng phù hợp. Hãy tải CSV hoặc thêm từ trước.'};return rd()}
+ const topic=$('#topic')?.value||'Đời sống hằng ngày',length=$('#length')?.value||'150-250 chữ',questionCount=Number($('#count')?.value||5),instructions=$('#extra')?.value||'';
+ R={l:1,topic,instructions,answers:{}};rd();
+ try{
+  const res=await fetch(base+'/api/generate/reading',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({level:'TOCFL A1',topic,length,questionCount,instructions,vocabulary:words.map(w=>({word:w.w,pinyin:w.p,meaning:w.m,example:w.ex,topic:w.tp,level:w.lv}))})});
+  const data=await res.json();
+  if(!res.ok||!data.ok)throw new Error(data.error||'Worker trả về lỗi.');
+  R={topic,instructions,result:data.result,answers:{}};
+ }catch(err){R={topic,instructions,err:err.message||'Không kết nối được Worker. Kiểm tra URL và trạng thái triển khai.'}}
+ rd();
+}
+async function checkWorker(){
+ const base=($('#worker')?.value||WORKER_URL).trim().replace(/\\/$/,'');
+ if(!base){R={err:'Nhập URL Worker trước.'};return rd()}
+ WORKER_URL=base;localStorage.setItem('cn_worker_url',base);R={health:'Đang kiểm tra...'};rd();
+ try{const r=await fetch(base+'/api/health');const d=await r.json();R={health:d.configured?'Worker hoạt động, đã cấu hình API key.':'Worker hoạt động nhưng chưa có GEMINI_API_KEY.'}}catch(e){R={health:'Không kết nối được Worker: '+e.message}}rd();
+}
+
 rd();loadCSV();
 </script></body></html>
