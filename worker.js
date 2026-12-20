@@ -278,7 +278,7 @@ function makePromptLegacy(kind, body, words) {
   const vocab = words.map(w => [w.word,w.pinyin,w.meaning,w.example].filter(Boolean).join(" | ")).join("\n");
   const counts = { reading: 5, listening: 1, quiz: 10, exam: 20 };
   const count = kind === "quiz"
-    ? Math.max(5, Math.min(30, Math.round(Number(body.questionCount) || 10)))
+    ? Math.max(1, Math.min(30, Math.round(Number(body.questionCount) || 10)))
     : (counts[kind] || 10);
   const level = clean(body.level,30) || "TOCFL A1";
   const common = "Bạn là chuyên gia biên soạn học liệu TOCFL bằng tiếng Hoa Đài Loan. BẮT BUỘC dùng 繁體中文（臺灣正體字） trong TOÀN BỘ tiêu đề, đoạn văn, lời thoại, câu hỏi, phương án và ví dụ; tuyệt đối không dùng 简体字. Dùng từ vựng và cách diễn đạt tự nhiên tại Đài Loan.\n" +
@@ -507,7 +507,7 @@ export default {
           if (!succeeded) {
             if (truncationError && batchCount > 1) {
               const left = Math.ceil(batchCount/2), right = batchCount-left;
-              batchQueue.unshift(right,left);
+              batchQueue.unshift(left,right);
               console.warn("[AI quiz] Split truncated batch", {group:groupLabel,size:batchCount,left,right});
               continue;
             }
