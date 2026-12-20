@@ -154,3 +154,26 @@ nav button.on{background:var(--nav-active-bg);color:var(--nav-text);font-weight:
 @media(max-width:760px){.ai-hero,.ai-builder,.ai-workspace,.ai-saved{padding:16px;border-radius:19px}.ai-types{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-form-grid{grid-template-columns:1fr}.ai-wide{grid-column:auto}.ai-builder-footer,.ai-result-head{align-items:stretch;flex-direction:column}.ai-saved-item{align-items:flex-start;flex-direction:column}.ai-saved-actions{width:100%}.ai-saved-actions button:first-child{flex:1}.ai-passage{font-size:19px}}
 
 .ai-backend-row{display:flex;align-items:flex-end;gap:10px;margin:14px 0}.ai-backend-row label{display:flex;flex:1;flex-direction:column;gap:6px;color:var(--mut);font-size:12px;font-weight:800}.ai-backend-row input{width:100%;min-width:0}.ai-backend-row button{flex-shrink:0}@media(max-width:600px){.ai-backend-row{align-items:stretch;flex-direction:column}.ai-backend-row button{width:100%}}
+
+
+/* TOCFL exercise library */
+.ai-task-tabs{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.ai-task-tabs button{padding:10px 15px;border:2px solid var(--line);border-radius:var(--pill);background:var(--soft);color:var(--ink);font-weight:800}
+.ai-task-tabs button.active{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-ink)}
+.ai-task-question{margin:14px 0;padding:20px}
+.ai-task-question h3{margin:8px 0 12px;font-family:var(--han);font-size:22px;line-height:1.65}
+.ai-task-qmeta{color:var(--mut);font-size:11px;font-weight:900;letter-spacing:1px}
+.ai-task-options{display:grid;gap:9px;margin-top:14px}
+.ai-task-option{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--track);border-radius:13px;background:var(--soft);color:var(--ink);line-height:1.5}
+.ai-task-option>span{display:grid;width:25px;height:25px;flex:0 0 25px;place-items:center;border-radius:50%;background:var(--card);font-weight:900}
+.ai-task-option.correct{border-color:var(--green);background:var(--green-soft)}
+.ai-task-option.incorrect{border-color:var(--red);background:var(--red-soft)}
+.ai-task-option.selected{border-color:var(--blue);background:var(--blue-soft)}
+.ai-task-feedback{margin:12px 0;padding:12px 14px;border-radius:13px;background:var(--soft);color:var(--ink);font-weight:800}
+.ai-task-actions{display:grid;gap:8px;margin-top:15px}
+.ai-task-actions .opt{text-align:left}
+.ai-task-progress{margin:12px 0;color:var(--mut);font-size:13px;font-weight:800}
+.ai-random-info{display:flex;align-items:center;gap:12px;margin:18px 0;padding:15px;border-radius:16px;background:var(--soft)}
+.ai-random-info b{font-size:28px;color:var(--blue)}
+@media(max-width:760px){.ai-task-tabs{display:grid;grid-template-columns:1fr 1fr}.ai-task-tabs button{padding:9px 8px;font-size:12px}.ai-task-question{padding:15px}.ai-task-question h3{font-size:19px}}
+@media(max-width:760px){nav{overflow-x:auto;justify-content:flex-start}nav button{flex:0 0 62px;min-width:62px;font-size:9px}.nav-footer{flex:0 0 62px;margin-left:2px;padding-left:3px}.nav-theme{font-size:9px;padding:4px}}
