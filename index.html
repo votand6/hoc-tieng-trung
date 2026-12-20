@@ -12,8 +12,8 @@ const $=s=>document.querySelector(s),E=s=>String(s==null?'':s).replace(/[&<>"']/
 function ld(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function sv(){try{localStorage.setItem('cn_w',JSON.stringify(W));localStorage.setItem('cn_h',JSON.stringify(H));localStorage.setItem('cn_cfg',JSON.stringify(cfg))}catch(e){}}
 let W=ld('cn_w',[]),H=ld('cn_h',[]),tab='home',cfg={f:'all',n:20,m:'zh2vi',tp:'',lv:'',time:30,...ld('cn_cfg',{})},Q=null,C=null,R=null,S='';
-const IC={home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>',list:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V22h16"/></svg>',card:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M7 3h10"/></svg>',quiz:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',read:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>',stat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'};
-const TABS={home:'Tổng quan',list:'Từ vựng',card:'Luyện tập',read:'AI học tập',stat:'Thống kê'};
+const IC={home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>',list:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V22h16"/></svg>',card:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M7 3h10"/></svg>',quiz:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',read:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>',stat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',tasks:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12M8 12h12M8 19h12M3 5h.01M3 12h.01M3 19h.01"/></svg>'};
+const TABS={home:'Tổng quan',list:'Từ vựng',card:'Luyện tập',read:'AI học tập',tasks:'Bài tập',stat:'Thống kê'};
 const MODES={zh2vi:'Hán → Việt',vi2zh:'Việt → Hán',listen:'Nghe → nghĩa',py:'Pinyin',match:'Nối từ',listenpick:'Nghe chọn',fill:'Điền từ'};
 const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const normPy=t=>String(t||'').toLowerCase().trim().replace(/u:/g,'v').replace(/[üǖǘǚǜ]/g,'v').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zv]/g,'');
@@ -239,9 +239,10 @@ document.addEventListener('input',e=>{if(e.target.id==='han-input'&&C?.kind==='p
 
 
 let WORKER_URL=localStorage.getItem('cn_worker_url')||'';
-let AI_KIND='reading',AI_SAVED=ld('cn_ai_saved',[]);
+let AI_KIND='reading',AI_SAVED=ld('cn_ai_saved',[]),AI_ATTEMPTS=ld('cn_ai_attempts',[]),AI_TASK_TAB='bank',AI_QSESSION=null,AI_REVIEW=null;
 const AI_TYPES={reading:{label:'Bài đọc',endpoint:'reading',icon:'文'},listening:{label:'Bài nghe',endpoint:'listening',icon:'♫'},quiz:{label:'Trắc nghiệm',endpoint:'quiz',icon:'☑'},exam:{label:'Đề tổng hợp',endpoint:'exam',icon:'考'}};
 function persistAISaved(){try{localStorage.setItem('cn_ai_saved',JSON.stringify(AI_SAVED))}catch(e){R.err='Bộ nhớ trình duyệt đã đầy.'}}
+function persistAIAttempts(){try{localStorage.setItem('cn_ai_attempts',JSON.stringify(AI_ATTEMPTS))}catch(e){}}
 function qHTML(list,sec){
  if(!Array.isArray(list))return '';
  return list.map((q,i)=>{const a=R.answers&&R.answers[sec]&&R.answers[sec][i];return '<div class="card text-left"><b>'+(i+1)+'. '+E(q.question||'')+'</b><p class=mut>'+E(q.translation||'')+'</p>'+(q.options||[]).map((o,j)=>'<button class="opt '+(a==null?'':j===q.answer?'ok':j===a?'no':'')+'" data-a=ai-answer data-section="'+sec+'" data-i='+i+' data-j='+j+' '+(a==null?'':'disabled')+'>'+E(o)+'</button>').join('')+(a==null?'':'<p class=mut>'+E(q.explanation||'')+'</p>')+'</div>'}).join('');
@@ -256,7 +257,7 @@ function audioHTML(lines){
 }
 function resultHTML(){
  const d=R.result;if(!d)return '';
- let h='<div class=ai-result-head><div><span class=eyebrow>ĐÃ TẠO XONG</span><h2>'+E(d.title||AI_TYPES[R.kind].label)+'</h2></div><button class=pri data-a=ai-save>＋ Lưu bài này</button></div>';
+ let h='<div class=ai-result-head><div><span class=eyebrow>ĐÃ TẠO XONG</span><h2>'+E(d.title||AI_TYPES[R.kind].label)+'</h2></div><button class=pri data-a=ai-save>＋ Lưu vào Bài tập</button></div>';
  if(R.kind==='reading')h+=passageHTML(d)+qHTML(d.questions,'main');
  if(R.kind==='listening')h+='<div class="card text-left"><h3>'+E(d.title||'Bài nghe')+'</h3><button data-say="'+E(d.fullText||'')+'">▶ Nghe toàn bài</button><p>'+E(d.translation||'')+'</p></div>'+audioHTML(d.audioScript)+qHTML(d.questions,'main');
  if(R.kind==='quiz')h+=qHTML(d.questions,'main');
@@ -267,36 +268,54 @@ function resultHTML(){
  }
  return h;
 }
-function savedHTML(){
- const list=AI_SAVED.filter(x=>x.kind===AI_KIND).slice().reverse();
- return '<section class=ai-saved><div class=eyebrow>THƯ VIỆN CÁ NHÂN</div><h3>Bài đã lưu ('+AI_SAVED.length+')</h3><div class=ai-saved-tabs>'+Object.keys(AI_TYPES).map(k=>'<button class="'+(k===AI_KIND?'active':'')+'" data-a=ai-kind data-kind='+k+'>'+AI_TYPES[k].label+' · '+AI_SAVED.filter(x=>x.kind===k).length+'</button>').join('')+'</div>'+(list.length?list.map(x=>'<article class=ai-saved-item><div><b>'+E(x.result&&x.result.title||AI_TYPES[x.kind].label)+'</b><p class=mut>'+E(x.topic||'')+' · '+new Date(x.savedAt).toLocaleDateString('vi-VN')+'</p></div><div class=ai-saved-actions><button data-a=ai-open data-id="'+E(x.id)+'">Mở bài</button><button data-a=ai-delete data-id="'+E(x.id)+'" aria-label="Xóa bài">×</button></div></article>').join(''):'<p class=mut>Chưa có bài nào trong mục này. Tạo bài rồi chọn “Lưu bài này”.</p>')+'</section>';
+
+function collectAIQuestions(item){
+ const d=item?.result||{},out=[],add=(list,section)=>{(Array.isArray(list)?list:[]).forEach((q,i)=>{if(Array.isArray(q.options)&&q.options.length>=2)out.push({question:q.question||q.q||'',translation:q.translation||'',options:q.options,answer:Number(q.answer??q.a??0),explanation:q.explanation||'',section,index:i,sourceId:item.id})})};
+ if(item.kind==='exam'){add(d.listening?.questions,'Nghe hiểu');add(d.reading?.questions,'Đọc hiểu');add(d.languageQuestions,'Ngôn ngữ')}else add(d.questions,'');
+ return out;
 }
+function startAITask(qs,title,mode){if(!qs.length){AI_TASK_TAB='bank';return rd()}AI_QSESSION={questions:qs.map(q=>({...q,options:q.options.slice(),selected:null})),index:0,score:0,title,mode,done:false};AI_REVIEW=null;tab='tasks';AI_TASK_TAB='session';rd()}
+function finishAITask(){const s=AI_QSESSION;if(!s||s.done)return;s.done=true;s.completedAt=Date.now();const a={id:'at_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),title:s.title,mode:s.mode,score:s.score,total:s.questions.length,completedAt:s.completedAt,questions:s.questions.map(q=>({...q}))};AI_ATTEMPTS.unshift(a);AI_ATTEMPTS=AI_ATTEMPTS.slice(0,100);persistAIAttempts();AI_TASK_TAB='result';rd()}
+function taskQuestionHTML(q,i,review=false){
+ const a=Number(q.answer),s=q.selected;
+ return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' · '+E(q.section||'')+'</div><h3>'+E(q.question)+'</h3>'+(q.translation?'<p class=mut>'+E(q.translation)+'</p>':'')+'<div class=ai-task-options>'+q.options.map((o,j)=>'<div class="ai-task-option '+(review?(j===a?'correct':j===s&&s!==a?'incorrect':''):(j===s?'selected':''))+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(review&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(review?'<p class=ai-task-feedback>'+(s===a?'✓ Trả lời đúng':'Đáp án đúng: '+E(q.options[a]||''))+'</p><p class=mut>'+E(q.explanation||'')+'</p>':'')+'</article>';
+}
+function taskViewHTML(){
+ const tabs=[['bank','Kho bài'],['history','Lịch sử làm bài'],['random','Luyện ngẫu nhiên']];
+ let h='<section class=ai-hero><div class=eyebrow>TOCFL PRACTICE LIBRARY</div><h2>Bài tập</h2><p>Kho bài đã lưu, lịch sử làm bài và nguồn câu hỏi để luyện lại.</p><div class=ai-task-tabs>'+tabs.map(([id,l])=>'<button class="'+(AI_TASK_TAB===id?'active':'')+'" data-a=task-tab data-tab='+id+'>'+l+(id==='bank'?' · '+AI_SAVED.length:id==='history'?' · '+AI_ATTEMPTS.length:'')+'</button>').join('')+'</div></section>';
+ if(AI_TASK_TAB==='bank')h+='<section class=ai-saved><div class=ai-section-title><h3>Kho bài đã lưu</h3><button data-t=read>＋ Tạo bài mới</button></div>'+(AI_SAVED.length?AI_SAVED.slice().reverse().map(x=>'<article class=ai-saved-item><div><b>'+E(x.result?.title||AI_TYPES[x.kind]?.label||'Bài tập')+'</b><p class=mut>'+E(AI_TYPES[x.kind]?.label||'')+' · '+E(x.topic||'')+' · '+new Date(x.savedAt).toLocaleDateString('vi-VN')+'</p></div><div class=ai-saved-actions><button data-a=task-view data-id="'+E(x.id)+'">Xem</button><button data-a=task-start data-id="'+E(x.id)+'">Làm bài</button><button data-a=ai-delete data-id="'+E(x.id)+'">×</button></div></article>').join(''):'<p class=mut>Chưa có bài nào. Tạo bài trong AI học tập rồi nhấn “Lưu vào Bài tập”.</p>')+'</section>';
+ if(AI_TASK_TAB==='history')h+='<section class=ai-saved><h3>Lịch sử làm bài</h3>'+(AI_ATTEMPTS.length?AI_ATTEMPTS.map(x=>'<article class=ai-saved-item><div><b>'+E(x.title)+'</b><p class=mut>'+new Date(x.completedAt).toLocaleString('vi-VN')+' · '+x.score+'/'+x.total+' câu đúng</p></div><button data-a=task-review data-id="'+E(x.id)+'">Xem lại</button></article>').join(''):'<p class=mut>Chưa có lượt làm bài nào.</p>')+'</section>';
+ if(AI_TASK_TAB==='random')h+='<section class=ai-saved><h3>Luyện câu hỏi ngẫu nhiên</h3><p class=mut>Trộn câu hỏi từ tất cả bài đã lưu, không gọi AI tạo lại.</p><p><b>'+AI_SAVED.reduce((n,x)=>n+collectAIQuestions(x).length,0)+'</b> câu hỏi trong kho</p><button class=pri data-a=task-random '+(AI_SAVED.length?'':'disabled')+'>🔀 Lấy 10 câu ngẫu nhiên</button></section>';
+ if(AI_TASK_TAB==='session'&&AI_QSESSION){const s=AI_QSESSION,q=s.questions[s.index];if(s.done)h+='<section class=ai-saved><h2>'+s.score+'/'+s.questions.length+' câu đúng</h2><button class=pri data-a=task-show-result>Xem kết quả chi tiết</button><button data-a=task-exit>Về kho bài</button></section>';else h+='<section class=ai-workspace><button data-a=task-exit>← Thoát bài tập</button><div class=progress-track><i data-progress="'+((s.index+1)/s.questions.length*100)+'"></i></div><p class=mut>Câu '+(s.index+1)+'/'+s.questions.length+' · Đúng '+s.score+'</p>'+taskQuestionHTML(q,s.index)+'<div class=ai-task-actions>'+(q.selected==null?q.options.map((o,j)=>'<button class=opt data-a=task-answer data-j='+j+'>'+'ABCD'[j]+'. '+E(o)+'</button>').join(''):'<p class=ai-task-feedback>'+(q.selected===q.answer?'✓ Chính xác':'Chưa chính xác · Đáp án: '+E(q.options[q.answer]||''))+'</p><button class=pri data-a=task-next>'+(s.index===s.questions.length-1?'Hoàn thành':'Câu tiếp theo →')+'</button>')+'</div></section>'}
+ if(AI_TASK_TAB==='result'&&AI_QSESSION?.done)h+='<section class=ai-saved><h2>'+AI_QSESSION.score+'/'+AI_QSESSION.questions.length+' câu đúng</h2>'+AI_QSESSION.questions.map((q,i)=>taskQuestionHTML(q,i,true)).join('')+'<button class=pri data-a=task-exit>Về kho bài</button></section>';
+ if(AI_TASK_TAB==='review'&&AI_REVIEW)h+='<section class=ai-saved><button data-a=task-tab data-tab=history>← Lịch sử</button><h2>'+E(AI_REVIEW.title)+'</h2><p class=mut>'+AI_REVIEW.score+'/'+AI_REVIEW.total+' câu đúng</p>'+AI_REVIEW.questions.map((q,i)=>taskQuestionHTML(q,i,true)).join('')+'</section>';
+ return h;
+}
+
+V.tasks=()=>taskViewHTML();
 V.read=()=>{
- const k=AI_TYPES[AI_KIND]||AI_TYPES.reading,viewing=!!R?.savedAt;
- let h='<section class=ai-hero><div class=eyebrow>AI LEARNING STUDIO</div><h2>Học cùng AI</h2><p>Tạo học liệu phồn thể Đài Loan từ kho từ vựng của bạn.</p><div class=ai-types>'+Object.keys(AI_TYPES).map(id=>'<button class="ai-type '+(id===AI_KIND?'active':'')+'" data-a=ai-kind data-kind='+id+'><span>'+AI_TYPES[id].icon+'</span><b>'+AI_TYPES[id].label+'</b></button>').join('')+'</div></section>';
- if(R?.err)h+='<p class=ai-error>'+E(R.err)+'</p>';
- if(R?.health)h+='<p class=mut>'+E(R.health)+'</p>';
- if(R?.result)h+='<section class=ai-workspace><div class=ai-result-toolbar><button data-a=ai-back>← Quay lại thư viện</button>'+(viewing?'<span class=mut>Bài đã lưu</span>':'')+'</div>'+resultHTML()+'</section>';
- else h+='<section class=ai-builder><div class=ai-builder-head><div><span class=eyebrow>THIẾT LẬP</span><h3>Tạo '+k.label.toLowerCase()+'</h3><p class=mut>Chọn chủ đề, mức độ và từ vựng trước khi tạo.</p></div><b>'+k.icon+' '+k.label+'</b></div><div class=ai-form-grid><label>Chủ đề<input id=topic placeholder="Ví dụ: thuê nhà, giao thông, đi học"></label><label>Trình độ<select id=ai-level><option>TOCFL A1</option><option>TOCFL A2</option><option>TOCFL B1</option></select></label><label>Độ dài<select id=length><option>100-150 chữ</option><option selected>150-250 chữ</option><option>250-350 chữ</option></select></label><label>Số câu hỏi<select id=count><option value=5>5 câu</option><option value=10 selected>10 câu</option><option value=15>15 câu</option><option value=20>20 câu</option><option value=30>30 câu</option></select></label><label>Phạm vi từ<select id=ai-scope><option value=selected>Từ đang lọc</option><option value=all>Toàn bộ từ vựng</option><option value=less-common>Ưu tiên từ ít gặp</option></select></label><label>Cách dùng từ<select id=ai-mode><option value=strict>Bám sát danh sách</option><option value=natural>Tự nhiên, thêm từ cần thiết</option></select></label><label class=ai-wide>Dạng câu hỏi<select id=question-type><option>Chọn từ phù hợp để hoàn thành câu</option><option>Chọn nghĩa tiếng Việt đúng</option><option>Chọn câu đúng ngữ pháp</option><option>Điền từ vào đoạn văn</option></select></label></div><label class=ai-instructions>Yêu cầu riêng<textarea id=extra>Ưu tiên từ trong danh sách; dùng chữ phồn thể Đài Loan, trình độ TOCFL A1. Tránh lặp từ quá thông dụng.</textarea></label><div class=ai-backend-row><label>Cloudflare Worker URL<input id=worker placeholder="https://ten-worker.workers.dev" value="${E(WORKER_URL)}"></label><button data-a=health>Kiểm tra kết nối</button></div><div class=ai-builder-footer><span class=mut>'+W.length+' từ trong kho</span><button class=pri data-a=ai '+(R?.l?'disabled':'')+'>'+(R?.l?'Đang tạo...':'✦ Tạo '+k.label.toLowerCase())+'</button></div></section>';
- h+=savedHTML();return h;
+ const k=AI_TYPES[AI_KIND]||AI_TYPES.reading;
+ let h='<section class=ai-hero><div class=eyebrow>AI LEARNING STUDIO</div><h2>Học cùng AI</h2><p>Tạo học liệu luyện thi theo phong cách TOCFL, dùng chữ phồn thể Đài Loan.</p><div class=ai-types>'+Object.keys(AI_TYPES).map(id=>'<button class="ai-type '+(id===AI_KIND?'active':'')+'" data-a=ai-kind data-kind='+id+'><span>'+AI_TYPES[id].icon+'</span><b>'+AI_TYPES[id].label+'</b></button>').join('')+'</div></section>';
+ if(R?.err)h+='<p class=ai-error>'+E(R.err)+'</p>';if(R?.health)h+='<p class=mut>'+E(R.health)+'</p>';
+ if(R?.result)h+='<section class=ai-workspace><div class=ai-result-toolbar><button data-a=ai-back>← Quay lại tạo bài</button><button data-t=tasks>Đến kho Bài tập →</button></div>'+resultHTML()+'</section>';
+ else h+='<section class=ai-builder><div class=ai-builder-head><div><div class=eyebrow>THIẾT LẬP ĐỀ LUYỆN</div><h3>Tạo '+k.label.toLowerCase()+'</h3><p class=mut>AI tự điều chỉnh cấu trúc và độ dài theo dạng TOCFL.</p></div><b>'+k.icon+' '+k.label+'</b></div><div class=ai-form-grid><label>Chủ đề<input id=topic placeholder="Ví dụ: thuê nhà, giao thông, đi học"></label><label>Phạm vi từ vựng<select id=ai-scope><option value=1>1 · Novice 1</option><option value=2>2 · Novice 2</option><option value=A1 selected>A1 · Level 1</option><option value=A2>A2 · Level 2</option><option value=B1>B1 · Level 3</option><option value=B2>B2 · Level 4</option></select></label></div><label class=ai-instructions>Yêu cầu thêm (không bắt buộc)<textarea id=extra placeholder="Ví dụ: ưu tiên từ Bài 1–15, hạn chế từ ngoài danh sách...">Ưu tiên từ vựng thuộc cấp độ đã chọn. Dùng phồn thể Đài Loan, câu hỏi và phương án nhiễu theo phong cách TOCFL.</textarea></label><div class=ai-backend-row><label>Cloudflare Worker URL<input id=worker placeholder="https://ten-worker.workers.dev" value="'+E(WORKER_URL)+'"></label><button data-a=health>Kiểm tra kết nối</button></div><div class=ai-builder-footer><span class=mut>'+W.length+' từ trong kho</span><button class=pri data-a=ai '+(R?.l?'disabled':'')+'>'+(R?.l?'Đang tạo...':'✦ Tạo '+k.label.toLowerCase())+'</button></div></section>';
+ return h;
 };
 async function ai(){
  const base=($('#worker')?.value||WORKER_URL).trim().replace(/\/$/,'');
- if(!base){R={kind:AI_KIND,err:'Chưa có URL Worker. Hãy nhập URL backend trong phần cấu hình.'};return rd()}
+ if(!base){R={kind:AI_KIND,err:'Chưa có URL Worker.'};return rd()}
  WORKER_URL=base;localStorage.setItem('cn_worker_url',base);
- const scope=$('#ai-scope')?.value||'selected';
- let words=scope==='all'?W.slice():pool().slice();
- if(scope==='less-common')words=words.filter(w=>w.tp||w.lv);
- words=words.slice(0,80);
- if(!words.length){R={kind:AI_KIND,err:'Chưa có từ vựng phù hợp. Hãy tải CSV hoặc thêm từ trước.'};return rd()}
- const topic=$('#topic')?.value.trim()||'Đời sống hằng ngày',length=$('#length')?.value||'150-250 chữ',questionCount=Number($('#count')?.value||10),instructions=$('#extra')?.value||'',level=$('#ai-level')?.value||'TOCFL A1',questionType=$('#question-type')?.value||'Chọn từ phù hợp để hoàn thành câu',vocabularyMode=$('#ai-mode')?.value||'strict';
- R={kind:AI_KIND,l:1,topic,instructions,answers:{}};rd();
+ const scope=$('#ai-scope')?.value||'A1',map={'1':'Novice 1','2':'Novice 2','A1':'Level 1','A2':'Level 2','B1':'Level 3','B2':'Level 4'};
+ const sourceLevel=map[scope],words=W.filter(w=>String(w.lv||'').trim().toLowerCase()===sourceLevel.toLowerCase()).slice(0,80);
+ if(!words.length){R={kind:AI_KIND,err:'Kho từ chưa có dữ liệu cấp '+scope+' ('+sourceLevel+'). Kiểm tra cột cấp độ trong CSV.'};return rd()}
+ const topic=$('#topic')?.value.trim()||'Đời sống hằng ngày',instructions=$('#extra')?.value||'',targetLevel=scope==='1'?'TOCFL A1':scope==='2'?'TOCFL A2':'TOCFL '+scope;
+ R={kind:AI_KIND,l:1,topic,instructions};rd();
  try{
-  const payload={level,topic,length,questionCount,questionType,vocabularyScope:scope,vocabularyMode,instructions,vocabulary:words.map(w=>({word:w.w,pinyin:w.p,meaning:w.m,example:w.ex,topic:w.tp,level:w.lv}))};
+  const payload={level:targetLevel,topic,vocabularyScope:scope+' / '+sourceLevel,vocabularyMode:'strict',instructions,vocabulary:words.map(w=>({word:w.w,pinyin:w.p,meaning:w.m,example:w.ex,topic:w.tp,level:w.lv}))};
   const res=await fetch(base+'/api/generate/'+AI_TYPES[AI_KIND].endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||'Worker trả về lỗi.');
-  R={kind:AI_KIND,topic,length,questionCount,instructions,result:data.result,answers:{},meta:data.meta};
- }catch(err){R={kind:AI_KIND,topic,instructions,err:err.message||'Không kết nối được Worker.'}}
+  R={kind:AI_KIND,topic,scope,result:data.result,answers:{},meta:data.meta};
+ }catch(err){R={kind:AI_KIND,topic,scope,instructions,err:err.message||'Không kết nối được Worker.'}}
  rd();
 }
 function saveAILesson(){
@@ -311,6 +330,20 @@ async function checkWorker(){
  WORKER_URL=base;localStorage.setItem('cn_worker_url',base);R={kind:AI_KIND,health:'Đang kiểm tra...'};rd();
  try{const r=await fetch(base+'/api/health');const d=await r.json();R={kind:AI_KIND,health:d.configured?'Worker hoạt động, đã cấu hình Workers AI.':'Worker hoạt động nhưng chưa cấu hình AI binding.'}}catch(e){R={kind:AI_KIND,health:'Không kết nối được Worker: '+e.message}}rd();
 }
+
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+ if(a==='task-tab'){AI_TASK_TAB=t.dataset.tab;AI_QSESSION=null;AI_REVIEW=null;rd()}
+ else if(a==='task-view'){const x=AI_SAVED.find(v=>v.id===t.dataset.id);if(x){R={...JSON.parse(JSON.stringify(x)),answers:{}};AI_KIND=x.kind;tab='read';rd()}}
+ else if(a==='task-start'){const x=AI_SAVED.find(v=>v.id===t.dataset.id);if(x)startAITask(collectAIQuestions(x),x.result?.title||'Làm lại bài','saved')}
+ else if(a==='task-random'){let qs=AI_SAVED.flatMap(collectAIQuestions);qs.sort(()=>Math.random()-.5);startAITask(qs.slice(0,10),'Luyện câu hỏi ngẫu nhiên','random')}
+ else if(a==='task-answer'){const s=AI_QSESSION,q=s?.questions[s.index];if(q&&q.selected==null){q.selected=+t.dataset.j;if(q.selected===q.answer)s.score++;rd()}}
+ else if(a==='task-next'){const s=AI_QSESSION;if(s){if(s.index<s.questions.length-1){s.index++;rd()}else finishAITask()}}
+ else if(a==='task-exit'){AI_QSESSION=null;AI_REVIEW=null;AI_TASK_TAB='bank';tab='tasks';rd()}
+ else if(a==='task-show-result'){AI_TASK_TAB='result';rd()}
+ else if(a==='task-review'){AI_REVIEW=AI_ATTEMPTS.find(x=>x.id===t.dataset.id)||null;AI_TASK_TAB='review';rd()}
+});
 
 rd();loadCSV();
 </script></body></html>
