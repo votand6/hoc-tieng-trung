@@ -112,3 +112,11 @@ nav button.on{background:var(--nav-active-bg);color:var(--nav-text);font-weight:
 .stat-card.stat-green{--stat-bg:var(--green)}.stat-card.stat-green:before{content:"✓"}
 .stat-card.stat-orange{--stat-bg:var(--orange)}.stat-card.stat-orange:before{content:"…"}
 .stat-card.stat-purple{--stat-bg:var(--purple)}.stat-card.stat-purple:before{content:"%"}
+
+/* Markup utility classes replacing former inline styles */
+.text-left{text-align:left}
+.home-intro{margin:8px 0 22px}
+.home-heading{margin:4px 0 6px;font-size:28px}
+.progress-heading{justify-content:space-between;align-items:center;margin-top:0}
+.home-shortcut{flex:1;min-width:145px;padding:16px;text-align:left}
+.history-score{min-width:0}
