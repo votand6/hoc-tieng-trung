@@ -30,7 +30,7 @@ function makePrompt(kind, body, words) {
     "Biên soạn theo dạng bài luyện TOCFL: ngữ cảnh thực tế, chỉ dẫn ngắn, câu hỏi rõ, 4 lựa chọn A-D, chỉ một đáp án đúng, phương án nhiễu hợp lý và cùng cấp độ. Không sao chép đề thi có bản quyền, không tuyên bố đây là đề thi chính thức. Tất cả tiếng Hoa dùng phồn thể. Trả JSON hợp lệ, không Markdown.";
   if (kind === "reading") return common + "\nTạo một bài đọc hiểu theo phong cách TOCFL cấp " + level + ". Tự chọn độ dài đoạn đọc đủ tự nhiên và đủ thông tin để trả lời câu hỏi, không ép số chữ. JSON: {title,text,pinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]} Có đúng " + count + " câu. answer là chỉ số 0-3.";
   if (kind === "listening") return common + "\nTạo một bài nghe dạng hội thoại/độc thoại theo phong cách TOCFL cấp " + level + ". Tự chọn số lượt thoại và độ dài phù hợp, không ép số chữ. JSON: {title,audioScript:[{speaker,text,pinyin,translation}],fullText,fullPinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]} Có đúng " + count + " câu. Hội thoại tự nhiên, phát ngôn ngắn vừa sức, thông tin nghe phải đủ để suy ra đáp án.";
-  if (kind === "quiz") return common + "\\nTạo bộ câu hỏi ngôn ngữ độc lập theo các dạng thường gặp trong TOCFL cấp " + level + ": chọn từ/cụm từ phù hợp trong ngữ cảnh, hoàn thành hội thoại/câu, chọn câu dùng đúng ngữ pháp, chọn từ đồng nghĩa/trái nghĩa nếu phù hợp cấp độ, và hiểu cách dùng từ. Phân bố dạng câu đa dạng, không cần bài đọc. Mỗi câu phải có đúng 4 lựa chọn A-D, chỉ một đáp án đúng; các phương án nhiễu phải cùng loại từ/ngữ pháp và cùng cấp độ, không được dùng lựa chọn vô lý. Tránh lặp lại cùng một cấu trúc hỏi. JSON: {title,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation,targetWord}]} Có CHÍNH XÁC " + count + " câu; answer là chỉ số từ 0 đến 3.";
+  if (kind === "quiz") return common + "\nTạo bộ câu hỏi ngôn ngữ độc lập theo các dạng thường gặp trong TOCFL cấp " + level + ": chọn từ/cụm từ phù hợp trong ngữ cảnh, hoàn thành hội thoại/câu, chọn câu dùng đúng ngữ pháp, chọn từ đồng nghĩa/trái nghĩa nếu phù hợp cấp độ, và hiểu cách dùng từ. Phân bố dạng câu đa dạng, không cần bài đọc. Mỗi câu phải có đúng 4 lựa chọn A-D, chỉ một đáp án đúng; các phương án nhiễu phải cùng loại từ/ngữ pháp và cùng cấp độ, không được dùng lựa chọn vô lý. Tránh lặp lại cùng một cấu trúc hỏi. JSON: {title,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation,targetWord}]} Có CHÍNH XÁC " + count + " câu; answer là chỉ số từ 0 đến 3.";
   return common + "\nTạo một mini đề tổng hợp theo phong cách TOCFL cấp " + level + ", gồm 3 phần: nghe hiểu, đọc hiểu và ngôn ngữ. Tự cân đối độ dài từng phần theo cấp độ; tổng cộng đúng " + count + " câu (5 nghe, 5 đọc, 10 ngôn ngữ). JSON: {title,listening:{audioScript:[{speaker,text,pinyin,translation}],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]},reading:{text,pinyin,translation,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]},languageQuestions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}],usedWords:[...],extraWords:[...]}.";
 }
 async function callCloudflareAI(env, prompt) {
@@ -48,57 +48,105 @@ async function callCloudflareAI(env, prompt) {
       response_format: { type: "json_object" },
       chat_template_kwargs: { enable_thinking: false },
       temperature: 0.2,
-      max_completion_tokens: 4096
+      max_completion_tokens: 8192
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new Error("Cloudflare Workers AI: " + detail.slice(0, 500));
   }
 
-  // Workers AI model responses may use different wrappers. Extract the actual
-  // assistant text without assuming a single response shape.
-  const getText = (value) => {
+  // Normalize response shapes returned by Workers AI / chat-completion models.
+  const contentText = (value) => {
     if (typeof value === "string") return value;
-    if (!value || typeof value !== "object") return "";
-    if (typeof value.response === "string") return value.response;
-    if (typeof value.generated_text === "string") return value.generated_text;
-    if (typeof value.output_text === "string") return value.output_text;
-    if (typeof value.text === "string") return value.text;
-    if (typeof value.choices?.[0]?.message?.content === "string") return value.choices[0].message.content;
-    if (typeof value.result?.response === "string") return value.result.response;
-    if (typeof value.result?.generated_text === "string") return value.result.generated_text;
-    if (Array.isArray(value.content)) {
-      return value.content.filter(part => part && typeof part.text === "string").map(part => part.text).join("\n");
+    if (Array.isArray(value)) {
+      return value.map(part => {
+        if (typeof part === "string") return part;
+        if (!part || typeof part !== "object") return "";
+        if (part.type === "thinking") return "";
+        if (typeof part.text === "string") return part.text;
+        if (typeof part.content === "string") return part.content;
+        return "";
+      }).filter(Boolean).join("\n");
+    }
+    return "";
+  };
+  const getText = (value, depth = 0) => {
+    if (depth > 4 || value == null) return "";
+    const direct = contentText(value);
+    if (direct) return direct;
+    if (typeof value !== "object") return "";
+    const candidates = [
+      value.response, value.generated_text, value.output_text, value.text,
+      value.choices?.[0]?.message?.content,
+      value.choices?.[0]?.delta?.content,
+      value.message?.content,
+      value.result?.response, value.result?.generated_text,
+      value.result?.output_text, value.result?.text,
+      value.result?.choices?.[0]?.message?.content
+    ];
+    for (const candidate of candidates) {
+      const found = contentText(candidate);
+      if (found) return found;
     }
     if (Array.isArray(value.output)) {
-      return value.output.flatMap(item => Array.isArray(item?.content) ? item.content : [])
-        .filter(part => part && (part.type === "text" || typeof part.text === "string"))
-        .map(part => part.text || "").join("\n");
+      const found = value.output.map(item => getText(item, depth + 1)).filter(Boolean).join("\n");
+      if (found) return found;
     }
+    if (value.result && typeof value.result === "object") return getText(value.result, depth + 1);
     return "";
   };
 
   let text = getText(output).trim();
   const fence = String.fromCharCode(96).repeat(3);
-  if (text.startsWith(fence)) {
-    text = text.slice(3).replace(/^json/i, "").trimStart();
-  }
+  if (text.startsWith(fence)) text = text.slice(3).replace(/^json/i, "").trimStart();
   if (text.endsWith(fence)) text = text.slice(0, -3).trimEnd();
+  const finishReason = output?.choices?.[0]?.finish_reason || output?.finish_reason || "unknown";
   if (!text) {
     const shape = output && typeof output === "object"
       ? "Các trường nhận được: " + Object.keys(output).join(", ")
       : "Kiểu dữ liệu nhận được: " + typeof output;
-    throw new Error("Workers AI đã phản hồi nhưng không tìm thấy phần văn bản. " + shape + ". Hãy gửi ảnh lỗi/log để kiểm tra cấu trúc trả về.");
+    console.warn("[AI JSON] Empty model text", { finishReason, shape });
+    throw new Error("Workers AI đã phản hồi nhưng Worker không tìm thấy phần văn bản JSON. " + shape + ".");
   }
+
+  // Extract the first complete JSON object, respecting braces inside quoted strings.
+  const extractObject = (source) => {
+    const first = source.indexOf("{");
+    if (first < 0) return "";
+    let depth = 0, inString = false, escaped = false;
+    for (let i = first; i < source.length; i++) {
+      const ch = source[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === "{") depth++;
+      else if (ch === "}" && --depth === 0) return source.slice(first, i + 1);
+    }
+    return "";
+  };
+
   try {
     return JSON.parse(text);
-  } catch {
-    const first = text.indexOf("{");
-    const last = text.lastIndexOf("}");
-    if (first >= 0 && last > first) {
-      try { return JSON.parse(text.slice(first, last + 1)); } catch {}
+  } catch (fullError) {
+    const objectText = extractObject(text);
+    if (objectText) {
+      try { return JSON.parse(objectText); } catch {}
     }
-    throw new Error("AI có trả nội dung nhưng JSON không hợp lệ. Hãy thử tạo lại.");
+    console.warn("[AI JSON] Invalid model JSON", {
+      finishReason,
+      chars: text.length,
+      startsWith: text.slice(0, 80),
+      endsWith: text.slice(-120),
+      parseError: fullError instanceof Error ? fullError.message : String(fullError)
+    });
+    if (finishReason === "length") {
+      throw new Error("AI đã tạo nội dung quá dài và bị cắt trước khi JSON hoàn tất. Hãy giảm số câu hoặc thử tạo lại.");
+    }
+    throw new Error("AI trả về dữ liệu chưa phải JSON hoàn chỉnh (kết thúc: " + finishReason + "). Hãy thử tạo lại; nếu vẫn lỗi, kiểm tra Worker Logs.");
   }
 }
 function isAdmin(request,env){const supplied=request.headers.get("X-Admin-Key")||"",expected=env.ADMIN_KEY||"";if(!expected||!supplied||supplied.length!==expected.length)return false;let diff=0;for(let i=0;i<expected.length;i++)diff|=supplied.charCodeAt(i)^expected.charCodeAt(i);return diff===0}
