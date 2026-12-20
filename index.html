@@ -67,6 +67,7 @@ card:()=>{
  if(!C||!C.session){
   return `<section class="practice-hero"><div class=eyebrow>KHÔNG GIAN HỌC TẬP</div><h2>Luyện tập từ vựng</h2><p>Chọn cách học phù hợp. Tiến độ và lịch ôn được lưu trên thiết bị này.</p><div class=practice-stats><span>📚 <b>${W.length}</b> từ</span><span>✓ <b>${W.filter(w=>w.k).length}</b> đã thuộc</span><span>⏰ <b>${due}</b> đến hạn ôn</span></div></section><div class=practice-grid>${modes.map(([id,name,desc,ic])=>`<button class="practice-tile" data-a=practice-mode data-mode=${id}><span class=practice-icon>${ic}</span><b>${name}</b><span class=mut>${desc}</span><span class=tile-cta>Bắt đầu →</span></button>`).join('')}</div><section class=srs-panel><div><span class=eyebrow>GHI NHỚ DÀI HẠN</span><h3>Ôn tập ngắt quãng</h3><p class=mut>Ưu tiên từ bạn hay quên và những từ đã đến hạn ôn.</p></div><div class=srs-bottom><div class=srs-count><b>${due}</b><span>từ cần ôn hôm nay</span></div><button class=pri data-a=srs-start ${W.length?'':'disabled'}>Bắt đầu ôn tập</button></div></section><section class=practice-settings><label for=practice-time>Thời gian mỗi câu</label><select id=practice-time><option value=0>Không giới hạn</option><option value=15>15 giây</option><option value=30 selected>30 giây</option><option value=45>45 giây</option><option value=60>60 giây</option></select><p class=mut>Áp dụng cho trắc nghiệm, pinyin, nối từ và nghe chọn.</p></section>${sel()}`;
  }
+ if(C.empty)return `<section class=practice-result><h2>Chưa có từ phù hợp</h2><p class=mut>Hãy thêm hoặc tải từ vựng trước khi luyện tập.</p><button class=pri data-a=practice-exit>Quay lại</button></section>`;
  if(C.done)return `<section class=practice-result><div class=result-mark>✓</div><div class=eyebrow>HOÀN THÀNH PHIÊN HỌC</div><h2>${C.s}/${C.it.length} câu đúng</h2><p class=mut>${C.s===C.it.length?'Tuyệt vời! Bạn đã trả lời chính xác tất cả.':'Tiếp tục ôn những từ chưa chắc nhé.'}</p><div class=practice-actions><button class=pri data-a=practice-retry>Làm lại</button><button data-a=practice-exit>Về luyện tập</button></div></section>`;
  if(C.kind==='flash'){
   const w=C.it[C.i];if(!w)return `<button data-a=practice-exit>Về luyện tập</button>`;
@@ -75,7 +76,7 @@ card:()=>{
  const w=C.it[C.i],mode=C.kind,seconds=C.limit?Math.max(0,Math.ceil((C.deadline-Date.now())/1000)):null;
  const prompt=mode==='listenpick'?'<div class=listen-prompt><button class=listen-big data-a=playq>▶</button><b>Nghe và chọn nghĩa</b><span class=mut>Âm thanh tự phát khi câu hỏi xuất hiện</span></div>':mode==='py'?`<div class=question-word>${E(w.w)}</div><div class=mut>Chọn Pinyin chính xác</div>`:mode==='match'?`<div class=question-word>${E(w.w)}</div><div class=mut>Chọn nghĩa tương ứng</div>`:mode==='vi2zh'?`<div class=question-word question-vn>${E(w.m)}</div><div class=mut>Chọn từ tiếng Trung</div>`:`<div class=question-word>${E(w.w)}</div><div class=mut>${E(w.p)}</div><div class=mut>Chọn nghĩa phù hợp</div>`;
  const label=o=>mode==='py'?o.p:mode==='vi2zh'?o.w:o.m;
- const feedback=C.answer==null?'':C.correct?`<div class=answer-feedback good><b>✓ Chính xác!</b><span>Đang chuyển sang câu tiếp theo…</span></div>`:`<div class=answer-feedback wrong><b>Chưa chính xác</b><span>Đáp án đúng: <strong>${E(label(w))}</strong></span><p>${E(w.nt||w.ex||('Pinyin: '+w.p+' · '+w.m))}</p><button data-a=next-question>Đã hiểu · Câu tiếp theo →</button></div>`;
+ const feedback=C.answer==null?'':C.correct?`<div class=answer-feedback good><b>✓ Chính xác!</b><span>Đang chuyển sang câu tiếp theo…</span></div>`:`<div class=answer-feedback wrong><b>Chưa chính xác</b><span>Đáp án đúng: <strong>${E(label(w))}</strong></span><p><b>Pinyin:</b> ${E(w.p)} · <b>Nghĩa:</b> ${E(w.m)}</p><p>${E(w.nt||'')}</p><p>${E(w.ex||'')}</p><button data-a=next-question>Đã hiểu · Câu tiếp theo →</button></div>`;
  return `<div class=session-top><button class=back-btn data-a=practice-exit>← Luyện tập</button><span>${E(({quiz:'TRẮC NGHIỆM',match:'NỐI TỪ',py:'LUYỆN PINYIN',listenpick:'NGHE CHỌN'})[mode]||'LUYỆN TẬP')}</span><b>Câu ${C.i+1} / ${C.it.length}</b></div><div class=progress-track><i style="width:${(C.i+1)/C.it.length*100}%"></i></div><div class=timer-row><span class=timer-chip>★ ${C.s} điểm</span><span id=timer-label class=timer-chip ${seconds!==null&&seconds<=5?'data-urgent=1':''}>${seconds===null?'∞':seconds+'s'}</span><div class=timer-track><i id=timer-fill style="width:${C.limit?Math.max(0,seconds/C.limit*100):100}%"></i></div></div><section class=question-panel>${prompt}${mode==='listenpick'?'':`<button class=small-audio data-a=playq>🔊 Nghe lại</button>`}<div class=answer-grid>${C.o.map((o,j)=>`<button class="answer-option ${C.answer==null?'':o===w?'is-correct':C.answer===j?'is-wrong':''}" data-a=answer data-i=${j} ${C.answer!=null?'disabled':''}><span>${j+1}</span><b>${E(label(o))}</b></button>`).join('')}</div>${feedback}</section><div class=keyboard-hint>Chọn đáp án bằng phím 1–4</div>`;
 },
 quiz:()=>{if(!Q)return V.card();if(Q.empty)return V.card()+`<p class=mut>Không đủ từ phù hợp cho chế độ này. Hãy tải thêm từ vựng.</p>`;if(Q.done)return V.card()+`<div class=card><div class=big2>${Q.s}/${Q.it.length}</div><p class=mut>Hoàn thành lượt luyện tập.</p><button class=pri data-a=practice-start>Làm lại</button></div>`;const w=Q.it[Q.i],m=Q.mode||'zh2vi';const prompt=m==='listenpick'?'<div class=big2>Nghe và chọn nghĩa</div><button class=pri data-a=playq>▶ Phát âm</button>':m==='py'?'<div class=big2>Chọn Pinyin đúng</div><div class=big>'+E(w.w)+'</div>':m==='match'?'<div class=big2>Nối từ với nghĩa</div><div class=big>'+E(w.w)+'</div>':m==='vi2zh'?'<div class=big2>'+E(w.m)+'</div>':m==='listen'?'<button class=pri data-a=playq>🔊 Nghe từ</button>':m==='fill'?'<div class=big2>'+E(zh(w).replace(w.w,'＿＿'))+'</div>':'<div class=big>'+E(w.w)+'</div><div>'+E(w.p)+'</div>';const label=o=>m==='py'?o.p:m==='vi2zh'?o.w:o.m;return V.card()+`<div class=pg><i style="width:${Q.i/Q.it.length*100}%"></i></div><p class=mut>Câu ${Q.i+1}/${Q.it.length}</p><div class=card>${prompt}</div>${Q.o.map((o,j)=>`<button class="opt ${Q.a==null?'':o===w?'ok':Q.a===j?'no':''}" data-a=ans data-i=${j} ${Q.a!=null?'disabled':''}>${E(label(o))}</button>`).join('')}${Q.a!=null?`<button class=pri data-a=nx>Tiếp tục →</button>`:''}`},
@@ -106,7 +107,7 @@ function nextPracticeQuestion(){
  if(!C||!C.session)return;
  C.i++;
  if(C.i>=C.it.length){finishPractice();return}
- C.answer=null;C.correct=null;C.deadline=C.limit?Date.now()+C.limit*1000:0;qnPractice();rd();
+ C.answer=null;C.correct=null;C.deadline=C.limit?Date.now()+C.limit*1000:0;qnPractice();rd();syncPracticeClock();
  if(C.kind==='listenpick')say(C.it[C.i].w);
 }
 function qnPractice(){
@@ -124,7 +125,7 @@ function startPractice(kind,review=false){
  const limit=Number(cfg.time??30);
  C={kind,session:1,it,i:0,s:0,answer:null,correct:null,limit,deadline:limit?Date.now()+limit*1000:0,review,seed:it.map(w=>w.w)};
  if(kind!=='flash')qnPractice();
- tab='card';rd();
+ tab='card';rd();syncPracticeClock();
  if(kind==='listenpick')say(C.it[0].w);
 }
 let practiceClock=null;
@@ -158,7 +159,7 @@ document.addEventListener('click',e=>{
  if(a==='prev'){if(C&&C.i>0){C.i--;C.f=0;rd()}return}
  if(a==='next'){if(C&&C.i<C.it.length-1){C.i++;C.f=0;rd()}return}
  if(a==='mark0'||a==='mark1'){
-  if(C?.it?.[C.i]){scheduleWord(C.it[C.i],a==='mark1');if(C.i<C.it.length-1){C.i++;C.f=0;rd()}else finishPractice()}return
+  if(C?.it?.[C.i]){scheduleWord(C.it[C.i],a==='mark1');if(a==='mark1')C.s=(C.s||0)+1;if(C.i<C.it.length-1){C.i++;C.f=0;rd()}else finishPractice()}return
  }
  if(a==='answer'){
   if(!C||C.answer!=null)return;
@@ -183,6 +184,13 @@ document.addEventListener('change',e=>{
  if(t.id==='fl'&&t.files[0]){const r=new FileReader();r.onload=()=>{imp(String(r.result));rd()};r.readAsText(t.files[0])}
 });
 
+document.addEventListener('keydown',e=>{
+ if(!C?.session)return;
+ if(C.kind==='flash'&&e.code==='Space'){e.preventDefault();C.f=C.f?0:1;rd();return}
+ if(C.kind==='flash'&&e.key==='ArrowRight'){if(C.i<C.it.length-1){C.i++;C.f=0;rd()}return}
+ if(C.kind==='flash'&&e.key==='ArrowLeft'){if(C.i>0){C.i--;C.f=0;rd()}return}
+ if(C.kind!=='flash'&&C.answer==null&&['1','2','3','4'].includes(e.key)){const b=document.querySelectorAll('[data-a=answer]')[Number(e.key)-1];b?.click()}
+});
 document.addEventListener('input',e=>{if(e.target.id=='q'){S=e.target.value.toLowerCase();$('#tb').innerHTML=rows()}});
 
 let WORKER_URL=localStorage.getItem('cn_worker_url')||'';
