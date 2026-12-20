@@ -68,9 +68,35 @@ else if(a=='cs'){C={it:pool(),i:0,f:0};rd()}else if(a=='flip'){C.f=1;rd()}else i
 else if(a=='qs'){let it=pool();if(cfg.m=='fill')it=it.filter(w=>zh(w).includes(w.w));Q=it.length?{it,i:0,s:0,bad:[]}:{empty:1};if(it.length)qn();rd()}
 else if(a=='ans'){if(Q.a!=null)return;Q.a=i;const w=Q.it[Q.i];if(Q.o[i]==w){Q.s++;w.k=1}else{Q.bad.push(w);w.k=0}sv();rd()}
 else if(a=='nx'){Q.i++;if(Q.i>=Q.it.length){Q.done=1;H.unshift({d:new Date().toLocaleDateString('vi-VN'),m:cfg.m,s:Q.s,n:Q.it.length});H=H.slice(0,50);sv()}else qn();rd()}
-else if(a=='ai')ai();else if(a=='rq'){if(R.an[i]==null){R.an[i]=+t.dataset.j;rd()}}});
+else if(a=='ai')ai();else if(a=='health')checkWorker();else if(a=='rq'){if(R.answers&&R.answers[i]==null){R.answers[i]=+t.dataset.j;rd()}}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id=='st'||t.id=='sl'){cfg[t.id=='st'?'tp':'lv']=t.value;Q=null;C=null;return rd()}if(t.id=='sf'||t.id=='sn'||t.id=='sm'){cfg[t.id=='sf'?'f':t.id=='sn'?'n':'m']=t.id=='sn'?+t.value:t.value;Q=null;C=null;rd()}
 if(t.id=='fl'&&t.files[0]){const r=new FileReader();r.onload=()=>{imp(String(r.result));rd()};r.readAsText(t.files[0])}});
 document.addEventListener('input',e=>{if(e.target.id=='q'){S=e.target.value.toLowerCase();$('#tb').innerHTML=rows()}});
+
+let WORKER_URL=localStorage.getItem('cn_worker_url')||'';
+V.read=()=>`<div class=row><input id=worker placeholder="Worker URL (https://...workers.dev)" value="${E(WORKER_URL)}"></div><div class=row><input id=topic placeholder="Chủ đề, ví dụ: đi học, giao thông" value="${E(R?.topic||'')}"><select id=length><option>100-150 chữ</option><option>150-250 chữ</option><option>250-350 chữ</option></select><select id=count><option value=5>5 câu hỏi</option><option value=10>10 câu hỏi</option><option value=15>15 câu hỏi</option></select></div><textarea id=extra placeholder="Yêu cầu thêm: chỉ dùng từ bài 1-15, tránh từ quá thông dụng...">${E(R?.instructions||'Ưu tiên từ vựng trong danh sách đã chọn; dùng phồn thể Đài Loan, trình độ TOCFL A1.')}</textarea><div class=row><button class=pri data-a=ai ${R?.l?'disabled':''}>${R?.l?'Đang tạo bài đọc...':'Tạo bài đọc bằng AI'}</button><button data-a=health>Kiểm tra Worker</button></div>${R?.err?`<p class=mut>${E(R.err)}</p>`:''}${R?.health?`<p class=mut>${E(R.health)}</p>`:''}${R?.result?`<div class=card style="text-align:left"><h3>${E(R.result.title||'Bài đọc')}</h3><div class=big2>${E(R.result.text||'')}</div><button data-say="${E(R.result.text||'')}">🔊 Nghe bài đọc</button><details><summary>Pinyin và nghĩa</summary><p>${E(R.result.pinyin||'')}</p><p>${E(R.result.translation||'')}</p></details><p class=mut>Từ đã dùng: ${(R.result.usedWords||[]).map(E).join('、')}</p>${(R.result.extraWords||[]).length?`<p class=mut>Từ ngoài danh sách: ${R.result.extraWords.map(E).join('、')}</p>`:''}</div>${(R.result.questions||[]).map((q,i)=>`<div class=card style="text-align:left"><b>${i+1}. ${E(q.question)}</b><p class=mut>${E(q.translation||'')}</p>${(q.options||[]).map((o,j)=>`<button class="opt ${R.answers?.[i]==null?'':j==q.answer?'ok':R.answers[i]==j?'no':''}" data-a=rq data-i=${i} data-j=${j}>${E(o)}</button>`).join('')} ${R.answers?.[i]!=null?`<p class=mut>${E(q.explanation||'')}</p>`:''}</div>`).join('')}`:''}`;
+async function ai(){
+ const base=($('#worker')?.value||WORKER_URL).trim().replace(/\\/$/,'');
+ if(!base){R={err:'Nhập URL Cloudflare Worker trước. Ví dụ: https://ten-worker.ten-tai-khoan.workers.dev'};return rd()}
+ WORKER_URL=base;localStorage.setItem('cn_worker_url',base);
+ const words=pool().slice(0,80);
+ if(!words.length){R={err:'Chưa có từ vựng phù hợp. Hãy tải CSV hoặc thêm từ trước.'};return rd()}
+ const topic=$('#topic')?.value||'Đời sống hằng ngày',length=$('#length')?.value||'150-250 chữ',questionCount=Number($('#count')?.value||5),instructions=$('#extra')?.value||'';
+ R={l:1,topic,instructions,answers:{}};rd();
+ try{
+  const res=await fetch(base+'/api/generate/reading',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({level:'TOCFL A1',topic,length,questionCount,instructions,vocabulary:words.map(w=>({word:w.w,pinyin:w.p,meaning:w.m,example:w.ex,topic:w.tp,level:w.lv}))})});
+  const data=await res.json();
+  if(!res.ok||!data.ok)throw new Error(data.error||'Worker trả về lỗi.');
+  R={topic,instructions,result:data.result,answers:{}};
+ }catch(err){R={topic,instructions,err:err.message||'Không kết nối được Worker. Kiểm tra URL và trạng thái triển khai.'}}
+ rd();
+}
+async function checkWorker(){
+ const base=($('#worker')?.value||WORKER_URL).trim().replace(/\\/$/,'');
+ if(!base){R={err:'Nhập URL Worker trước.'};return rd()}
+ WORKER_URL=base;localStorage.setItem('cn_worker_url',base);R={health:'Đang kiểm tra...'};rd();
+ try{const r=await fetch(base+'/api/health');const d=await r.json();R={health:d.configured?'Worker hoạt động, đã cấu hình API key.':'Worker hoạt động nhưng chưa có GEMINI_API_KEY.'}}catch(e){R={health:'Không kết nối được Worker: '+e.message}}rd();
+}
+
 rd();loadCSV();
 </script></body></html>
