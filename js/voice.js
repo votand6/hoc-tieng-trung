@@ -13,15 +13,15 @@ async function getChineseVoice(){
  if(!chinese.length)return {voice:null,reason:'missing-chinese'};
  const langRank=v=>{
   const lang=(v.lang||'').replace('_','-').toLowerCase();
-  if(/^zh-tw/.test(lang)||/^cmn-tw/.test(lang))return 0;
-  if(/^zh-hk/.test(lang)||/^cmn-hk/.test(lang))return 1;
-  if(/^zh-cn/.test(lang)||/^cmn-cn/.test(lang))return 2;
+  if(/^(zh|cmn)(-(hant|hans))?-tw\\b/.test(lang))return 0;
+  if(/^(zh|cmn)(-(hant|hans))?-hk\\b/.test(lang))return 1;
+  if(/^(zh|cmn)(-(hant|hans))?-cn\\b/.test(lang))return 2;
   return 3;
  };
  const qualityRank=v=>/neural|natural|google|microsoft/i.test(v.name||'')?0:1;
  chinese.sort((a,b)=>langRank(a)-langRank(b)||qualityRank(a)-qualityRank(b));
  const voice=chinese[0],lang=(voice.lang||'').replace('_','-').toLowerCase();
- return {voice,exact:/^(zh|cmn)-tw/.test(lang),reason:langRank(voice)===0?'zh-TW':langRank(voice)===1?'zh-HK':langRank(voice)===2?'zh-CN':'fallback'};
+ return {voice,exact:/^(zh|cmn)(-(hant|hans))?-tw\\b/.test(lang),reason:langRank(voice)===0?'zh-TW':langRank(voice)===1?'zh-HK':langRank(voice)===2?'zh-CN':'fallback'};
 }
 
 function splitSpeechSentences(text){
