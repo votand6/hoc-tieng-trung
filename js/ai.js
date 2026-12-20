@@ -103,7 +103,7 @@ function answerIndex(value,options=[]){
 function audioScriptText(script,fallback=''){
  const line=x=>typeof x==='string'?x.trim():String(x?.text||x?.content||x?.contentZh||x?.sentence||x?.utterance||x?.line||'').trim();
  if(typeof script==='string')return script.trim()||String(fallback||'').trim();
- if(Array.isArray(script))return script.map(line).filter(Boolean).join('。')||String(fallback||'').trim();
+ if(Array.isArray(script))return script.map(line).filter(Boolean).join('\n')||String(fallback||'').trim();
  if(script&&typeof script==='object')return line(script)||String(script.fullText||script.transcript||fallback||'').trim();
  return String(fallback||'').trim();
 }
@@ -297,9 +297,15 @@ document.addEventListener('click',e=>{
  if(a==='task-tab'){stopLessonAudio();AI_TASK_TAB=t.dataset.tab;AI_QSESSION=null;AI_REVIEW=null;AI_TRANSLATIONS=false;AI_PREVIEW_ANSWERS=false;AI_VIEW_ITEM=null;AI_RANDOM_SHORTAGE=null;rd()}
  else if(a==='task-view'||a==='mini-view'){const x=AI_SAVED.find(v=>v.id===t.dataset.id);if(x){stopLessonAudio();AI_PREVIEW_FROM=tab;AI_VIEW_ITEM=x;AI_TRANSLATIONS=false;AI_PREVIEW_ANSWERS=false;AI_TASK_TAB='detail';rd()}}
  else if(a==='sheet-close'||a==='sheet-backdrop'){if(a==='sheet-backdrop'&&e.target!==t)return;stopLessonAudio();AI_TASK_TAB='bank';AI_VIEW_ITEM=null;AI_PREVIEW_ANSWERS=false;rd()}
- else if(a==='audio-play'){const p=t.closest('[data-audio-player]');if(p){const text=p.dataset.audioText||'';if(window.speechSynthesis?.paused&&text===AI_SPEECH_TEXT){window.speechSynthesis.resume();AI_SPEECH_PAUSED=false;const st=p.querySelector('[data-audio-status]');if(st)st.textContent='Đang tiếp tục phát…'}else startLessonAudio(0,text,p)}}
- else if(a==='audio-pause'){if(window.speechSynthesis?.speaking){window.speechSynthesis.pause();AI_SPEECH_PAUSED=true;const st=t.closest('[data-audio-player]')?.querySelector('[data-audio-status]');if(st)st.textContent='Đã tạm dừng.'}}
- else if(a==='audio-stop'){const p=t.closest('[data-audio-player]');stopLessonAudio();if(p){const st=p.querySelector('[data-audio-status]');if(st)st.textContent='Đã dừng.';const progress=p.querySelector('[data-audio-progress]');if(progress)progress.textContent='0 / '+splitSpeechSentences(p.dataset.audioText||'').length+' câu'}}
+ else if(a==='audio-play'){
+  const p=t.closest('[data-audio-player]');
+  if(p){const text=(p.dataset.audioText||'').trim();if(AI_SPEECH_PAUSED&&text===AI_SPEECH_TEXT)resumeLessonAudio();else startLessonAudio(0,text,p)}
+ }
+ else if(a==='audio-pause'){pauseLessonAudio()}
+ else if(a==='audio-stop'){
+  const p=t.closest('[data-audio-player]');stopLessonAudio();
+  if(p){const st=p.querySelector('[data-audio-status]');if(st)st.textContent='Đã dừng.';const progress=p.querySelector('[data-audio-progress]');if(progress)progress.textContent='0 / '+buildSpeechParts(p.dataset.audioText||'').length+' câu'}
+ }
  else if(a==='preview-answer-toggle'){stopLessonAudio();AI_PREVIEW_ANSWERS=!AI_PREVIEW_ANSWERS;rd()}
  else if(a==='save-to-common'){saveToCommon()}
  else if(a==='repo-open'){openRepoDeck(t.dataset.id)}
@@ -329,11 +335,11 @@ document.addEventListener('click',e=>{
   AI_RANDOM_SHORTAGE=null;startAITask(qs,'Đề ngẫu nhiên · '+available+' nguồn','random',null);
  }
  else if(a==='task-answer'){const s=AI_QSESSION,q=s?.questions[s.index];if(q&&q.selected==null){q.selected=+t.dataset.j;if(q.selected===q.answer&&q.answer>=0)s.score++;rd()}}
- else if(a==='task-next'){const s=AI_QSESSION;if(s&&s.index<s.questions.length-1){s.index++;rd()}}
- else if(a==='task-prev'){const s=AI_QSESSION;if(s&&s.index>0){s.index--;rd()}}
- else if(a==='task-jump'){const s=AI_QSESSION;if(s&&Number.isInteger(+t.dataset.i)&&+t.dataset.i>=0&&+t.dataset.i<s.questions.length){s.index=+t.dataset.i;rd()}}
+ else if(a==='task-next'){stopLessonAudio();const s=AI_QSESSION;if(s&&s.index<s.questions.length-1){s.index++;rd()}}
+ else if(a==='task-prev'){stopLessonAudio();const s=AI_QSESSION;if(s&&s.index>0){s.index--;rd()}}
+ else if(a==='task-jump'){stopLessonAudio();const s=AI_QSESSION;if(s&&Number.isInteger(+t.dataset.i)&&+t.dataset.i>=0&&+t.dataset.i<s.questions.length){s.index=+t.dataset.i;rd()}}
  else if(a==='task-flag'){const s=AI_QSESSION;if(s){s.flags=s.flags||[];s.flags.includes(s.index)?s.flags=s.flags.filter(i=>i!==s.index):s.flags.push(s.index);rd()}}
- else if(a==='task-submit'){if(AI_QSESSION&&!AI_QSESSION.done)finishAITask()}
+ else if(a==='task-submit'){stopLessonAudio();if(AI_QSESSION&&!AI_QSESSION.done)finishAITask()}
  else if(a==='task-exit'){
   stopLessonAudio();
   const m=document.querySelector('#ai-exit-modal');
@@ -356,9 +362,13 @@ document.addEventListener('click',e=>{
  else if(a==='exit-confirm'){stopLessonAudio();const m=document.querySelector('#ai-exit-modal');if(m){m.hidden=true;m.style.display='none';m.removeAttribute('aria-modal')}clearInterval(AI_CLOCK);AI_CLOCK=null;AI_FOCUS=false;AI_QSESSION=null;AI_TASK_TAB='bank';tab=AI_EXIT_FROM==='studio'?'read':'tasks';rd()}
 });
 
-document.addEventListener('change',e=>{if(e.target.matches('[data-audio-rate]')){const rate=+e.target.value;if(window.speechSynthesis?.speaking){const pos=Math.round(speechPosition()*7*AI_SPEECH_RATE);AI_SPEECH_RATE=rate;const p=e.target.closest('[data-audio-player]');startLessonAudio(pos,p?.dataset.audioText||AI_SPEECH_TEXT,p)}else AI_SPEECH_RATE=rate}});
-document.addEventListener('input',e=>{if(e.target.matches('[data-audio-seek]')){const sec=+e.target.value;const c=document.querySelector('[data-audio-current]');if(c)c.textContent=formatAITime(sec*1000)}});
-document.addEventListener('change',e=>{if(e.target.matches('[data-audio-seek]')){const p=e.target.closest('[data-audio-player]');startLessonAudio(Math.round(+e.target.value*7*AI_SPEECH_RATE),p?.dataset.audioText||AI_SPEECH_TEXT,p)}});
+document.addEventListener('change',e=>{
+ if(!e.target.matches('[data-audio-rate]'))return;
+ const rate=+e.target.value;if(Number.isFinite(rate))AI_SPEECH_RATE=rate;
+ const p=e.target.closest('[data-audio-player]');
+ if(p&&activePlayer()===p&&AI_SPEECH_PARTS.length&&!AI_SPEECH_PAUSED&&AI_SPEECH_INDEX<AI_SPEECH_PARTS.length)
+  startLessonAudio(AI_SPEECH_INDEX,p.dataset.audioText,p);
+});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(AI_FOCUS){stopLessonAudio();const m=document.querySelector('#ai-exit-modal');if(m)m.hidden=false;return}if(AI_VIEW_ITEM){stopLessonAudio();AI_TASK_TAB='bank';AI_VIEW_ITEM=null;AI_PREVIEW_ANSWERS=false;rd()}});
 document.addEventListener('click',e=>{const modal=document.querySelector('#ai-exit-modal');if(modal&&!modal.hidden&&e.target===modal)stopLessonAudio()});
 window.addEventListener('beforeunload',stopLessonAudio);

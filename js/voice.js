@@ -1,100 +1,171 @@
-/* Voice module: sentence-based Web Speech API playback for Mandarin practice. */
-let AI_SPEECH_PARTS=[],AI_SPEECH_INDEX=0,AI_SPEECH_PLAYER=null,AI_SPEECH_TOKEN=0,AI_SPEECH_VOICE=null;
-async function getChineseVoice(){
- if(!('speechSynthesis' in window))return {voice:null,reason:'unsupported'};
+/* ======================================================================
+   Voice module v2 — Web Speech API cho luyện nghe tiếng Trung.
+   Các biến AI_SPEECH_TEXT / RATE / TIMER / PAUSED được khai báo ở js/ai.js.
+   ====================================================================== */
+let AI_SPEECH_PARTS=[],AI_SPEECH_INDEX=0,AI_SPEECH_PLAYER=null,AI_SPEECH_TOKEN=0,
+    AI_SPEECH_VOICE=null,AI_SPEECH_VOICE2=null,AI_SPEECH_UTT=null,AI_SPEECH_WATCH=null,
+    AI_VOICES_READY=null;
+const AI_VOICE_PREF_KEY='cn_voice_name';
+
+/* Nạp danh sách giọng một lần; timeout luôn gỡ listener để tránh rò rỉ. */
+function loadVoices(){
+ if(AI_VOICES_READY)return AI_VOICES_READY;
+ if(!('speechSynthesis'in window))return AI_VOICES_READY=Promise.resolve([]);
  const synth=window.speechSynthesis;
- let voices=synth.getVoices();
- if(!voices.length)voices=await new Promise(resolve=>{
-  let elapsed=0;
-  const poll=()=>{const list=synth.getVoices();if(list.length||elapsed>=1800)return resolve(list);elapsed+=150;setTimeout(poll,150)};
-  poll();
+ AI_VOICES_READY=new Promise(resolve=>{
+  let settled=false;
+  const finish=list=>{
+   if(settled)return;settled=true;
+   clearTimeout(timer);synth.removeEventListener('voiceschanged',onChange);
+   if(!list.length)AI_VOICES_READY=null;
+   resolve(list);
+  };
+  const onChange=()=>{const list=synth.getVoices();if(list.length)finish(list)};
+  const timer=setTimeout(()=>finish(synth.getVoices()),2200);
+  const first=synth.getVoices();
+  if(first.length){finish(first);return}
+  synth.addEventListener('voiceschanged',onChange);
  });
- const chinese=voices.filter(v=>/^(zh|cmn)([_-]|$)/i.test(v.lang||''));
- if(!chinese.length)return {voice:null,reason:'missing-chinese'};
- const langRank=v=>{
-  const lang=(v.lang||'').replace('_','-').toLowerCase();
-  if(/^(zh|cmn)(-(hant|hans))?-tw\b/.test(lang))return 0;
-  if(/^(zh|cmn)(-(hant|hans))?-hk\b/.test(lang))return 1;
-  if(/^(zh|cmn)(-(hant|hans))?-cn\b/.test(lang))return 2;
-  return 3;
- };
- const qualityRank=v=>/neural|natural|google|microsoft/i.test(v.name||'')?0:1;
- chinese.sort((a,b)=>langRank(a)-langRank(b)||qualityRank(a)-qualityRank(b));
- const voice=chinese[0],lang=(voice.lang||'').replace('_','-').toLowerCase();
- return {voice,exact:/^(zh|cmn)(-(hant|hans))?-tw\b/.test(lang),reason:langRank(voice)===0?'zh-TW':langRank(voice)===1?'zh-HK':langRank(voice)===2?'zh-CN':'fallback'};
+ return AI_VOICES_READY;
 }
 
+/* Mandarin only: zh-HK / Yue never used as a fallback. */
+async function pickVoices(){
+ if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined')return {main:null,reason:'unsupported'};
+ const all=await loadVoices();
+ const lang=v=>(v.lang||'').replace(/_/g,'-').toLowerCase();
+ const chinese=all.filter(v=>/^(zh|cmn)(-|$)/.test(lang(v)));
+ if(!chinese.length)return {main:null,reason:'missing'};
+ const isCantonese=v=>/-hk\b|^yue/.test(lang(v))||/cantonese|粵|粤|廣東|广东|hiu-?gaai|wan-?lung|sin-?ji/i.test(v.name||'');
+ const mandarin=chinese.filter(v=>!isCantonese(v));
+ if(!mandarin.length)return {main:null,reason:'cantonese-only'};
+ const region=v=>/-tw\b|hant/.test(lang(v))?0:/-cn\b|hans/.test(lang(v))?1:2;
+ const quality=v=>/natural|neural|online/i.test(v.name||'')?0:/google|microsoft/i.test(v.name||'')?1:2;
+ let preferred='';try{preferred=localStorage.getItem(AI_VOICE_PREF_KEY)||''}catch(e){}
+ mandarin.sort((a,b)=>(Number(b.name===preferred)-Number(a.name===preferred))||region(a)-region(b)||quality(a)-quality(b));
+ const main=mandarin[0],second=mandarin.find(v=>v.name!==main.name&&region(v)===region(main))||null;
+ return {main,second,reason:region(main)===0?'zh-TW':region(main)===1?'zh-CN':'zh'};
+}
+
+/* Each newline is a speaker turn; split long utterances without lookbehind. */
 function splitSpeechSentences(text){
- return String(text||'').replace(/\s+/g,' ').trim()
-  .split(/(?<=[。！？!?；;，,])/u).map(s=>s.trim()).filter(Boolean);
+ const out=[];
+ const sentences=String(text||'').replace(/[ \t]+/g,' ').match(/[^。！？!?；;…]+[。！？!?；;…]*/gu)||[];
+ for(const raw of sentences){
+  const sentence=raw.trim();if(!/[\p{L}\p{N}]/u.test(sentence))continue;
+  if(sentence.length<=36){out.push(sentence);continue}
+  let buffer='';
+  for(const part of (sentence.match(/[^，,、]+[，,、]*/gu)||[sentence])){
+   if(buffer&&(buffer+part).length>36){out.push(buffer);buffer=part}else buffer+=part;
+  }
+  if(buffer)out.push(buffer);
+ }
+ return out;
 }
-function speechStatus(message){
- const el=AI_SPEECH_PLAYER?.querySelector('[data-audio-status]');
- if(el)el.textContent=message;
+function buildSpeechParts(text){
+ const turns=String(text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean),multi=turns.length>1;
+ return turns.flatMap((turn,turnIndex)=>{
+  const sentences=splitSpeechSentences(turn);
+  return sentences.map((sentence,index)=>({text:sentence,voice:multi?turnIndex%2:0,turnEnd:index===sentences.length-1}));
+ });
 }
-function updateAudioUI(){
- const el=AI_SPEECH_PLAYER?.querySelector('[data-audio-progress]');
- if(el)el.textContent=AI_SPEECH_PARTS.length?Math.min(AI_SPEECH_INDEX+1,AI_SPEECH_PARTS.length)+' / '+AI_SPEECH_PARTS.length+' câu':'0 / 0 câu';
+function activePlayer(){
+ if(AI_SPEECH_PLAYER?.isConnected)return AI_SPEECH_PLAYER;
+ if(!AI_SPEECH_TEXT)return null;
+ AI_SPEECH_PLAYER=[...document.querySelectorAll('[data-audio-player]')].find(p=>p.dataset.audioText===AI_SPEECH_TEXT)||null;
+ return AI_SPEECH_PLAYER;
 }
+function speechStatus(message){const el=activePlayer()?.querySelector('[data-audio-status]');if(el)el.textContent=message}
+function updateAudioUI(){const el=activePlayer()?.querySelector('[data-audio-progress]');if(el)el.textContent=AI_SPEECH_PARTS.length?Math.min(AI_SPEECH_INDEX+1,AI_SPEECH_PARTS.length)+' / '+AI_SPEECH_PARTS.length+' câu':'0 / 0 câu'}
+
+/* Stop always invalidates queued callbacks. Returns whether synthesis was busy. */
 function stopLessonAudio(){
- try{if('speechSynthesis'in window)window.speechSynthesis.cancel()}catch(e){}
- clearTimeout(AI_SPEECH_TIMER);AI_SPEECH_TIMER=null;
- AI_SPEECH_TOKEN++;AI_SPEECH_TEXT='';AI_SPEECH_OFFSET=0;AI_SPEECH_STARTED=0;
- AI_SPEECH_PARTS=[];AI_SPEECH_INDEX=0;AI_SPEECH_PLAYER=null;AI_SPEECH_PAUSED=false;
+ let busy=false;
+ try{if('speechSynthesis'in window){const synth=window.speechSynthesis;busy=!!(synth.speaking||synth.pending);synth.cancel()}}catch(e){}
+ clearTimeout(AI_SPEECH_TIMER);clearTimeout(AI_SPEECH_WATCH);
+ AI_SPEECH_TIMER=null;AI_SPEECH_WATCH=null;AI_SPEECH_TOKEN++;
+ AI_SPEECH_TEXT='';AI_SPEECH_PARTS=[];AI_SPEECH_INDEX=0;AI_SPEECH_PLAYER=null;
+ AI_SPEECH_PAUSED=false;AI_SPEECH_UTT=null;return busy;
+}
+function pauseLessonAudio(){
+ if(!AI_SPEECH_PARTS.length||AI_SPEECH_PAUSED||AI_SPEECH_INDEX>=AI_SPEECH_PARTS.length)return;
+ AI_SPEECH_PAUSED=true;AI_SPEECH_TOKEN++;
+ clearTimeout(AI_SPEECH_TIMER);clearTimeout(AI_SPEECH_WATCH);
+ try{window.speechSynthesis.cancel()}catch(e){}
+ speechStatus('Đã tạm dừng. Bấm Phát để nghe tiếp từ câu '+(AI_SPEECH_INDEX+1)+'.');
+}
+function resumeLessonAudio(){
+ if(!AI_SPEECH_PAUSED)return;
+ AI_SPEECH_PAUSED=false;const token=++AI_SPEECH_TOKEN;
+ AI_SPEECH_TIMER=setTimeout(()=>speakSpeechPart(AI_SPEECH_INDEX,token),90);
 }
 function speakSpeechPart(index,token){
- if(token!==AI_SPEECH_TOKEN||index>=AI_SPEECH_PARTS.length){
-  if(token===AI_SPEECH_TOKEN){AI_SPEECH_INDEX=AI_SPEECH_PARTS.length;AI_SPEECH_PAUSED=false;speechStatus('Đã phát xong.');updateAudioUI()}
-  return;
+ if(token!==AI_SPEECH_TOKEN)return;
+ if(index>=AI_SPEECH_PARTS.length){
+  AI_SPEECH_INDEX=AI_SPEECH_PARTS.length;AI_SPEECH_PAUSED=false;speechStatus('Đã phát xong.');updateAudioUI();return;
  }
  AI_SPEECH_INDEX=index;updateAudioUI();
- const sentence=AI_SPEECH_PARTS[index],u=new SpeechSynthesisUtterance(sentence);
- u.voice=AI_SPEECH_VOICE;u.lang=AI_SPEECH_VOICE?.lang||'zh-TW';
- const base=AI_SPEECH_RATE;
- u.rate=Math.max(.65,Math.min(1.3,/[？?]$/.test(sentence)?base*.94:base));
- u.onstart=()=>{if(token===AI_SPEECH_TOKEN){AI_SPEECH_STARTED=Date.now();speechStatus('Đang đọc câu '+(index+1)+' / '+AI_SPEECH_PARTS.length+'…')}};
- u.onend=()=>{
+ const part=AI_SPEECH_PARTS[index],utterance=new SpeechSynthesisUtterance(part.text);
+ AI_SPEECH_UTT=utterance;
+ const second=part.voice===1,voice=(second&&AI_SPEECH_VOICE2)||AI_SPEECH_VOICE;
+ utterance.voice=voice;utterance.lang=(voice?.lang||'zh-TW').replace(/_/g,'-');
+ utterance.rate=Math.max(.6,Math.min(1.3,AI_SPEECH_RATE*(/[？?]$/.test(part.text) ? 0.94 : 1)));
+ utterance.pitch=second&&!AI_SPEECH_VOICE2?1.18:1;
+ let started=false;
+ utterance.onstart=()=>{started=true;clearTimeout(AI_SPEECH_WATCH);if(token===AI_SPEECH_TOKEN)speechStatus('Đang đọc câu '+(index+1)+' / '+AI_SPEECH_PARTS.length+'…')};
+ utterance.onend=()=>{
   if(token!==AI_SPEECH_TOKEN)return;
-  AI_SPEECH_OFFSET+=sentence.length;
-  AI_SPEECH_TIMER=setTimeout(()=>speakSpeechPart(index+1,token),/[。！？!?]$/.test(sentence)?380:260);
+  const last=index===AI_SPEECH_PARTS.length-1,gap=last?0:part.turnEnd?650:/[。！？!?]$/.test(part.text)?300:180;
+  AI_SPEECH_TIMER=setTimeout(()=>speakSpeechPart(index+1,token),gap);
  };
- u.onerror=e=>{
-  if(token!==AI_SPEECH_TOKEN||e.error==='canceled'||e.error==='interrupted')return;
-  speechStatus('Không phát được câu này ('+(e.error||'lỗi trình duyệt')+'). Hãy thử lại.');
+ utterance.onerror=event=>{
+  if(token!==AI_SPEECH_TOKEN||event.error==='canceled'||event.error==='interrupted')return;
+  clearTimeout(AI_SPEECH_WATCH);speechStatus('Không phát được câu này ('+(event.error||'lỗi trình duyệt')+'). Hãy thử lại.');
  };
- window.speechSynthesis.speak(u);
-}
-function say(t){
- (async()=>{try{
-  const result=await getChineseVoice();
-  if(!result.voice){alert('Thiết bị chưa có giọng đọc tiếng Trung. Hãy cài thêm giọng Mandarin/Chinese trong cài đặt giọng nói rồi thử lại.');return}
-  const text=String(t||'');if(!text)return;
-  const clean=text.length<14?text.replace(/\(.*?\)/g,'').split('/')[0]:text;
-  stopLessonAudio();AI_SPEECH_VOICE=result.voice;
-  AI_SPEECH_TEXT=clean;AI_SPEECH_PARTS=splitSpeechSentences(clean);AI_SPEECH_RATE=.8;
-  const token=AI_SPEECH_TOKEN;speakSpeechPart(0,token);
- }catch(e){alert('Không thể phát giọng đọc trên thiết bị này. Hãy kiểm tra cài đặt giọng nói và thử lại.')}})();
-}
-function audioPlayerHTML(text){
- const t=String(text||'').trim();
- if(!t)return '<p class=mut>Không có lời thoại để phát. Hãy tạo lại bài nghe.</p>';
- const count=splitSpeechSentences(t).length;
- return '<div class="ai-audio-player" data-audio-player data-audio-text="'+E(t)+'"><div class=ai-audio-controls><button data-a=audio-play>▶ Phát lời thoại</button><button data-a=audio-pause>Ⅱ Tạm dừng</button><button data-a=audio-stop>■ Dừng</button><select data-audio-rate aria-label="Tốc độ"><option value=.75>0.75x</option><option value=.8 selected>0.8x</option><option value=1>1.0x</option><option value=1.2>1.2x</option></select><span class=ai-audio-status data-audio-status role=status aria-live=polite>Sẵn sàng phát · '+count+' câu</span></div><div class=ai-audio-progress><span data-audio-progress>0 / '+count+' câu</span><span>Đọc lần lượt từng câu</span></div></div>';
+ clearTimeout(AI_SPEECH_WATCH);
+ AI_SPEECH_WATCH=setTimeout(()=>{if(!started&&token===AI_SPEECH_TOKEN)speechStatus('Giọng đọc không phản hồi. Hãy bấm Dừng rồi Phát lại, hoặc tải lại trang.')},4500);
+ try{window.speechSynthesis.resume()}catch(e){}
+ try{window.speechSynthesis.speak(utterance)}catch(e){speechStatus('Trình duyệt không thể phát giọng đọc lúc này.')}
 }
 async function startLessonAudio(from=0,text=AI_SPEECH_TEXT,player=null){
- const content=String(text||'').trim();
- if(!content){const status=player?.querySelector('[data-audio-status]');if(status)status.textContent='Bài này chưa có lời thoại.';return}
- if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){const status=player?.querySelector('[data-audio-status]');if(status)status.textContent='Trình duyệt không hỗ trợ phát giọng đọc.';return}
- const status=player?.querySelector('[data-audio-status]');
- if(status)status.textContent='Đang tìm giọng đọc tiếng Trung…';
- const selected=await getChineseVoice();
- if(!selected.voice){if(status)status.textContent='Không tìm thấy giọng đọc tiếng Trung. Hãy cài giọng Mandarin/Chinese trong cài đặt hệ thống.';return}
- stopLessonAudio();
- AI_SPEECH_TEXT=content;AI_SPEECH_PARTS=splitSpeechSentences(content);
- AI_SPEECH_INDEX=0;AI_SPEECH_OFFSET=0;AI_SPEECH_RATE=+(player?.querySelector('[data-audio-rate]')?.value||.8);
- AI_SPEECH_PLAYER=player;AI_SPEECH_VOICE=selected.voice;AI_SPEECH_PAUSED=false;
+ const content=String(text||'').trim(),setMessage=message=>{const el=player?.querySelector('[data-audio-status]');if(el)el.textContent=message};
+ if(!content){setMessage('Bài này chưa có lời thoại.');return}
+ if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){setMessage('Trình duyệt không hỗ trợ phát giọng đọc.');return}
+ const busy=stopLessonAudio(),requestToken=AI_SPEECH_TOKEN;setMessage('Đang tìm giọng đọc tiếng Trung…');
+ const selected=await pickVoices();
+ if(requestToken!==AI_SPEECH_TOKEN)return;
+ if(!selected.main){setMessage(selected.reason==='cantonese-only'?'Thiết bị chỉ có giọng Quảng Đông (zh-HK). Hãy cài giọng Mandarin / Chinese (Taiwan).':'Không tìm thấy giọng Mandarin. Hãy cài giọng Chinese / Mandarin trong cài đặt hệ thống.');return}
+ const parts=buildSpeechParts(content);
+ if(!parts.length){setMessage('Không tách được nội dung để phát.');return}
+ AI_SPEECH_TEXT=content;AI_SPEECH_PARTS=parts;
+ AI_SPEECH_INDEX=Math.max(0,Math.min(Math.floor(Number(from)||0),parts.length-1));
+ AI_SPEECH_RATE=+(player?.querySelector('[data-audio-rate]')?.value||.8);
+ AI_SPEECH_PLAYER=player;AI_SPEECH_VOICE=selected.main;AI_SPEECH_VOICE2=selected.second||null;AI_SPEECH_PAUSED=false;
  const token=AI_SPEECH_TOKEN;updateAudioUI();
- const label=selected.reason==='zh-TW'?'zh-TW':selected.reason==='zh-HK'?'zh-HK':selected.reason==='zh-CN'?'zh-CN':selected.voice.lang;
- speechStatus('Đang dùng '+label+' · '+(selected.voice.name||'giọng hệ thống'));
- speakSpeechPart(0,token);
+ const label=selected.reason==='zh-TW'?'zh-TW':selected.reason==='zh-CN'?'zh-CN (Mandarin đại lục)':selected.main.lang;
+ speechStatus('Đang dùng '+label+' · '+(selected.main.name||'giọng hệ thống')+(parts.some(part=>part.voice===1)?' · 2 người nói':''));
+ if(busy)AI_SPEECH_TIMER=setTimeout(()=>speakSpeechPart(AI_SPEECH_INDEX,token),90);else speakSpeechPart(AI_SPEECH_INDEX,token);
 }
+function say(text){
+ (async()=>{
+  try{
+   const busy=stopLessonAudio();
+   const selected=await pickVoices();
+   if(!selected.main){alert(selected.reason==='cantonese-only'?'Thiết bị chỉ có giọng Quảng Đông. Hãy cài giọng Mandarin / Chinese (Taiwan).':'Thiết bị chưa có giọng Mandarin. Hãy cài Chinese / Mandarin trong cài đặt giọng nói.');return}
+   const raw=String(text||'');if(!raw)return;
+   const clean=raw.length<14?raw.replace(/\(.*?\)/g,'').split('/')[0]:raw;
+   const parts=buildSpeechParts(clean);if(!parts.length)return;
+   AI_SPEECH_TEXT=clean;AI_SPEECH_PARTS=parts;AI_SPEECH_RATE=.8;
+   AI_SPEECH_VOICE=selected.main;AI_SPEECH_VOICE2=null;
+   const token=AI_SPEECH_TOKEN;
+   if(busy)AI_SPEECH_TIMER=setTimeout(()=>speakSpeechPart(0,token),90);else speakSpeechPart(0,token);
+  }catch(e){alert('Không thể phát giọng đọc trên thiết bị này. Hãy kiểm tra cài đặt giọng nói và thử lại.')}
+ })();
+}
+function audioPlayerHTML(text){
+ const content=String(text||'').trim();
+ if(!content)return '<p class=mut>Không có lời thoại để phát. Hãy tạo lại bài nghe.</p>';
+ const count=buildSpeechParts(content).length;
+ return '<div class="ai-audio-player" data-audio-player data-audio-text="'+E(content)+'"><div class=ai-audio-controls><button data-a=audio-play>▶ Phát lời thoại</button><button data-a=audio-pause>Ⅱ Tạm dừng</button><button data-a=audio-stop>■ Dừng</button><select data-audio-rate aria-label="Tốc độ"><option value=.75>0.75x</option><option value=.8 selected>0.8x</option><option value=1>1.0x</option><option value=1.2>1.2x</option></select><span class=ai-audio-status data-audio-status role=status aria-live=polite>Sẵn sàng phát · '+count+' câu</span></div><div class=ai-audio-progress><span data-audio-progress>0 / '+count+' câu</span><span>Đọc lần lượt từng câu</span></div></div>';
+}
+loadVoices();
