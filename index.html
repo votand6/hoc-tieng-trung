@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Học tiếng Trung của Đạt</title>
+<meta name="claude:search" content="Web học từ vựng tiếng Trung cá nhân. Nhập danh sách từ vựng, rồi luyện flashcard, trắc nghiệm, điền từ, nghe và đọc hiểu bằng chính những từ đã chọn. Giống ứng dụng flashcard như Anki hay Quizlet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf8f4;--fg:#222;--mut:#777;--card:#fff;--bd:#e3ded4;--ac:#c0392b;--ok:#2e8b57;--no:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1a18;--fg:#eee;--mut:#999;--card:#272522;--bd:#3d3a35;--ac:#e8705f;--ok:#4cc38a;--no:#e8705f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1b1a18;--fg:#eee;--mut:#999;--card:#272522;--bd:#3d3a35;--ac:#e8705f;--ok:#4cc38a;--no:#e8705f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px 14px 40px}h1{font-size:20px;margin:8px 0}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+button,select,input,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}nav button.on,.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:10px 0;text-align:center}
+.big{font-size:56px;line-height:1.2}.big2{font-size:26px}.mut{color:var(--mut);font-size:14px}
+.opt{display:block;width:100%;margin:6px 0;text-align:left}.opt.ok{background:var(--ok);color:#fff}.opt.no{background:var(--no);color:#fff}
+textarea,input[type=search]{width:100%}textarea{min-height:90px}
+.w{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}.w b{font-size:22px;min-width:64px}.w span{flex:1}
+.tg{padding:4px 8px}.kd{border-color:var(--ok);color:var(--ok)}
+</style></head><body><main>
+<h1>📚 Học tiếng Trung</h1>
+<nav id="nav"></nav><div id="v"></div></main>
+<script>
+const $=s=>document.querySelector(s),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ld(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function sv(){try{localStorage.setItem('cn_w',JSON.stringify(W));localStorage.setItem('cn_h',JSON.stringify(H))}catch(e){}}
+let W=ld('cn_w',[]),H=ld('cn_h',[]),tab='list',cfg={f:'all',n:10,m:'zh2vi',tp:'',lv:''},Q=null,C=null,R=null,S='';
+const TABS={list:'Từ vựng',card:'Flashcard',quiz:'Bài tập',read:'Bài đọc',stat:'Thống kê'};
+const MODES={zh2vi:'Hán → Việt',vi2zh:'Việt → Hán',listen:'Nghe → nghĩa',fill:'Điền từ'};
+const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const say=t=>{try{t=String(t);if(t.length<14)t=t.replace(/\(.*?\)/g,'').split('/')[0];speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.8;speechSynthesis.speak(u)}catch(e){}};
+const zh=w=>(w.ex||'').split(/[（(]/)[0].trim(),vi=w=>((w.ex||'').match(/[（(](.*)[)）]/)||[])[1]||'';
+const fl=w=>(!cfg.tp||w.tp==cfg.tp)&&(!cfg.lv||w.lv==cfg.lv),pool=()=>sh(W.filter(w=>fl(w)&&(cfg.f=='all'||(cfg.f=='k')==!!w.k))).slice(0,cfg.n);
+const CSV='tu-vung-TOCFL.csv';let MSG='';
+async function loadCSV(rep){try{const r=await fetch(CSV);if(!r.ok)throw 0;const t=await r.text();if(rep){const od={};W.forEach(x=>od[x.w]=x.k);W=[];imp(t);W.forEach(x=>x.k=od[x.w]||0)}else imp(t);sv();MSG=''}catch(e){MSG=location.protocol=='file:'?'Hãy mở web qua link GitHub Pages để tải được file CSV.':'Không tải được '+CSV+'.'}rd()}
+function imp(t){let n=0;t.split(/\r?\n/).forEach(l=>{const c=l.split(l.includes('|')?'|':'\t').map(s=>s.trim());if(c.length<4||!/[\u4e00-\u9fff]/.test(c[0]))return;const o={w:c[0],p:c[1],t:c[2],m:c[3],ex:c[4]||'',nt:c[5]||'',tp:c[6]||'',lv:c[7]||''},i=W.findIndex(x=>x.w==o.w);if(i>=0)W[i]={...W[i],...o};else W.push({...o,k:0});n++});sv();return n}
+const tf=()=>{const u=k=>[...new Set(W.map(w=>w[k]).filter(Boolean))];return`<select id=st><option value=''>Mọi chủ đề</option>${u('tp').sort().map(x=>`<option ${x==cfg.tp?'selected':''}>${E(x)}</option>`).join('')}</select><select id=sl><option value=''>Mọi cấp độ</option>${u('lv').map(x=>`<option ${x==cfg.lv?'selected':''}>${E(x)}</option>`).join('')}</select>`};
+const sel=()=>`<div class=row>${tf()}<select id=sf><option value=all>Tất cả từ</option><option value=u>Chưa thuộc</option><option value=k>Đã thuộc</option></select><select id=sn>${[10,20,50,9999].map(n=>`<option value=${n}>${n==9999?'Tất cả':n+' từ'}</option>`).join('')}</select>${tab=='quiz'?`<select id=sm>${Object.entries(MODES).map(([k,v])=>`<option value=${k}>${v}</option>`).join('')}</select>`:''}</div>`;
+const rows=()=>W.filter(w=>fl(w)&&(!S||(w.w+w.p+w.m).toLowerCase().includes(S))).slice(0,200).map(w=>{const i=W.indexOf(w);return`<div class=w><b>${E(w.w)}</b><span>${E(w.p)}<br><span class=mut>${E(w.m)}</span></span><button class=tg data-say="${E(w.w)}">🔊</button><button class="tg ${w.k?'kd':''}" data-a=tk data-i=${i}>${w.k?'✓ Thuộc':'Chưa'}</button></div>`}).join('');
+const V={
+list:()=>`<p class=mut>${W.length} từ. ${E(MSG)} Mỗi dòng: từ | pinyin | loại từ | nghĩa | ví dụ (nghĩa) | ghi chú</p><textarea id=ta placeholder="Dán danh sách từ vựng vào đây"></textarea><div class=row><button class=pri data-a=add>Thêm từ</button><input type=file id=fl accept=".csv,.txt,.tsv"><button data-a=demo>Tải lại từ CSV</button></div><div class=row>${tf()}</div><input type=search id=q placeholder="Tìm từ..." value="${E(S)}"><div id=tb>${rows()}</div>`,
+card:()=>{if(!C)return sel()+`<button class=pri data-a=cs>Bắt đầu</button>`;if(C.i>=C.it.length)return`<div class=card>Xong ${C.it.length} thẻ 🎉</div><button class=pri data-a=cs>Học lại</button>`;const w=C.it[C.i];return`${sel()}<p class=mut>${C.i+1}/${C.it.length}</p><div class=card data-a=flip style="min-height:200px"><div class=big>${E(w.w)}</div>${C.f?`<div class=big2>${E(w.p)}</div><div>${w.t?E(w.t)+' · ':''}${E(w.m)}</div><p class=mut>${E(w.ex)}</p>`:'<p class=mut>Chạm để lật</p>'}</div><div class=row><button data-say="${E(w.w)}">🔊</button><button data-a=c0>Chưa thuộc</button><button class=pri data-a=c1>Thuộc</button></div>`},
+quiz:()=>{if(!Q)return sel()+`<button class=pri data-a=qs>Bắt đầu</button>`;if(Q.empty)return sel()+`<p>Không có từ phù hợp (chế độ điền từ cần từ có câu ví dụ chứa chính từ đó).</p><button class=pri data-a=qs>Thử lại</button>`;if(Q.done)return`<div class=card><div class=big2>${Q.s}/${Q.it.length}</div>${Q.bad.length?`<p class=mut>Cần ôn: ${Q.bad.map(w=>E(w.w)).join(' ')}</p>`:'<p>Hoàn hảo!</p>'}</div><button class=pri data-a=qs>Làm lại</button>`;const w=Q.it[Q.i],m=cfg.m;let p=m=='zh2vi'?`<div class=big>${E(w.w)}</div><div>${E(w.p)}</div>`:m=='vi2zh'?`<div class=big2>${E(w.m)}</div>`:m=='listen'?`<button class=pri data-say="${E(w.w)}">🔊 Nghe</button>`:`<div class=big2>${E(zh(w).replace(w.w,'＿＿'))}</div><div class=mut>${E(vi(w))}</div>`;return`${sel()}<p class=mut>Câu ${Q.i+1}/${Q.it.length}</p><div class=card>${p}</div>${Q.o.map((o,j)=>`<button class="opt ${Q.a==null?'':o==w?'ok':Q.a==j?'no':''}" data-a=ans data-i=${j}>${E(m=='vi2zh'||m=='fill'?o.w:o.m)}</button>`).join('')}${Q.a!=null?`<button class=pri data-a=nx>Tiếp</button>`:''}`},
+read:()=>`${sel()}<button class=pri data-a=ai ${R&&R.l?'disabled':''}>${R&&R.l?'Đang tạo...':'Tạo bài đọc bằng AI'}</button>${R&&R.err?`<p class=mut>${E(R.err)}</p>`:''}${R&&R.zh?`<div class=card style="text-align:left"><div class=big2>${E(R.zh)}</div><button data-say="${E(R.zh)}">🔊 Nghe</button><details><summary>Pinyin và nghĩa</summary><p>${E(R.py||'')}</p><p>${E(R.vi||'')}</p></details></div>${(R.qs||[]).map((q,i)=>`<div class=card style="text-align:left"><b>${E(q.q)}</b><div class=mut>${E(q.vi||'')}</div>${(q.opts||[]).map((o,j)=>`<button class="opt ${R.an[i]==null?'':j==q.a?'ok':R.an[i]==j?'no':''}" data-a=rq data-i=${i} data-j=${j}>${E(o)}</button>`).join('')}</div>`).join('')}`:''}`,
+stat:()=>{const k=W.filter(w=>w.k).length;return`<div class=card><div class=big2>${k}/${W.length}</div><p class=mut>từ đã thuộc</p></div><h3>Lịch sử bài tập</h3>${H.length?H.map(h=>`<div class=w><span>${E(h.d)} · ${E(MODES[h.m]||h.m)}</span><b style="min-width:0">${h.s}/${h.n}</b></div>`).join(''):'<p class=mut>Chưa có bài nào.</p>'}`}};
+function rd(){$('#nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k==tab?'on':''}" data-t=${k}>${v}</button>`).join('');$('#v').innerHTML=V[tab]();const a=$('#sf');if(a){a.value=cfg.f;$('#sn').value=cfg.n;if($('#sm'))$('#sm').value=cfg.m}}
+function qn(){const w=Q.it[Q.i],k=(cfg.m=='vi2zh'||cfg.m=='fill')?'w':'m';Q.o=sh([w,...sh(W.filter(x=>x!=w&&x[k]!=w[k])).slice(0,3)]);Q.a=null}
+async function ai(){const it=pool().slice(0,15);if(!it.length)return;R={l:1,an:{}};rd();try{const s=window.claude&&await claude.use('sample');if(!s){R={zh:it.map(zh).filter(Boolean).join(' '),an:{},err:'AI chưa sẵn sàng, đây là các câu ví dụ của những từ đã chọn.'};return rd()}
+const r=await s.json(`Bạn là giáo viên tiếng Trung. Viết một đoạn đọc ngắn 5-8 câu, chữ giản thể, trình độ sơ cấp, chủ yếu dùng các từ sau: ${it.map(w=>w.w).join(', ')}. Chỉ trả về JSON thuần, không markdown: {"zh":"đoạn văn","py":"pinyin","vi":"dịch tiếng Việt","qs":[{"q":"câu hỏi tiếng Trung","vi":"nghĩa tiếng Việt","opts":["đáp án 1","đáp án 2","đáp án 3"],"a":0}]} với đúng 3 câu hỏi, a là chỉ số đáp án đúng.`);R={...r,an:{}}}catch(e){R={an:{},err:'Không tạo được bài đọc, thử lại sau.'}}rd()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-a],[data-say]');if(!t)return;if(t.dataset.say){say(t.dataset.say);return}if(t.dataset.t){tab=t.dataset.t;return rd()}const a=t.dataset.a,i=+t.dataset.i;
+if(a=='add'){imp($('#ta').value);rd()}else if(a=='demo')loadCSV(1);else if(a=='tk'){W[i].k=W[i].k?0:1;sv();rd()}
+else if(a=='cs'){C={it:pool(),i:0,f:0};rd()}else if(a=='flip'){C.f=1;rd()}else if(a=='c0'||a=='c1'){C.it[C.i].k=a=='c1'?1:0;sv();C.i++;C.f=0;rd()}
+else if(a=='qs'){let it=pool();if(cfg.m=='fill')it=it.filter(w=>zh(w).includes(w.w));Q=it.length?{it,i:0,s:0,bad:[]}:{empty:1};if(it.length)qn();rd()}
+else if(a=='ans'){if(Q.a!=null)return;Q.a=i;const w=Q.it[Q.i];if(Q.o[i]==w){Q.s++;w.k=1}else{Q.bad.push(w);w.k=0}sv();rd()}
+else if(a=='nx'){Q.i++;if(Q.i>=Q.it.length){Q.done=1;H.unshift({d:new Date().toLocaleDateString('vi-VN'),m:cfg.m,s:Q.s,n:Q.it.length});H=H.slice(0,50);sv()}else qn();rd()}
+else if(a=='ai')ai();else if(a=='rq'){if(R.an[i]==null){R.an[i]=+t.dataset.j;rd()}}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='st'||t.id=='sl'){cfg[t.id=='st'?'tp':'lv']=t.value;Q=null;C=null;return rd()}if(t.id=='sf'||t.id=='sn'||t.id=='sm'){cfg[t.id=='sf'?'f':t.id=='sn'?'n':'m']=t.id=='sn'?+t.value:t.value;Q=null;C=null;rd()}
+if(t.id=='fl'&&t.files[0]){const r=new FileReader();r.onload=()=>{imp(String(r.result));rd()};r.readAsText(t.files[0])}});
+document.addEventListener('input',e=>{if(e.target.id=='q'){S=e.target.value.toLowerCase();$('#tb').innerHTML=rows()}});
+rd();loadCSV();
+</script></body></html>
