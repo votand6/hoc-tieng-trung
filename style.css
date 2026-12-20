@@ -1,8 +1,8 @@
 /* VocaPy clean stylesheet. All color literals are centralized in theme tokens. */
-:root{color-scheme:light;--bg:#f7fafc;--sidebar:#fff;--card:#fff;--line:#1a1a1a;--soft:#edf2f7;--track:#e2e8f0;--ink:#1a202c;--mut:#64748b;--nav-active-bg:#eefae5;
+:root{color-scheme:light;--bg:#f7fafc;--sidebar:#ffffff;--card:#ffffff;--line:#1a1a1a;--soft:#edf2f7;--track:#e2e8f0;--ink:#1a202c;--mut:#64748b;--nav-active-bg:#eefae5;
 --green:#58cc02;--green-edge:#58a700;--green-track:#6fd70d;--green-soft:#e8f8dc;--green-ink:#285400;--blue:#1cb0f6;--blue-edge:#1899d6;--blue-soft:#e1f4ff;--blue-ink:#075b85;
 --orange:#ff9600;--orange-edge:#ea7e00;--orange-soft:#fff0d8;--orange-ink:#874800;--purple:#a855f7;--purple-edge:#8f36df;--purple-soft:#f2e7ff;--purple-ink:#6420a0;
---yellow-bg:#fef3c7;--yellow-ink:#92400e;--red:#ef4444;--red-edge:#c92e35;--red-soft:#fee2e2;--red-ink:#991b1b;--teal:#14b8a6;--teal-soft:#d7f8f1;--teal-ink:#08675e;--focus:#1cb0f6;--white:#fff;--black:#1a202c;
+--yellow-bg:#fef3c7;--yellow-ink:#92400e;--red:#ef4444;--red-edge:#c92e35;--red-soft:#fee2e2;--red-ink:#991b1b;--teal:#14b8a6;--teal-soft:#d7f8f1;--teal-ink:#08675e;--focus:#1cb0f6;--white:#ffffff;--black:#1a202c;
 --flash-a:#667eea;--flash-b:#764ba2;--quiz-a:#ff9100;--quiz-b:#ff6f00;--cyan-a:#22d3ee;--cyan-b:#0995b5;--green-a:#58cc02;--green-b:#47a802;--blue-a:#4cc3ff;--blue-b:#1cb0f6;--listen-a:#4cc3e2;--listen-b:#1cb0f6;--hot-a:#f093fb;--hot-b:#f5576c;--srs-a:#fe8dd3;--srs-b:#af63f7;--flash-edge:#4c4f9b;
 --shadow:0 8px 24px rgba(26,32,44,.07);--shadow-soft:0 3px 12px rgba(26,32,44,.06);--edge-shadow:rgba(26,32,44,.18);--glass:rgba(255,255,255,.2);--glass-border:rgba(255,255,255,.35);--chip-glass:rgba(255,255,255,.92);--pill:999px;--sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang TC","Noto Sans TC",sans-serif;--han:"Noto Serif TC","Songti TC","PMingLiU",serif}
 *{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
@@ -101,7 +101,7 @@ nav button.on{background:var(--nav-active-bg);color:var(--nav-text);font-weight:
 :root[data-theme=dark]{color-scheme:dark;--bg:#171923;--sidebar:#1a1a1a;--card:#1a202c;--line:#e2e8f0;--soft:#252d3b;--track:#30394a;--ink:#f1f5f9;--mut:#94a3b8;--nav-active-bg:#202c17;
 --green-soft:color-mix(in srgb,var(--card) 82%,var(--green) 18%);--blue-soft:color-mix(in srgb,var(--card) 82%,var(--blue) 18%);--orange-soft:color-mix(in srgb,var(--card) 82%,var(--orange) 18%);--purple-soft:color-mix(in srgb,var(--card) 82%,var(--purple) 18%);--red-soft:color-mix(in srgb,var(--card) 82%,var(--red) 18%);--teal-soft:color-mix(in srgb,var(--card) 82%,var(--teal) 18%);
 --green-ink:#c7f6a4;--blue-ink:#a8e2ff;--orange-ink:#ffd08a;--purple-ink:#dfbdff;--red-ink:#ffc0c0;--teal-ink:#a5f2e7;--yellow-bg:#493a17;--yellow-ink:#fde68a;--shadow:0 8px 24px rgba(0,0,0,.22);--shadow-soft:0 3px 12px rgba(0,0,0,.18);--edge-shadow:rgba(0,0,0,.35)}
-:root[data-theme=light]{color-scheme:light;--bg:#f7fafc;--sidebar:#fff;--card:#fff;--line:#1a1a1a;--soft:#edf2f7;--track:#e2e8f0;--ink:#1a202c;--mut:#64748b;--nav-active-bg:#eefae5;
+:root[data-theme=light]{color-scheme:light;--bg:#f7fafc;--sidebar:#ffffff;--card:#ffffff;--line:#1a1a1a;--soft:#edf2f7;--track:#e2e8f0;--ink:#1a202c;--mut:#64748b;--nav-active-bg:#eefae5;
 --green-soft:#e8f8dc;--blue-soft:#e1f4ff;--orange-soft:#fff0d8;--purple-soft:#f2e7ff;--red-soft:#fee2e2;--teal-soft:#d7f8f1;--green-ink:#285400;--blue-ink:#075b85;--orange-ink:#874800;--purple-ink:#6420a0;--red-ink:#991b1b;--teal-ink:#08675e;--yellow-bg:#fef3c7;--yellow-ink:#92400e;--shadow:0 8px 24px rgba(26,32,44,.07);--shadow-soft:0 3px 12px rgba(26,32,44,.06);--edge-shadow:rgba(26,32,44,.18)}
 
 /* Optional HOT tile and compact stat icon medallions */
