@@ -128,7 +128,7 @@ function syncPracticeClock(){
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-t],[data-a],[data-say]');if(!t)return;
  if(t.dataset.say){say(t.dataset.say);return}
- if(t.dataset.t){if(C?.session&&t.dataset.t!=='card'){clearInterval(practiceClock);C=null}tab=t.dataset.t;return rd()}
+ if(t.dataset.t){if(tab==='tasks')stopLessonAudio();if(C?.session&&t.dataset.t!=='card'){clearInterval(practiceClock);C=null}tab=t.dataset.t;return rd()}
  const a=t.dataset.a,i=+t.dataset.i;
  if(a==='practice-mode'){startPractice(t.dataset.mode);return}
  if(a==='practice-start'){startPractice(C?.kind||'quiz');return}
