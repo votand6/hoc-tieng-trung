@@ -332,7 +332,7 @@ async function checkWorker(){
  const base=($('#worker')?.value||WORKER_URL).trim().replace(/\/$/,'');
  if(!base){R={kind:AI_KIND,err:'Chưa có URL backend.'};return rd()}
  WORKER_URL=base;localStorage.setItem('cn_worker_url',base);R={kind:AI_KIND,health:'Đang kiểm tra...'};rd();
- try{const r=await fetch(base+'/api/health');const d=await r.json();R={kind:AI_KIND,health:d.configured?'Worker hoạt động, đã cấu hình Workers AI.':'Worker hoạt động nhưng chưa cấu hình AI binding.'}}catch(e){R={kind:AI_KIND,health:'Không kết nối được Worker: '+e.message}}rd();
+ try{const r=await fetch(base+'/api/health');const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Health check thất bại.');R={kind:AI_KIND,health:['Workers AI: '+(d.configured?'đã cấu hình':'chưa cấu hình'),'D1: '+(d.database?'đã cấu hình':'chưa cấu hình'),'Neural TTS: '+(d.tts?'đã khai báo đủ biến':'chưa đủ biến'),'Audio cache: '+(d.audioCache?'đã gắn R2':'chưa gắn R2'),'Worker: '+(d.workerVersion||'chưa có mã phiên bản')].join(' · ')}}catch(e){R={kind:AI_KIND,health:'Không kết nối được Worker: '+e.message}}rd();
 }
 
 
