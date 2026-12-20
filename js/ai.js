@@ -39,6 +39,7 @@ function aiAvoid(){
  const text=item=>{
   const result=item.result||{},parts=[result.text,result.fullText,result.reading?.text,result.listening?.fullText];
   (result.listening?.items||[]).forEach(entry=>parts.push(entry.fullText,(entry.audioScript||[]).map(line=>line.text||"").join("")));
+  (result.items||[]).forEach(entry=>parts.push(entry.fullText,(entry.audioScript||[]).map(line=>line.text||"").join("")));
   (result.reading?.items||[]).forEach(entry=>parts.push(entry.text));
   return parts.filter(Boolean).join(" ").replace(/\s/g,"");
  };
