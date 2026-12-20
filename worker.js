@@ -148,7 +148,12 @@ function numberFacts(){
  let newPrice=pick([35,55,70,90,130,160,280,420,550]);if(newPrice===oldPrice)newPrice+=10;
  return "Dữ liệu cố định cho bài này: giờ "+time()+"; giá cũ "+oldPrice+" 元 và sửa thành "+newPrice+" 元; ngày "+(1+rnd(12))+" 月 "+(1+rnd(28))+" 日; số lượng "+(2+rnd(9))+"; số phòng hoặc xe "+(100+rnd(900))+".";
 }
-const RULES=["QUY TẮC CHẤT LƯỢNG:","- Dùng từ MỤC TIÊU đúng nghĩa và tự nhiên trong NỘI DUNG TIẾNG HOA CHÍNH; không liệt kê khô cứng và không chỉ ghi từ vào metadata.","- Với bài đọc, từ mục tiêu phải xuất hiện nguyên dạng trong result.text; riêng dạng điền từ có thể xuất hiện trong chỗ trống/đáp án đúng gắn với đoạn văn.","- Với bài nghe, từ mục tiêu phải được nói ra trong audioScript[].text; không tính pinyin, bản dịch hoặc metadata.","- Với trắc nghiệm, từ mục tiêu phải thực sự xuất hiện trong question hoặc options; không chỉ ghi vào targetWord, usedWords hay phần giải thích.","- Mọi câu hỏi ở TẤT CẢ dạng bài phải có đúng 4 options khác nhau về nội dung. Sau khi bỏ nhãn A-D, chuẩn hóa khoảng trắng và dấu câu, không được có hai lựa chọn giống nhau; không lặp một đáp án chỉ bằng cách đổi nhãn hoặc thêm dấu câu.","- Nếu hai lựa chọn vô tình trùng nhau, hãy thay một phương án nhiễu bằng một lựa chọn khác hẳn, cùng loại và cùng cấp độ; giữ nguyên answer index nếu đáp án đúng không đổi.","- Chỉ có 1 đáp án đúng. Đáp án đúng không được dài hoặc chi tiết hơn phương án sai một cách lộ liễu.","- Phương án nhiễu hợp lý nhưng sai rõ trong ngữ cảnh; không yêu cầu kiến thức ngoài bài.","- Mỗi câu hỏi phải có đủ dữ kiện để xác định đáp án từ chính câu dẫn, hội thoại hoặc văn bản; không bắt người học đoán từ tên nhân vật hay kiến thức đời sống.","- Không hỏi một nhân vật là ai, là người như thế nào, làm nghề gì hoặc có quan hệ gì nếu dữ kiện trong bài không nêu rõ vai trò, nghề nghiệp, quan hệ hoặc đặc điểm đó.","- Với câu hỏi 為什麼, bài phải nêu nguyên nhân thật sự; không dùng đáp án lặp lại câu hỏi hoặc kiểu “因為今天有空” nếu bài không giải thích vì sao có thời gian.","- Từ mục tiêu phải được đưa vào câu hoặc đoạn văn một cách tự nhiên; nếu là chữ đơn như 場, phải đặt trong từ ghép tự nhiên, không chèn rời rạc.","- Mỗi câu hỏi dùng cách hỏi khác nhau, không lặp cùng một khuôn.","- Tiền tệ dùng 元 hoặc NT$; địa danh và văn hóa phù hợp Đài Loan.","- usedWords chỉ liệt kê từ nguồn đã dùng thật; extraWords là từ ngoài danh sách. explanation viết tiếng Việt một câu ngắn, nêu bằng chứng; translation viết tiếng Việt ngắn gọn.","- TOÀN BỘ chữ Hán trong nội dung, tiêu đề, câu hỏi, lựa chọn và lời thoại phải là 繁體中文（臺灣正體字）; tuyệt đối không có 简体字.","- Ưu tiên chính tả và từ ngữ Đài Loan như 臺灣、機車、捷運、計程車; không tự đổi sang cách viết giản thể hoặc từ ngữ đặc trưng Trung Quốc đại lục.","- Trước khi trả JSON, rà soát từng trường tiếng Hoa để bảo đảm thống nhất phồn thể Đài Loan."].join("\n");
+const RULES=["QUY TẮC CHẤT LƯỢNG:","- Dùng từ MỤC TIÊU đúng nghĩa và tự nhiên trong NỘI DUNG TIẾNG HOA CHÍNH; không liệt kê khô cứng và không chỉ ghi từ vào metadata.","- Với bài đọc, từ mục tiêu phải xuất hiện nguyên dạng trong result.text; riêng dạng điền từ có thể xuất hiện trong chỗ trống/đáp án đúng gắn với đoạn văn.","- Với bài nghe, từ mục tiêu phải được nói ra trong audioScript[].text; không tính pinyin, bản dịch hoặc metadata.","- Với trắc nghiệm, từ mục tiêu phải thực sự xuất hiện trong question hoặc options; không chỉ ghi vào targetWord, usedWords hay phần giải thích.","- Mọi câu hỏi ở TẤT CẢ dạng bài phải có đúng 4 options khác nhau về nội dung. Sau khi bỏ nhãn A-D, chuẩn hóa khoảng trắng và dấu câu, không được có hai lựa chọn giống nhau; không lặp một đáp án chỉ bằng cách đổi nhãn hoặc thêm dấu câu.","- Nếu hai lựa chọn vô tình trùng nhau, hãy thay một phương án nhiễu bằng một lựa chọn khác hẳn, cùng loại và cùng cấp độ; giữ nguyên answer index nếu đáp án đúng không đổi.","- Chỉ có 1 đáp án đúng. Đáp án đúng không được dài hoặc chi tiết hơn phương án sai một cách lộ liễu.","- Phương án nhiễu hợp lý nhưng sai rõ trong ngữ cảnh; không yêu cầu kiến thức ngoài bài.","- Mỗi câu hỏi phải có đủ dữ kiện để xác định đáp án từ chính câu dẫn, hội thoại hoặc văn bản; không bắt người học đoán từ tên nhân vật hay kiến thức đời sống.","- Không hỏi một nhân vật là ai, là người như thế nào, làm nghề gì hoặc có quan hệ gì nếu dữ kiện trong bài không nêu rõ vai trò, nghề nghiệp, quan hệ hoặc đặc điểm đó.","- Với câu hỏi 為什麼, bài phải nêu nguyên nhân thật sự; không dùng đáp án lặp lại câu hỏi hoặc kiểu “因為今天有空” nếu bài không giải thích vì sao có thời gian.","- Từ mục tiêu phải được đưa vào câu hoặc đoạn văn một cách tự nhiên; nếu là chữ đơn như 場, phải đặt trong từ ghép tự nhiên, không chèn rời rạc.",
+"- Kiểm tra kết hợp từ (搭配詞) theo tiếng Hoa Đài Loan: chọn đúng động từ, lượng từ và danh từ; không ghép từ chỉ vì cần đủ từ mục tiêu.",
+"- Không dùng lượng từ sai hoặc thiếu lượng từ; ví dụ 酸辣湯 dùng 喝一碗酸辣湯, món ăn có thể dùng 一道菜/這道菜; không viết 吃道酸辣湯.",
+"- Phân biệt lượng từ chỉ công trình/không gian và đồ vật: dùng 這間房間的窗戶, không dùng 這間窗戶; dùng 把窗戶關起來.",
+"- Mỗi câu trắc nghiệm phải có phần câu hỏi rõ ràng bên ngoài lời thoại; không chỉ đưa hội thoại rồi bỏ quên câu hỏi. Câu hỏi phải xác định đúng một kỹ năng hoặc chi tiết cần tìm.",
+"- Trước khi trả JSON, tự đọc lại toàn bộ đoạn hội thoại như người bản xứ Đài Loan; sửa câu gượng, quan hệ nguyên nhân-kết quả không hợp lý và chi tiết không liên quan.","- Mỗi câu hỏi dùng cách hỏi khác nhau, không lặp cùng một khuôn.","- Tiền tệ dùng 元 hoặc NT$; địa danh và văn hóa phù hợp Đài Loan.","- usedWords chỉ liệt kê từ nguồn đã dùng thật; extraWords là từ ngoài danh sách. explanation viết tiếng Việt một câu ngắn, nêu bằng chứng; translation viết tiếng Việt ngắn gọn.","- TOÀN BỘ chữ Hán trong nội dung, tiêu đề, câu hỏi, lựa chọn và lời thoại phải là 繁體中文（臺灣正體字）; tuyệt đối không có 简体字.","- Ưu tiên chính tả và từ ngữ Đài Loan như 臺灣、機車、捷運、計程車; không tự đổi sang cách viết giản thể hoặc từ ngữ đặc trưng Trung Quốc đại lục.","- Trước khi trả JSON, rà soát từng trường tiếng Hoa để bảo đảm thống nhất phồn thể Đài Loan."].join("\n");
 function header(body,words){
  const vocab=words.map(w=>[w.word,w.pinyin,w.meaning,w.example].filter(Boolean).join(" | ")).join("\n");
  return "Bạn là chuyên gia biên soạn học liệu TOCFL bằng tiếng Hoa Đài Loan. BẮT BUỘC dùng 繁體中文（臺灣正體字） trong TOÀN BỘ tiêu đề, đoạn văn, lời thoại, câu hỏi, phương án và ví dụ; tuyệt đối không dùng 简体字. Dùng từ vựng và cách diễn đạt tự nhiên tại Đài Loan.\n"+
@@ -183,6 +188,7 @@ function prepare(kind,body,words,lastErr="",fixedTargets=null){
  if(lastErr&&/phương án trùng nhau/i.test(lastErr))repair.push("SỬA LỖI TRÙNG PHƯƠNG ÁN: câu được nêu trong lỗi phải có bốn lựa chọn khác nhau thực sự. Tìm lựa chọn bị lặp, thay nó bằng một phương án nhiễu mới phù hợp; kiểm tra lại cả bốn options sau khi bỏ nhãn và dấu câu. Không đổi đáp án đúng; nếu cần đổi vị trí đáp án thì cập nhật answer chính xác.");
  if(lastErr&&/Chỉ dùng/i.test(lastErr))repair.push("SỬA LỖI THIẾU TỪ MỤC TIÊU: đưa từng mục còn thiếu vào nội dung tiếng Hoa chính theo yêu cầu. Với mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng một biến thể đúng. Với bài đọc, sửa result.text; với bài nghe, sửa audioScript[].text. Không cố sửa bằng cách thêm từ vào usedWords, pinyin, bản dịch hoặc explanation.");
  if(lastErr&&/thân phận|quan hệ|dữ kiện|căn cứ/i.test(lastErr))repair.push("SỬA LỖI CÂU HỎI THIẾU CĂN CỨ: chỉ hỏi điều có thông tin xác nhận rõ trong câu dẫn. Nếu không có dữ kiện về nghề nghiệp, thân phận, quan hệ hoặc tính cách, hãy đổi sang câu hỏi về chi tiết thực sự được nêu; không được tự suy đoán.");
+  if(lastErr&&/kết hợp từ|lượng từ|không tự nhiên|yêu cầu làm bài rõ ràng/i.test(lastErr))repair.push("SỬA LỖI NGÔN NGỮ: rà soát toàn bộ câu tiếng Hoa liên quan; sửa kết hợp động từ-danh từ, lượng từ, cấu trúc 把 và cách diễn đạt theo tiếng Hoa Đài Loan. Không chỉ thay từ mục tiêu; viết lại cả câu nếu cần. Mỗi câu trắc nghiệm phải có câu hỏi rõ ràng bên ngoài lời thoại.");
  const block=["\n=== YÊU CẦU ĐA DẠNG VÀ TẬN DỤNG TỪ VỰNG ===",sceneBlock(body,low),avoidBlock(body),"Từ MỤC TIÊU ưu tiên phải dùng: "+(targets.map(fmtWord).join("; ")||"(không có)"),targetUse,"NGƯỠNG ĐỘ PHỦ: "+(targets.length?minimumCoverage+"/"+targets.length+" mục từ phải xuất hiện trong nội dung chính.":"không áp dụng vì không có từ mục tiêu."),"Kho từ làm phương án nhiễu: "+(pool.map(w=>w.word).join("、")||"(không có)"),plan,RULES,repair.join("\n"),lastErr?"LỖI LẦN TRƯỚC: "+lastErr+". Hãy sửa trong JSON hoàn chỉnh lần này.":""].filter(Boolean).join("\n");
  const prompt=fmt?header(body,words)+"\nDạng bài: "+fmt.label+". "+fmt.spec+"\nCó CHÍNH XÁC "+count+" câu; answer là chỉ số 0-3. JSON: "+SHAPES[kind]+block:makePromptLegacy(kind,body,words)+block;
  return {prompt,fmt,fmtId,targets,count};
@@ -208,8 +214,39 @@ function questionLists(result){
  if(Array.isArray(result?.items))lists.push(result.items.map(item=>item?.question).filter(Boolean));
  return lists;
 }
+function collectMainChineseText(kind,result){
+ if(kind==="quiz")return (Array.isArray(result.questions)?result.questions:[]).map(q=>[q?.question,...(q?.options||[])].join(" ")).join("\n");
+ if(kind==="reading")return [result.text,...(result.questions||[]).map(q=>[q?.question,...(q?.options||[])].join(" "))].join("\n");
+ if(kind==="listening"){
+  const audio=Array.isArray(result.items)?result.items.map(item=>(item.audioScript||[]).map(line=>line?.text||"").join(" ")).join("\n"):(result.audioScript||[]).map(line=>line?.text||"").join(" ");
+  return [audio,...(Array.isArray(result.items)?result.items.map(item=>[item.question?.question,...(item.question?.options||[])].join(" ")): (result.questions||[]).map(q=>[q?.question,...(q?.options||[])].join(" ")))].join("\n");
+ }
+ return JSON.stringify(result);
+}
+function validateNaturalTaiwaneseChinese(kind,ctx,result){
+ const text=collectMainChineseText(kind,result);
+ const checks=[
+  {pattern:/吃(?:了)?道(?:酸辣湯|玉米濃湯|魚丸湯|湯麵)/u,message:"Dùng sai động từ/lượng từ với món canh. Hãy sửa thành 喝一碗酸辣湯 hoặc cách diễn đạt tự nhiên tương ứng."},
+  {pattern:/吃(?:了)?(?:一碗)?酸辣湯/u,message:"酸辣湯 là món canh; trong ngữ cảnh thông thường hãy dùng 喝（了）一碗酸辣湯."},
+  {pattern:/(?:這間|那間|一間)窗戶/u,message:"Sai kết hợp lượng từ: không dùng 這間窗戶. Hãy viết 這間房間的窗戶 hoặc cách diễn đạt phù hợp."},
+  {pattern:/這棟窗戶/u,message:"Sai kết hợp danh từ: hãy viết 這棟大樓的窗戶 hoặc cách diễn đạt phù hợp."},
+  {pattern:/(?<!把)窗戶關起來/u,message:"Cấu trúc đóng cửa sổ chưa tự nhiên/thiếu 把. Hãy viết 把窗戶關起來 hoặc 把窗戶關上."},
+  {pattern:/一半的時間是空的/u,message:"Cách nói 一半的時間是空的 không tự nhiên và không rõ nghĩa; hãy nêu thời gian cụ thể, ví dụ 我下午有時間."}
+ ];
+ for(const check of checks)if(check.pattern.test(text))throw new Error("Phát hiện cách dùng tiếng Hoa không tự nhiên: "+check.message+" Hãy sửa toàn bộ câu liên quan.");
+ if(kind==="quiz"){
+  const questions=Array.isArray(result.questions)?result.questions:[];
+  questions.forEach((question,index)=>{
+   const stem=String(question?.question||"");
+   const outsideDialogue=stem.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"/gu," ");
+   const hasQuestionTask=/(?:請問|請選|哪一個|哪一句|哪一種|哪裡|什麼|為什麼|誰|幾點|多少|怎麼|怎麼樣|哪一棟|做什麼|正在做什麼|意思是|表示什麼|符合|不符合|正確的是|錯誤的是|____|（[1-4]）)/u.test(outsideDialogue);
+   if(!hasQuestionTask)throw new Error("Câu "+(index+1)+" chỉ có hội thoại/miêu tả, chưa có yêu cầu làm bài rõ ràng bên ngoài lời thoại. Hãy bổ sung câu hỏi cụ thể, ví dụ「請問：家豪想吃什麼？」");
+  });
+ }
+}
 function checkResult(kind,ctx,result){
  const {fmt,fmtId,targets,count}=ctx;
+ validateNaturalTaiwaneseChinese(kind,ctx,result);
  if(!result||typeof result!=="object"||Array.isArray(result))throw new Error("Kết quả AI không hợp lệ.");
  const lists=questionLists(result);
  lists.forEach(list=>list.forEach(question=>{
