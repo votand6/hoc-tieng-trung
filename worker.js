@@ -93,7 +93,7 @@ const rnd = n => { const size=Math.max(0,Math.floor(Number(n)||0)); if(!size)ret
 const pick = arr => Array.isArray(arr)&&arr.length ? arr[rnd(arr.length)] : "";
 function sample(arr,n){const copy=Array.isArray(arr)?[...arr]:[];for(let i=copy.length-1;i>0;i--){const j=rnd(i+1);[copy[i],copy[j]]=[copy[j],copy[i]]}return copy.slice(0,Math.max(0,Math.floor(Number(n)||0)))}
 function cycle(arr,n){if(!Array.isArray(arr)||!arr.length)return[];const out=[];while(out.length<n)out.push(...sample(arr,arr.length));return out.slice(0,n)}
-const hanCount=value=>(String(value||"").match(/[\\u4e00-\\u9fff]/g)||[]).length;
+const hanCount=value=>(String(value||"").match(/[\u4e00-\u9fff]/g)||[]).length;
 const wordForms=value=>String(value||"").split(/[\\/／|]/u).map(part=>part.trim()).filter(Boolean);
 const hasTargetForm=(source,value)=>{const text=String(source||"").normalize("NFKC");return wordForms(value).some(form=>text.includes(form.normalize("NFKC")))};
 const targetLabel=value=>wordForms(value).map(form=>"「"+form+"」").join(" hoặc ");
