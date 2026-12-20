@@ -215,7 +215,7 @@ async function startLessonAudio(from=0,text=AI_SPEECH_TEXT,player=null){
  if(await tryNeural(content,player,requestToken))return;
  if(requestToken!==AI_TTS_TOKEN)return;
  if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){setMessage('Azure Neural TTS chưa sẵn sàng và trình duyệt không hỗ trợ Web Speech.');return}
- const speechBusy=stopLessonAudio(),speechRequestToken=AI_SPEECH_TOKEN;
+ const speechBusy=busy,speechRequestToken=AI_SPEECH_TOKEN;
  setMessage('Đang tìm giọng đọc tiếng Trung…');
  const selected=await pickVoices();
  if(speechRequestToken!==AI_SPEECH_TOKEN)return;
