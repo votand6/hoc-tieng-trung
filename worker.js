@@ -94,6 +94,9 @@ const pick = arr => Array.isArray(arr)&&arr.length ? arr[rnd(arr.length)] : "";
 function sample(arr,n){const copy=Array.isArray(arr)?[...arr]:[];for(let i=copy.length-1;i>0;i--){const j=rnd(i+1);[copy[i],copy[j]]=[copy[j],copy[i]]}return copy.slice(0,Math.max(0,Math.floor(Number(n)||0)))}
 function cycle(arr,n){if(!Array.isArray(arr)||!arr.length)return[];const out=[];while(out.length<n)out.push(...sample(arr,arr.length));return out.slice(0,n)}
 const hanCount=value=>(String(value||"").match(/[\u4e00-\u9fff]/g)||[]).length;
+const wordForms=value=>String(value||"").split(/[\\/／|]/u).map(part=>part.trim()).filter(Boolean);
+const hasTargetForm=(source,value)=>{const text=String(source||"").normalize("NFKC");return wordForms(value).some(form=>text.includes(form.normalize("NFKC")))};
+const targetLabel=value=>wordForms(value).map(form=>"「"+form+"」").join(" hoặc ");
 
 const FORMATS={
  l_response:{kind:"listening",label:"Nghe & chọn câu đáp",count:1,targets:2,minChars:6,spec:"audioScript chỉ có 1 lượt lời: một câu hỏi, lời mời, lời nhờ hoặc lời xin lỗi ngắn. 4 options là 4 câu ĐÁP LẠI; chỉ 1 câu đáp hợp ngữ cảnh, 3 câu còn lại lạc đề, sai logic hoặc trả lời nhầm ý hỏi."},
@@ -145,7 +148,7 @@ function numberFacts(){
  let newPrice=pick([35,55,70,90,130,160,280,420,550]);if(newPrice===oldPrice)newPrice+=10;
  return "Dữ liệu cố định cho bài này: giờ "+time()+"; giá cũ "+oldPrice+" 元 và sửa thành "+newPrice+" 元; ngày "+(1+rnd(12))+" 月 "+(1+rnd(28))+" 日; số lượng "+(2+rnd(9))+"; số phòng hoặc xe "+(100+rnd(900))+".";
 }
-const RULES=["QUY TẮC CHẤT LƯỢNG:","- Dùng từ MỤC TIÊU đúng nghĩa và tự nhiên trong ngữ cảnh; không liệt kê khô cứng.","- Chỉ có 1 đáp án đúng. Đáp án đúng không được dài hoặc chi tiết hơn phương án sai một cách lộ liễu.","- Phương án nhiễu hợp lý nhưng sai rõ trong ngữ cảnh; không yêu cầu kiến thức ngoài bài.","- Mỗi câu hỏi dùng cách hỏi khác nhau, không lặp cùng một khuôn.","- Với quiz, 4 options trong từng câu phải là 4 nội dung KHÁC NHAU sau khi bỏ nhãn A-D; tuyệt đối không lặp option bằng cách đổi nhãn.","- Với quiz, mỗi câu phải thực sự dùng từ targetWord được phân công trong question hoặc options; không chỉ ghi targetWord ở metadata.","- Tiền tệ dùng 元 hoặc NT$; địa danh và văn hóa phù hợp Đài Loan.","- usedWords chỉ liệt kê từ nguồn đã dùng thật; extraWords là từ ngoài danh sách. explanation viết tiếng Việt 1-2 câu, nêu bằng chứng trong bài; translation viết tiếng Việt.","- Không dùng giản thể. Tự rà soát phồn thể trước khi trả lời."].join("\n");
+const RULES=["QUY TẮC CHẤT LƯỢNG:","- Dùng từ MỤC TIÊU đúng nghĩa và tự nhiên trong NỘI DUNG TIẾNG HOA CHÍNH; không liệt kê khô cứng và không chỉ ghi từ vào metadata.","- Với bài đọc, từ mục tiêu phải xuất hiện nguyên dạng trong result.text; riêng dạng điền từ có thể xuất hiện trong chỗ trống/đáp án đúng gắn với đoạn văn.","- Với bài nghe, từ mục tiêu phải được nói ra trong audioScript[].text; không tính pinyin, bản dịch hoặc metadata.","- Với trắc nghiệm, từ mục tiêu phải thực sự xuất hiện trong question hoặc options; không chỉ ghi vào targetWord, usedWords hay phần giải thích.","- Mọi câu hỏi ở TẤT CẢ dạng bài phải có đúng 4 options khác nhau về nội dung. Sau khi bỏ nhãn A-D, chuẩn hóa khoảng trắng và dấu câu, không được có hai lựa chọn giống nhau; không lặp một đáp án chỉ bằng cách đổi nhãn hoặc thêm dấu câu.","- Nếu hai lựa chọn vô tình trùng nhau, hãy thay một phương án nhiễu bằng một lựa chọn khác hẳn, cùng loại và cùng cấp độ; giữ nguyên answer index nếu đáp án đúng không đổi.","- Chỉ có 1 đáp án đúng. Đáp án đúng không được dài hoặc chi tiết hơn phương án sai một cách lộ liễu.","- Phương án nhiễu hợp lý nhưng sai rõ trong ngữ cảnh; không yêu cầu kiến thức ngoài bài.","- Mỗi câu hỏi dùng cách hỏi khác nhau, không lặp cùng một khuôn.","- Tiền tệ dùng 元 hoặc NT$; địa danh và văn hóa phù hợp Đài Loan.","- usedWords chỉ liệt kê từ nguồn đã dùng thật; extraWords là từ ngoài danh sách. explanation viết tiếng Việt 1-2 câu, nêu bằng chứng trong bài; translation viết tiếng Việt.","- Không dùng giản thể. Tự rà soát phồn thể trước khi trả lời."].join("\n");
 function header(body,words){
  const vocab=words.map(w=>[w.word,w.pinyin,w.meaning,w.example].filter(Boolean).join(" | ")).join("\n");
  return "Bạn là chuyên gia biên soạn học liệu tiếng Hoa Đài Loan và đề luyện TOCFL. Dùng chữ PHỒN THỂ, từ ngữ tự nhiên tại Đài Loan; tuyệt đối không dùng giản thể.\n"+
@@ -162,9 +165,10 @@ function prepare(kind,body,words,lastErr=""){
  const count=kind==="quiz"?Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||fmt?.count||10))):(fmt?.count??(kind==="listening"?1:kind==="reading"?5:20));
  const avoidWords=new Set((Array.isArray(body.avoid?.words)?body.avoid.words:[]).map(w=>clean(w,40)).filter(Boolean));
  const fresh=words.filter(w=>!avoidWords.has(w.word));
- const targetCount=Math.min(words.length,fmt?(kind==="quiz"?count:fmt.targets):(kind==="quiz"?Math.min(4,Math.max(3,Math.ceil(count*0.5))):6));
+ const desiredTargets=fmt?(kind==="quiz"?count:kind==="reading"?Math.min(4,fmt.targets):kind==="listening"?Math.min(3,fmt.targets):fmt.targets):(kind==="quiz"?Math.min(4,Math.max(3,Math.ceil(count*0.5))):kind==="reading"?4:kind==="listening"?3:6);
+ const targetCount=Math.min(words.length,desiredTargets);
  const targets=sample(fresh.length>=targetCount?fresh:words,targetCount),targetSet=new Set(targets.map(w=>w.word));
- const pool=sample(words.filter(w=>!targetSet.has(w.word)),14),fmtWord=w=>"「"+w.word+"」"+(w.pinyin?"("+w.pinyin+")":"")+" = "+w.meaning;
+ const pool=sample(words.filter(w=>!targetSet.has(w.word)),14),fmtWord=w=>targetLabel(w.word)+(w.pinyin?"("+w.pinyin+")":"")+" = "+w.meaning;
  let plan="";
  if(kind==="quiz"){
   const foci=cycle(fmtId==="r_cloze"?FOCI_CLOZE:(low?FOCI_GRAMMAR_LOW:FOCI_GRAMMAR_HIGH),count),wordPlan=cycle(targets,count);
@@ -173,7 +177,12 @@ function prepare(kind,body,words,lastErr=""){
   plan="KẾ HOẠCH CÂU HỎI: "+cycle(SKILLS_READ,count).map((skill,i)=>"Câu "+(i+1)+" hỏi "+skill).join("; ")+".";
  }else if(fmtId==="l_number")plan=numberFacts();
  else if(kind==="listening")plan="Audio dùng nhiều từ mục tiêu nhất có thể mà vẫn tự nhiên. Câu hỏi kiểm tra ít nhất một từ mục tiêu hoặc thông tin gắn trực tiếp với từ đó.";
- const block=["\n=== YÊU CẦU ĐA DẠNG VÀ TẬN DỤNG TỪ VỰNG ===",sceneBlock(body,low),avoidBlock(body),"Từ MỤC TIÊU ưu tiên phải dùng: "+(targets.map(fmtWord).join("; ")||"(không có)"),"Kho từ làm phương án nhiễu: "+(pool.map(w=>w.word).join("、")||"(không có)"),plan,RULES,lastErr?"LẦN TRƯỚC BỊ LỖI: "+lastErr+". Hãy sửa đúng lỗi này, không lặp lại.":""].filter(Boolean).join("\n");
+ const minimumCoverage=targets.length?Math.ceil(targets.length*0.6):0;
+ const targetUse=targets.length?(kind==="reading"?"Trong result.text (đoạn đọc chính), phải dùng ít nhất "+minimumCoverage+"/"+targets.length+" mục từ mục tiêu. Nếu một mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng MỘT cách viết đúng tự nhiên; không chép dấu / vào bài. Không tính pinyin, bản dịch, usedWords, extraWords, title hoặc explanation.":kind==="listening"?"Trong audioScript[].text, phải nói ra ít nhất "+minimumCoverage+"/"+targets.length+" mục từ mục tiêu. Nếu một mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng MỘT cách viết đúng tự nhiên. Không tính pinyin, bản dịch, usedWords hoặc explanation.":kind==="quiz"?"Trong toàn bộ nội dung câu hỏi và bốn options, phải dùng ít nhất "+minimumCoverage+"/"+targets.length+" mục từ mục tiêu; với mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng một biến thể. Mỗi câu theo kế hoạch phải gắn với từ trọng tâm.":"Hãy dùng tự nhiên các từ mục tiêu trong nội dung đọc, nghe hoặc câu hỏi chính; với mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng một biến thể. Không tính metadata."):"Không có từ mục tiêu riêng cho lượt này; hãy ưu tiên dùng tự nhiên các từ trong danh sách nguồn.";
+ const repair=[];
+ if(lastErr&&/phương án trùng nhau/i.test(lastErr))repair.push("SỬA LỖI TRÙNG PHƯƠNG ÁN: câu được nêu trong lỗi phải có bốn lựa chọn khác nhau thực sự. Tìm lựa chọn bị lặp, thay nó bằng một phương án nhiễu mới phù hợp; kiểm tra lại cả bốn options sau khi bỏ nhãn và dấu câu. Không đổi đáp án đúng; nếu cần đổi vị trí đáp án thì cập nhật answer chính xác.");
+ if(lastErr&&/Chỉ dùng/i.test(lastErr))repair.push("SỬA LỖI THIẾU TỪ MỤC TIÊU: đưa từng mục còn thiếu vào nội dung tiếng Hoa chính theo yêu cầu. Với mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng một biến thể đúng. Với bài đọc, sửa result.text; với bài nghe, sửa audioScript[].text. Không cố sửa bằng cách thêm từ vào usedWords, pinyin, bản dịch hoặc explanation.");
+ const block=["\n=== YÊU CẦU ĐA DẠNG VÀ TẬN DỤNG TỪ VỰNG ===",sceneBlock(body,low),avoidBlock(body),"Từ MỤC TIÊU ưu tiên phải dùng: "+(targets.map(fmtWord).join("; ")||"(không có)"),targetUse,"NGƯỠNG ĐỘ PHỦ: "+(targets.length?minimumCoverage+"/"+targets.length+" mục từ phải xuất hiện trong nội dung chính.":"không áp dụng vì không có từ mục tiêu."),"Kho từ làm phương án nhiễu: "+(pool.map(w=>w.word).join("、")||"(không có)"),plan,RULES,repair.join("\n"),lastErr?"LỖI LẦN TRƯỚC: "+lastErr+". Hãy sửa trong JSON hoàn chỉnh lần này.":""].filter(Boolean).join("\n");
  const prompt=fmt?header(body,words)+"\nDạng bài: "+fmt.label+". "+fmt.spec+"\nCó CHÍNH XÁC "+count+" câu; answer là chỉ số 0-3. JSON: "+SHAPES[kind]+block:makePromptLegacy(kind,body,words)+block;
  return {prompt,fmt,fmtId,targets,count};
 }
@@ -210,7 +219,7 @@ function checkResult(kind,ctx,result){
  lists.forEach(list=>list.forEach((question,index)=>{
   if(!Array.isArray(question.options)||question.options.length!==4)throw new Error("Câu "+(index+1)+" không đủ 4 phương án.");
   if(!(question.answer>=0&&question.answer<=3))throw new Error("Câu "+(index+1)+" có answer không hợp lệ.");
-  const distinct=question.options.map(option=>String(option).trim());if(new Set(distinct).size!==4){const repeated=distinct.filter((option,i)=>distinct.indexOf(option)!==i);throw new Error("Câu "+(index+1)+" có phương án trùng nhau sau khi bỏ nhãn A-D: "+repeated.join(" / ")+". Hãy thay bằng phương án khác hẳn.");}
+  const optionKey=option=>String(option).normalize("NFKC").toLocaleLowerCase().replace(/^\s*[a-d][.．、:：)）]\s*/,"").replace(/[\s\p{P}\p{S}]/gu,"");const distinct=question.options.map(optionKey);if(new Set(distinct).size!==4){const repeated=question.options.filter((option,i)=>distinct.indexOf(distinct[i])!==i);throw new Error("Câu "+(index+1)+" có phương án trùng nhau sau khi bỏ nhãn, khoảng trắng và dấu câu: "+[...new Set(repeated)].join(" / ")+". Hãy thay bằng phương án khác hẳn.");}
   if(!String(question.question||"").trim())throw new Error("Câu "+(index+1)+" thiếu nội dung.");
  }));
  if(kind==="exam"){
@@ -238,15 +247,22 @@ function checkResult(kind,ctx,result){
  if(fmtId==="r_passage_cloze"){const passage=String(result.text||"");for(const n of ["1","2","3","4"])if(!new RegExp("[（(]"+n+"[）)]").test(passage))throw new Error("Đoạn văn thiếu chỗ trống（"+n+"）.")}
  if(fmtId==="r_order")result.questions.forEach((question,index)=>{if(!/[①②③]/.test(question.question))throw new Error("Câu "+(index+1)+" thiếu mảnh đánh số ①②③.")});
  if(kind==="reading"&&hanCount(result.text||"")<15)throw new Error("Đoạn đọc quá ngắn.");
- const coverageText=kind==="quiz"&&Array.isArray(result.questions)?result.questions.map(question=>{if(!question||typeof question!=="object")return "";const {targetWord,...content}=question;return JSON.stringify(content)}).join(" "):JSON.stringify(result),used=targets.filter(word=>coverageText.includes(word.word)).length,required=Math.ceil(targets.length*0.6);
- if(targets.length&&used<required)throw new Error("Chỉ dùng "+used+"/"+targets.length+" từ mục tiêu; cần ít nhất "+required+".");
+ const serialized=JSON.stringify(result);
+ let coverageText="";
+ if(kind==="reading"){coverageText=String(result.text||"");if(fmtId==="r_passage_cloze")coverageText+=" "+(result.questions||[]).map(question=>[question.question,...(question.options||[])].join(" ")).join(" ");}
+ else if(kind==="listening")coverageText=(Array.isArray(result.audioScript)?result.audioScript:[]).map(line=>String(line?.text||"")).join(" ");
+ else if(kind==="quiz")coverageText=(Array.isArray(result.questions)?result.questions:[]).map(question=>{if(!question||typeof question!=="object")return "";const {targetWord,...content}=question;return [content.question,...(content.options||[])].join(" ")}).join(" ");
+ else coverageText=serialized;
+ const used=targets.filter(word=>hasTargetForm(coverageText,word.word)).length,required=targets.length?Math.ceil(targets.length*0.6):0;
+ const missing=targets.filter(word=>!hasTargetForm(coverageText,word.word)).map(word=>targetLabel(word.word));
+ if(targets.length&&used<required)throw new Error("Chỉ dùng "+used+"/"+targets.length+" từ mục tiêu trong nội dung chính; cần ít nhất "+required+". Còn thiếu: "+missing.join("、")+".");
  ctx.coverage=targets.length?used+"/"+targets.length:"";
  if(/[这们说话读书时间来见后发为会学国门车东长开关问题过还让听买卖错吗给从经边进没]/.test(serialized))throw new Error("Có chữ giản thể; hãy chuyển toàn bộ nội dung tiếng Hoa sang phồn thể Đài Loan.");
 }
 function finalize(kind,ctx,result){
  if(kind==="listening"&&!result.fullText)result.fullText=result.audioScript.map(line=>line.text).join("。");
  if(kind==="exam"&&Array.isArray(result.listening?.items))result.listening.items.forEach(item=>{if(!item.fullText)item.fullText=item.audioScript.map(line=>line.text).join("。")});
- if(!Array.isArray(result.usedWords)||!result.usedWords.length)result.usedWords=ctx.targets.filter(word=>JSON.stringify(result).includes(word.word)).map(word=>word.word);
+ if(!Array.isArray(result.usedWords)||!result.usedWords.length)result.usedWords=ctx.targets.filter(word=>hasTargetForm(JSON.stringify(result),word.word)).map(word=>word.word);
  if(ctx.fmtId!=="r_order")questionLists(result).forEach(list=>list.forEach(question=>{const correct=question.options[question.answer],options=sample(question.options,4);question.options=options;question.answer=options.indexOf(correct)}));
  return result;
 }
@@ -477,7 +493,7 @@ export default {
         ctx = {...ctx,count:total,targets:allTargets,coverage:""};
         checkResult(kind,ctx,result);
       } else {
-        for (let attempt=0; attempt<2; attempt++) {
+        for (let attempt=0; attempt<3; attempt++) {
           ctx = prepare(kind,body,words,lastError);
           result = await callCloudflareAI(env,ctx.prompt);
           try {
@@ -486,7 +502,7 @@ export default {
             break;
           } catch (error) {
             lastError = error instanceof Error ? error.message : String(error);
-            if (attempt===1) throw new Error(lastError+" (đã thử lại một lần; hãy bấm tạo lại)");
+            if (attempt===2) throw new Error(lastError+" (đã thử 3 lần; hãy bấm tạo lại)");
           }
         }
       }
