@@ -246,8 +246,8 @@ function validateNaturalTaiwaneseChinese(kind,ctx,result){
 }
 function checkResult(kind,ctx,result){
  const {fmt,fmtId,targets,count}=ctx;
- validateNaturalTaiwaneseChinese(kind,ctx,result);
  if(!result||typeof result!=="object"||Array.isArray(result))throw new Error("Kết quả AI không hợp lệ.");
+ validateNaturalTaiwaneseChinese(kind,ctx,result);
  const lists=questionLists(result);
  lists.forEach(list=>list.forEach(question=>{
   if(!Array.isArray(question.options))return;
