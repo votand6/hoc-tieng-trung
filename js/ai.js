@@ -10,6 +10,35 @@ async function saveToCommon(){if(!R?.result)return;const base=aiWorkerBase();if(
 let AI_COMMON_STATUS='',AI_COMMON_SAVING_ID=null;
 let AI_KIND='reading',AI_SAVED=ld('cn_ai_saved',[]),AI_ATTEMPTS=ld('cn_ai_attempts',[]),AI_TASK_TAB='bank',AI_QSESSION=null,AI_REVIEW=null,AI_FOCUS=false,AI_EXIT_FROM='bank',AI_TRANSLATIONS=false,AI_PREVIEW_ANSWERS=false,AI_MINI_ID=null,AI_VIEW_ITEM=null,AI_RANDOM_SHORTAGE=null,AI_SINGLE_Q_TEMP=null,AI_CLOCK=null,AI_PREVIEW_FROM='tasks';
 const AI_TYPES={reading:{label:'Bài đọc',endpoint:'reading',icon:'文'},listening:{label:'Bài nghe',endpoint:'listening',icon:'♫'},quiz:{label:'Trắc nghiệm',endpoint:'quiz',icon:'☑'},exam:{label:'Đề tổng hợp',endpoint:'exam',icon:'考'}};
+
+const AI_FORMATS={
+ reading:[["","Mặc định"],["r_passage","Đọc hiểu đoạn văn"],["r_passage_cloze","Điền từ vào đoạn văn"],["r_notice","Thông báo / lịch / quảng cáo"]],
+ listening:[["","Mặc định"],["l_response","Nghe & chọn câu đáp"],["l_dialogue","Hội thoại ngắn"],["l_number","Nghe số liệu"],["l_reason","Lý do / quyết định"],["l_announce","Thông báo / độc thoại"]],
+ quiz:[["","Tổng hợp (mặc định)"],["r_cloze","Chọn từ điền chỗ trống"],["r_grammar","Ngữ pháp"],["r_order","Sắp xếp câu"]],
+ exam:[]
+};
+function aiShuffle(items){const copy=Array.isArray(items)?[...items]:[];for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy}
+function aiRecentWords(){
+ const used=new Set();
+ AI_SAVED.slice(-15).forEach(item=>{
+  const result=item.result||{};
+  [result.usedWords,result.listening?.usedWords,result.reading?.usedWords].forEach(list=>{
+   if(Array.isArray(list))list.forEach(value=>{const word=typeof value==="string"?value:value?.word;if(word)used.add(String(word))});
+  });
+ });
+ return used;
+}
+function aiPickVocab(sourceLevel){
+ const pool=W.filter(word=>String(word.lv||"").trim().toLowerCase()===String(sourceLevel||"").toLowerCase()&&word.w),used=aiRecentWords();
+ const fresh=pool.filter(word=>!used.has(word.w)),old=pool.filter(word=>used.has(word.w));
+ return aiShuffle(fresh).concat(aiShuffle(old)).slice(0,80);
+}
+function aiAvoid(){
+ const recent=AI_SAVED.slice(-12);
+ const text=item=>{const result=item.result||{};return String(result.text||result.fullText||result.reading?.text||result.listening?.fullText||"").replace(/\s/g,"")};
+ return {titles:recent.map(item=>item.result?.title||"").filter(Boolean),openings:recent.map(item=>text(item).slice(0,12)).filter(Boolean),words:[...aiRecentWords()].filter(Boolean).slice(0,60)};
+}
+
 function persistAISaved(){try{localStorage.setItem('cn_ai_saved',JSON.stringify(AI_SAVED))}catch(e){R.err='Bộ nhớ trình duyệt đã đầy.'}}
 function persistAIAttempts(){try{localStorage.setItem('cn_ai_attempts',JSON.stringify(AI_ATTEMPTS))}catch(e){}}
 function aiQuestionText(q){
@@ -76,6 +105,7 @@ function audioHTML(lines,fallback=''){
 function resultHTML(){
  const d=R.result;if(!d)return '';
  let h='<div class=ai-result-head><div><span class=eyebrow>ĐÃ TẠO XONG</span><h2>'+E(d.title||AI_TYPES[R.kind].label)+'</h2></div><button class=pri data-a=ai-save>＋ Lưu vào Bài tập</button><button data-a=save-to-common>☁ Lưu lên kho chung</button></div>'+(R.health?'<p class=mut>'+E(R.health)+'</p>':'');
+ if(R.meta?.coverage)h+='<p class=mut>Dùng '+E(R.meta.coverage)+' từ mục tiêu'+(R.format?' · Dạng: '+E(AI_FORMATS[R.kind]?.find(x=>x[0]===R.format)?.[1]||R.format):'')+'</p>';
  if(R.kind==='reading')h+=passageHTML(d)+qHTML(d.questions,'main');
  if(R.kind==='listening')h+='<div class="card text-left"><h3>'+E(d.title||'Bài nghe')+'</h3><button data-say="'+E(d.fullText||'')+'">▶ Nghe toàn bài</button>'+(AI_TRANSLATIONS?'<p>'+E(d.translation||'')+'</p>':'')+'</div>'+audioHTML(d.audioScript,d.fullText)+qHTML(d.questions,'main');
  if(R.kind==='quiz')h+=qHTML(d.questions,'main');
@@ -145,7 +175,7 @@ V.read=()=>{
  let h='<section class=ai-hero><div class=eyebrow>AI LEARNING STUDIO</div><h2>Học cùng AI</h2><p>Tạo học liệu luyện thi theo phong cách TOCFL, dùng chữ phồn thể Đài Loan.</p><div class=ai-types>'+Object.keys(AI_TYPES).map(id=>'<button class="ai-type '+(id===AI_KIND?'active':'')+'" data-a=ai-kind data-kind='+id+'><span>'+AI_TYPES[id].icon+'</span><b>'+AI_TYPES[id].label+'</b></button>').join('')+'</div></section>';
  if(R?.err)h+='<p class=ai-error>'+E(R.err)+'</p>';if(R?.health)h+='<p class=mut>'+E(R.health)+'</p>';if(AI_KIND==='exam')h+='<p><button data-a=random-open>＋ Lắp đề từ Kho bài</button></p>';if(AI_MINI_ID){const recent=AI_SAVED.find(x=>x.id===AI_MINI_ID);if(recent)h+='<div class=ai-mini-bar><span>'+E(AI_TYPES[recent.kind]?.label||'Bài tập')+' · '+E(recent.topic||'Chủ đề chung')+' · '+E(recent.level||'A1')+'</span><div class=ai-mini-actions><button class=pri data-a=mini-start data-id="'+E(recent.id)+'">Làm ngay</button><button data-a=mini-view data-id="'+E(recent.id)+'">Xem bài</button><button class=ghost data-a=mini-next>Tạo bài tiếp</button></div></div>';}
  if(R?.result)h+='<section class=ai-workspace><div class=ai-result-toolbar><button data-a=ai-back>← Quay lại tạo bài</button><button data-t=tasks>Đến kho Bài tập →</button></div>'+resultHTML()+'</section>';
- else h+='<section class=ai-builder><div class=ai-builder-head><div><div class=eyebrow>THIẾT LẬP ĐỀ LUYỆN</div><h3>Tạo '+k.label.toLowerCase()+'</h3><p class=mut>AI tự điều chỉnh cấu trúc và độ dài theo dạng TOCFL.</p></div><b>'+k.icon+' '+k.label+'</b></div>'+(R?.l?'<div class=ai-generating><span></span><span></span><span></span><small>AI đang tạo đề theo cấu trúc TOCFL…</small></div>':'')+'<div class=ai-form-grid><label>Chủ đề<input id=topic placeholder="Ví dụ: thuê nhà, giao thông, đi học"></label><label>Phạm vi từ vựng<select id=ai-scope><option value=1>1 · Novice 1</option><option value=2>2 · Novice 2</option><option value=A1 selected>A1 · Level 1</option><option value=A2>A2 · Level 2</option><option value=B1>B1 · Level 3</option><option value=B2>B2 · Level 4</option></select></label></div>'+(AI_KIND==='quiz'?'<div class=ai-form-grid><label>Số câu trắc nghiệm<select id=ai-question-count><option value=5>5 câu</option><option value=10 selected>10 câu</option><option value=15>15 câu</option><option value=20>20 câu</option><option value=25>25 câu</option><option value=30>30 câu</option></select></label></div>':'')+'<label class=ai-instructions>Yêu cầu thêm (không bắt buộc)<textarea id=extra placeholder="Ví dụ: ưu tiên từ Bài 1–15, hạn chế từ ngoài danh sách...">Ưu tiên từ vựng thuộc cấp độ đã chọn. Dùng phồn thể Đài Loan, câu hỏi và phương án nhiễu theo phong cách TOCFL.</textarea></label><details class=ai-connection '+(WORKER_URL?'':'open')+'><summary>Cấu hình kết nối</summary><div class=ai-backend-row><label>Cloudflare Worker URL<input id=worker placeholder="https://ten-worker.workers.dev" value="'+E(WORKER_URL)+'"></label><button data-a=health>Kiểm tra kết nối</button></div></details><div class=ai-builder-footer><span class=mut>'+W.length+' từ trong kho</span><button class=pri data-a=ai '+(R?.l?'disabled':'')+'>'+(R?.l?'Đang tạo...':'✦ Tạo '+k.label.toLowerCase())+'</button></div></section>';
+ else h+='<section class=ai-builder><div class=ai-builder-head><div><div class=eyebrow>THIẾT LẬP ĐỀ LUYỆN</div><h3>Tạo '+k.label.toLowerCase()+'</h3><p class=mut>AI tự điều chỉnh cấu trúc và độ dài theo dạng TOCFL.</p></div><b>'+k.icon+' '+k.label+'</b></div>'+(R?.l?'<div class=ai-generating><span></span><span></span><span></span><small>AI đang tạo đề theo cấu trúc TOCFL…</small></div>':'')+'<div class=ai-form-grid><label>Chủ đề<input id=topic placeholder="Ví dụ: thuê nhà, giao thông, đi học"></label><label>Phạm vi từ vựng<select id=ai-scope><option value=1>1 · Novice 1</option><option value=2>2 · Novice 2</option><option value=A1 selected>A1 · Level 1</option><option value=A2>A2 · Level 2</option><option value=B1>B1 · Level 3</option><option value=B2>B2 · Level 4</option></select></label></div>'+(AI_FORMATS[AI_KIND]?.length>1?'<div class=ai-form-grid><label>Dạng bài<select id=ai-format>'+AI_FORMATS[AI_KIND].map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label></div>':'')+(AI_KIND==='quiz'?'<div class=ai-form-grid><label>Số câu trắc nghiệm<select id=ai-question-count><option value=5>5 câu</option><option value=10 selected>10 câu</option><option value=15>15 câu</option><option value=20>20 câu</option><option value=25>25 câu</option><option value=30>30 câu</option></select></label></div>':'')+'<label class=ai-instructions>Yêu cầu thêm (không bắt buộc)<textarea id=extra placeholder="Ví dụ: ưu tiên từ Bài 1–15, hạn chế từ ngoài danh sách...">Ưu tiên từ vựng thuộc cấp độ đã chọn. Dùng phồn thể Đài Loan, câu hỏi và phương án nhiễu theo phong cách TOCFL.</textarea></label><details class=ai-connection '+(WORKER_URL?'':'open')+'><summary>Cấu hình kết nối</summary><div class=ai-backend-row><label>Cloudflare Worker URL<input id=worker placeholder="https://ten-worker.workers.dev" value="'+E(WORKER_URL)+'"></label><button data-a=health>Kiểm tra kết nối</button></div></details><div class=ai-builder-footer><span class=mut>'+W.length+' từ trong kho</span><button class=pri data-a=ai '+(R?.l?'disabled':'')+'>'+(R?.l?'Đang tạo...':'✦ Tạo '+k.label.toLowerCase())+'</button></div></section>';
  if(AI_VIEW_ITEM&&AI_PREVIEW_FROM==='read')h+=savedPreviewHTML();
   return h;
 };
@@ -154,16 +184,18 @@ async function ai(){
  if(!base){R={kind:AI_KIND,err:'Chưa có URL Worker.'};return rd()}
  WORKER_URL=base;localStorage.setItem('cn_worker_url',base);
  const scope=$('#ai-scope')?.value||localStorage.getItem('cn_ai_scope')||'A1';localStorage.setItem('cn_ai_scope',scope);const map={'1':'Novice 1','2':'Novice 2','A1':'Level 1','A2':'Level 2','B1':'Level 3','B2':'Level 4'};
- const sourceLevel=map[scope],words=W.filter(w=>String(w.lv||'').trim().toLowerCase()===sourceLevel.toLowerCase()).slice(0,80);
+ const sourceLevel=map[scope],words=aiPickVocab(sourceLevel);
  if(!words.length){R={kind:AI_KIND,err:'Kho từ chưa có dữ liệu cấp '+scope+' ('+sourceLevel+'). Kiểm tra cột cấp độ trong CSV.'};return rd()}
  const topic=$('#topic')?.value.trim()||'Đời sống hằng ngày',instructions=$('#extra')?.value||'',targetLevel=scope==='1'?'TOCFL A1':scope==='2'?'TOCFL A2':'TOCFL '+scope;
- R={kind:AI_KIND,l:1,topic,instructions};rd();
+ const format=$('#ai-format')?.value||'',questionCount=AI_KIND==='quiz'?Math.max(5,Math.min(30,+($('#ai-question-count')?.value||10))):undefined,avoid=aiAvoid();
+ R={kind:AI_KIND,l:1,topic,instructions,format};rd();
  try{
-  const questionCount=AI_KIND==='quiz'?Math.max(5,Math.min(30,+( $('#ai-question-count')?.value||10))):undefined;const payload={level:targetLevel,topic,questionCount,vocabularyScope:scope+' / '+sourceLevel,vocabularyMode:'strict',instructions,vocabulary:words.map(w=>({word:w.w,pinyin:w.p,meaning:w.m,example:w.ex,topic:w.tp,level:w.lv}))};
+  const payload={level:targetLevel,topic,format,questionCount,vocabularyScope:scope+' / '+sourceLevel,vocabularyMode:'strict',instructions,avoid,
+   vocabulary:words.map(w=>({word:w.w,pinyin:w.p,meaning:w.m,example:w.ex,topic:w.tp,level:w.lv}))};
   const res=await fetch(base+'/api/generate/'+AI_TYPES[AI_KIND].endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||'Worker trả về lỗi.');
-  normalizeLessonFields(data.result);R={kind:AI_KIND,topic,scope,result:data.result,answers:{},meta:data.meta};saveAILesson();
- }catch(err){R={kind:AI_KIND,topic,scope,instructions,err:err.message||'Không kết nối được Worker.'}}
+  normalizeLessonFields(data.result);R={kind:AI_KIND,topic,scope,format,result:data.result,answers:{},meta:data.meta};saveAILesson();
+ }catch(err){R={kind:AI_KIND,topic,scope,format,instructions,err:err.message||'Không kết nối được Worker.'}}
  rd();
 }
 async function uploadSavedToCommon(id){
