@@ -1,0 +1,6 @@
+name = "hoc-tieng-trung-ai"
+main = "worker.js"
+compatibility_date = "2026-12-20"
+
+[vars]
+GEMINI_MODEL = "gemini-2.5-flash"
