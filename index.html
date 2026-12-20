@@ -329,6 +329,7 @@ function taskViewHTML(){
 
 V.tasks=()=>taskViewHTML();
 V.read=()=>{
+ AI_TRANSLATIONS=false;
  const k=AI_TYPES[AI_KIND]||AI_TYPES.reading;
  let h='<section class=ai-hero><div class=eyebrow>AI LEARNING STUDIO</div><h2>Học cùng AI</h2><p>Tạo học liệu luyện thi theo phong cách TOCFL, dùng chữ phồn thể Đài Loan.</p><div class=ai-types>'+Object.keys(AI_TYPES).map(id=>'<button class="ai-type '+(id===AI_KIND?'active':'')+'" data-a=ai-kind data-kind='+id+'><span>'+AI_TYPES[id].icon+'</span><b>'+AI_TYPES[id].label+'</b></button>').join('')+'</div></section>';
  if(R?.err)h+='<p class=ai-error>'+E(R.err)+'</p>';if(R?.health)h+='<p class=mut>'+E(R.health)+'</p>';if(AI_KIND==='exam')h+='<p><button data-a=random-open>＋ Lắp đề từ Kho bài</button></p>';if(AI_MINI_ID){const recent=AI_SAVED.find(x=>x.id===AI_MINI_ID);if(recent)h+='<div class=ai-mini-bar><span>'+E(AI_TYPES[recent.kind]?.label||'Bài tập')+' · '+E(recent.topic||'Chủ đề chung')+' · '+E(recent.level||'A1')+'</span><div class=ai-mini-actions><button class=pri data-a=mini-start data-id="'+E(recent.id)+'">Làm ngay</button><button data-a=mini-view data-id="'+E(recent.id)+'">Xem bài</button><button class=ghost data-a=mini-next>Tạo bài tiếp</button></div></div>';}
