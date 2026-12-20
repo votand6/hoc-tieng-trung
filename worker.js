@@ -32,23 +32,34 @@ function makePrompt(kind, body, words) {
 }
 async function callGemini(env, prompt) {
   if (!env.GEMINI_API_KEY) throw new Error("Thiếu GEMINI_API_KEY trong Cloudflare Worker Secrets.");
-  const model = env.GEMINI_MODEL || "gemini-2.5-flash";
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
+  // Gemini 2.5 Flash đã ngừng khả dụng cho người dùng mới.
+  const model = "gemini-3.5-flash-lite";
+  const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
   const response = await fetch(url, {
     method: "POST",
     headers: {"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},
-    body: JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.65,responseMimeType:"application/json"}})
+    body: JSON.stringify({model, input:prompt})
   });
   const raw = await response.text();
   if (!response.ok) {
     let detail = raw;
     try { detail = JSON.parse(raw).error?.message || raw; } catch {}
-    throw new Error("Gemini API (" + response.status + "): " + detail.slice(0,500));
+    throw new Error("Gemini Interactions API (" + response.status + "): " + detail.slice(0,500));
   }
   const data = JSON.parse(raw);
-  const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("");
-  if (!text) throw new Error("Gemini không trả về nội dung; có thể yêu cầu bị chặn hoặc hết hạn mức.");
-  try { return JSON.parse(text); } catch { throw new Error("AI trả về JSON không hợp lệ. Hãy thử tạo lại."); }
+  const text = (data.steps || [])
+    .filter(step => step.type === "model_output")
+    .flatMap(step => step.content || [])
+    .filter(part => part.type === "text" && typeof part.text === "string")
+    .map(part => part.text)
+    .join("\\n").trim();
+  if (!text) throw new Error("Gemini không trả về nội dung văn bản; trạng thái: " + (data.status || "không rõ") + ".");
+  try {
+    const cleaned = text.replace(/^\\s*\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`\\s*$/, "");
+    return JSON.parse(cleaned);
+  } catch {
+    throw new Error("AI trả về JSON không hợp lệ. Hãy thử tạo lại.");
+  }
 }
 export default {
   async fetch(request, env) {
@@ -66,7 +77,7 @@ export default {
       const words = normalizeWords(body.vocabulary);
       if (!words.length) return json({error:"Chưa nhận được từ vựng hợp lệ. Hãy chọn hoặc tải CSV trước."},400);
       const result = await callGemini(env,makePrompt(kind,body,words));
-      return json({ok:true,type:kind,result,meta:{inputWords:words.length,model:env.GEMINI_MODEL || "gemini-2.5-flash"}});
+      return json({ok:true,type:kind,result,meta:{inputWords:words.length,model:"gemini-3.5-flash-lite"}});
     } catch(error) {
       return json({error:error instanceof Error ? error.message : "Lỗi máy chủ không xác định."},500);
     }
