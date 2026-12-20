@@ -93,7 +93,10 @@ const rnd = n => { const size=Math.max(0,Math.floor(Number(n)||0)); if(!size)ret
 const pick = arr => Array.isArray(arr)&&arr.length ? arr[rnd(arr.length)] : "";
 function sample(arr,n){const copy=Array.isArray(arr)?[...arr]:[];for(let i=copy.length-1;i>0;i--){const j=rnd(i+1);[copy[i],copy[j]]=[copy[j],copy[i]]}return copy.slice(0,Math.max(0,Math.floor(Number(n)||0)))}
 function cycle(arr,n){if(!Array.isArray(arr)||!arr.length)return[];const out=[];while(out.length<n)out.push(...sample(arr,arr.length));return out.slice(0,n)}
-const hanCount=value=>(String(value||"").match(/[\u4e00-\u9fff]/g)||[]).length;
+const hanCount=value=>(String(value||"").match(/[\\u4e00-\\u9fff]/g)||[]).length;
+const wordForms=value=>String(value||"").split(/[\\/／|]/u).map(part=>part.trim()).filter(Boolean);
+const hasTargetForm=(source,value)=>{const text=String(source||"").normalize("NFKC");return wordForms(value).some(form=>text.includes(form.normalize("NFKC")))};
+const targetLabel=value=>wordForms(value).map(form=>"「"+form+"」").join(" hoặc ");
 
 const FORMATS={
  l_response:{kind:"listening",label:"Nghe & chọn câu đáp",count:1,targets:2,minChars:6,spec:"audioScript chỉ có 1 lượt lời: một câu hỏi, lời mời, lời nhờ hoặc lời xin lỗi ngắn. 4 options là 4 câu ĐÁP LẠI; chỉ 1 câu đáp hợp ngữ cảnh, 3 câu còn lại lạc đề, sai logic hoặc trả lời nhầm ý hỏi."},
@@ -165,7 +168,7 @@ function prepare(kind,body,words,lastErr=""){
  const desiredTargets=fmt?(kind==="quiz"?count:kind==="reading"?Math.min(4,fmt.targets):kind==="listening"?Math.min(3,fmt.targets):fmt.targets):(kind==="quiz"?Math.min(4,Math.max(3,Math.ceil(count*0.5))):kind==="reading"?4:kind==="listening"?3:6);
  const targetCount=Math.min(words.length,desiredTargets);
  const targets=sample(fresh.length>=targetCount?fresh:words,targetCount),targetSet=new Set(targets.map(w=>w.word));
- const pool=sample(words.filter(w=>!targetSet.has(w.word)),14),fmtWord=w=>"「"+w.word+"」"+(w.pinyin?"("+w.pinyin+")":"")+" = "+w.meaning;
+ const pool=sample(words.filter(w=>!targetSet.has(w.word)),14),fmtWord=w=>targetLabel(w.word)+(w.pinyin?"("+w.pinyin+")":"")+" = "+w.meaning;
  let plan="";
  if(kind==="quiz"){
   const foci=cycle(fmtId==="r_cloze"?FOCI_CLOZE:(low?FOCI_GRAMMAR_LOW:FOCI_GRAMMAR_HIGH),count),wordPlan=cycle(targets,count);
@@ -175,10 +178,10 @@ function prepare(kind,body,words,lastErr=""){
  }else if(fmtId==="l_number")plan=numberFacts();
  else if(kind==="listening")plan="Audio dùng nhiều từ mục tiêu nhất có thể mà vẫn tự nhiên. Câu hỏi kiểm tra ít nhất một từ mục tiêu hoặc thông tin gắn trực tiếp với từ đó.";
  const minimumCoverage=targets.length?Math.ceil(targets.length*0.6):0;
- const targetUse=kind==="reading"?"Trong result.text (đoạn đọc chính), phải dùng nguyên dạng ít nhất "+minimumCoverage+"/"+targets.length+" từ mục tiêu dưới đây. Không tính từ nằm riêng trong pinyin, bản dịch, usedWords, extraWords, title hoặc explanation.":kind==="listening"?"Trong audioScript[].text, phải nói ra nguyên dạng ít nhất "+minimumCoverage+"/"+targets.length+" từ mục tiêu dưới đây. Không tính pinyin, bản dịch, usedWords hoặc explanation.":kind==="quiz"?"Trong toàn bộ nội dung câu hỏi và bốn options, phải dùng nguyên dạng ít nhất "+minimumCoverage+"/"+targets.length+" từ mục tiêu; mỗi câu theo kế hoạch phải gắn với từ trọng tâm.":"Hãy dùng tự nhiên các từ mục tiêu trong nội dung đọc, nghe hoặc câu hỏi chính; không tính metadata.\n";
+ const targetUse=kind==="reading"?"Trong result.text (đoạn đọc chính), phải dùng ít nhất "+minimumCoverage+"/"+targets.length+" mục từ mục tiêu. Nếu một mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng MỘT cách viết đúng tự nhiên; không chép dấu / vào bài. Không tính pinyin, bản dịch, usedWords, extraWords, title hoặc explanation.":kind==="listening"?"Trong audioScript[].text, phải nói ra ít nhất "+minimumCoverage+"/"+targets.length+" mục từ mục tiêu. Nếu một mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng MỘT cách viết đúng tự nhiên. Không tính pinyin, bản dịch, usedWords hoặc explanation.":kind==="quiz"?"Trong toàn bộ nội dung câu hỏi và bốn options, phải dùng ít nhất "+minimumCoverage+"/"+targets.length+" mục từ mục tiêu; với mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng một biến thể. Mỗi câu theo kế hoạch phải gắn với từ trọng tâm.":"Hãy dùng tự nhiên các từ mục tiêu trong nội dung đọc, nghe hoặc câu hỏi chính; với mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng một biến thể. Không tính metadata.\n";
  const repair=[];
  if(lastErr&&/phương án trùng nhau/i.test(lastErr))repair.push("SỬA LỖI TRÙNG PHƯƠNG ÁN: câu được nêu trong lỗi phải có bốn lựa chọn khác nhau thực sự. Tìm lựa chọn bị lặp, thay nó bằng một phương án nhiễu mới phù hợp; kiểm tra lại cả bốn options sau khi bỏ nhãn và dấu câu. Không đổi đáp án đúng; nếu cần đổi vị trí đáp án thì cập nhật answer chính xác.");
- if(lastErr&&/Chỉ dùng/i.test(lastErr))repair.push("SỬA LỖI THIẾU TỪ MỤC TIÊU: đưa các từ còn thiếu vào nội dung tiếng Hoa chính theo yêu cầu sử dụng từ ở trên. Với bài đọc, sửa result.text; với bài nghe, sửa audioScript[].text. Không cố sửa bằng cách thêm từ vào usedWords, pinyin, bản dịch hoặc explanation.");
+ if(lastErr&&/Chỉ dùng/i.test(lastErr))repair.push("SỬA LỖI THIẾU TỪ MỤC TIÊU: đưa từng mục còn thiếu vào nội dung tiếng Hoa chính theo yêu cầu. Với mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng một biến thể đúng. Với bài đọc, sửa result.text; với bài nghe, sửa audioScript[].text. Không cố sửa bằng cách thêm từ vào usedWords, pinyin, bản dịch hoặc explanation.");
  const block=["\n=== YÊU CẦU ĐA DẠNG VÀ TẬN DỤNG TỪ VỰNG ===",sceneBlock(body,low),avoidBlock(body),"Từ MỤC TIÊU ưu tiên phải dùng: "+(targets.map(fmtWord).join("; ")||"(không có)"),targetUse,"NGƯỠNG ĐỘ PHỦ: "+minimumCoverage+"/"+targets.length+" từ phải xuất hiện trong nội dung chính.","Kho từ làm phương án nhiễu: "+(pool.map(w=>w.word).join("、")||"(không có)"),plan,RULES,repair.join("\n"),lastErr?"LỖI LẦN TRƯỚC: "+lastErr+". Hãy sửa trong JSON hoàn chỉnh lần này.":""].filter(Boolean).join("\n");
  const prompt=fmt?header(body,words)+"\nDạng bài: "+fmt.label+". "+fmt.spec+"\nCó CHÍNH XÁC "+count+" câu; answer là chỉ số 0-3. JSON: "+SHAPES[kind]+block:makePromptLegacy(kind,body,words)+block;
  return {prompt,fmt,fmtId,targets,count};
@@ -250,15 +253,16 @@ function checkResult(kind,ctx,result){
  else if(kind==="listening")coverageText=(Array.isArray(result.audioScript)?result.audioScript:[]).map(line=>String(line?.text||"")).join(" ");
  else if(kind==="quiz")coverageText=(Array.isArray(result.questions)?result.questions:[]).map(question=>{if(!question||typeof question!=="object")return "";const {targetWord,...content}=question;return [content.question,...(content.options||[])].join(" ")}).join(" ");
  else coverageText=serialized;
- const used=targets.filter(word=>coverageText.includes(word.word)).length,required=targets.length?Math.ceil(targets.length*0.6):0;
- if(targets.length&&used<required)throw new Error("Chỉ dùng "+used+"/"+targets.length+" từ mục tiêu trong nội dung chính; cần ít nhất "+required+".");
+ const used=targets.filter(word=>hasTargetForm(coverageText,word.word)).length,required=targets.length?Math.ceil(targets.length*0.6):0;
+ const missing=targets.filter(word=>!hasTargetForm(coverageText,word.word)).map(word=>targetLabel(word.word));
+ if(targets.length&&used<required)throw new Error("Chỉ dùng "+used+"/"+targets.length+" từ mục tiêu trong nội dung chính; cần ít nhất "+required+". Còn thiếu: "+missing.join("、")+".");
  ctx.coverage=targets.length?used+"/"+targets.length:"";
  if(/[这们说话读书时间来见后发为会学国门车东长开关问题过还让听买卖错吗给从经边进没]/.test(serialized))throw new Error("Có chữ giản thể; hãy chuyển toàn bộ nội dung tiếng Hoa sang phồn thể Đài Loan.");
 }
 function finalize(kind,ctx,result){
  if(kind==="listening"&&!result.fullText)result.fullText=result.audioScript.map(line=>line.text).join("。");
  if(kind==="exam"&&Array.isArray(result.listening?.items))result.listening.items.forEach(item=>{if(!item.fullText)item.fullText=item.audioScript.map(line=>line.text).join("。")});
- if(!Array.isArray(result.usedWords)||!result.usedWords.length)result.usedWords=ctx.targets.filter(word=>JSON.stringify(result).includes(word.word)).map(word=>word.word);
+ if(!Array.isArray(result.usedWords)||!result.usedWords.length)result.usedWords=ctx.targets.filter(word=>hasTargetForm(JSON.stringify(result),word.word)).map(word=>word.word);
  if(ctx.fmtId!=="r_order")questionLists(result).forEach(list=>list.forEach(question=>{const correct=question.options[question.answer],options=sample(question.options,4);question.options=options;question.answer=options.indexOf(correct)}));
  return result;
 }
