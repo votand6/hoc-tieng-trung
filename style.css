@@ -152,3 +152,5 @@ nav button.on{background:var(--nav-active-bg);color:var(--nav-text);font-weight:
 .ai-error{padding:12px 15px;border:1px solid var(--red-edge);border-radius:14px;background:var(--red-soft);color:var(--red-ink)}
 .ai-question{margin:12px 0}.ai-question .opt{margin:6px 0}
 @media(max-width:760px){.ai-hero,.ai-builder,.ai-workspace,.ai-saved{padding:16px;border-radius:19px}.ai-types{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-form-grid{grid-template-columns:1fr}.ai-wide{grid-column:auto}.ai-builder-footer,.ai-result-head{align-items:stretch;flex-direction:column}.ai-saved-item{align-items:flex-start;flex-direction:column}.ai-saved-actions{width:100%}.ai-saved-actions button:first-child{flex:1}.ai-passage{font-size:19px}}
+
+.ai-backend-row{display:flex;align-items:flex-end;gap:10px;margin:14px 0}.ai-backend-row label{display:flex;flex:1;flex-direction:column;gap:6px;color:var(--mut);font-size:12px;font-weight:800}.ai-backend-row input{width:100%;min-width:0}.ai-backend-row button{flex-shrink:0}@media(max-width:600px){.ai-backend-row{align-items:stretch;flex-direction:column}.ai-backend-row button{width:100%}}
