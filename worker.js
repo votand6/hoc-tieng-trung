@@ -419,16 +419,52 @@ export default {
       const words = normalizeWords(body.vocabulary);
       if (!words.length) return json({error:"Chưa nhận được từ vựng hợp lệ. Hãy chọn hoặc tải CSV trước."},400);
       let ctx, result, lastError = "";
-      for (let attempt=0; attempt<2; attempt++) {
-        ctx = prepare(kind,body,words,lastError);
-        result = await callCloudflareAI(env,ctx.prompt);
-        try {
-          checkResult(kind,ctx,result);
-          lastError = "";
-          break;
-        } catch (error) {
-          lastError = error instanceof Error ? error.message : String(error);
-          if (attempt===1) throw new Error(lastError+" (đã thử lại một lần; hãy bấm tạo lại)");
+      if (kind === "quiz" && Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||10))) > 10) {
+        const total = Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||10)));
+        const questions = [], usedWords = new Set(), extraWords = new Set(), allTargets = [];
+        let completed = 0, batchIndex = 0;
+        while (completed < total) {
+          const batchCount = Math.min(8,total-completed);
+          const batchBody = {...body,questionCount:batchCount,avoid:{
+            ...(body.avoid&&typeof body.avoid==="object"?body.avoid:{}),
+            words:[...(Array.isArray(body.avoid?.words)?body.avoid.words:[]),...Array.from(usedWords)]
+          }};
+          let batchCtx, batchResult, batchError = "";
+          for (let attempt=0;attempt<2;attempt++) {
+            batchCtx = prepare(kind,batchBody,words,batchError);
+            batchResult = await callCloudflareAI(env,batchCtx.prompt);
+            try {
+              checkResult(kind,batchCtx,batchResult);
+              batchError = "";
+              break;
+            } catch (error) {
+              batchError = error instanceof Error ? error.message : String(error);
+              if (attempt===1) throw new Error("Nhóm câu "+(batchIndex+1)+" ("+(completed+1)+"–"+(completed+batchCount)+"): "+batchError);
+            }
+          }
+          questions.push(...batchResult.questions);
+          (batchResult.usedWords||[]).forEach(word=>usedWords.add(String(word)));
+          (batchResult.extraWords||[]).forEach(word=>extraWords.add(String(word)));
+          allTargets.push(...batchCtx.targets);
+          ctx = batchCtx;
+          completed += batchCount;
+          batchIndex++;
+        }
+        result = {title:body.title||"Bộ câu hỏi TOCFL",questions,usedWords:Array.from(usedWords),extraWords:Array.from(extraWords)};
+        ctx = {...ctx,count:total,targets:allTargets,coverage:""};
+        checkResult(kind,ctx,result);
+      } else {
+        for (let attempt=0; attempt<2; attempt++) {
+          ctx = prepare(kind,body,words,lastError);
+          result = await callCloudflareAI(env,ctx.prompt);
+          try {
+            checkResult(kind,ctx,result);
+            lastError = "";
+            break;
+          } catch (error) {
+            lastError = error instanceof Error ? error.message : String(error);
+            if (attempt===1) throw new Error(lastError+" (đã thử lại một lần; hãy bấm tạo lại)");
+          }
         }
       }
       result = finalize(kind,ctx,result);
