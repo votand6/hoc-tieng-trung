@@ -44,7 +44,7 @@ card:()=>{
  const prompt=mode==='listenpick'?'<div class=listen-prompt><button class=listen-big data-a=playq>▶</button><b>Nghe và chọn nghĩa</b><span class=mut>Âm thanh tự phát khi câu hỏi xuất hiện</span></div>':mode==='py'?`<div class=question-word question-vn>${E(w.m)}</div><div class=mut>Nhập chữ Hán phồn thể tương ứng</div><input id=han-input class=han-input type=text autocomplete=off autocapitalize=off spellcheck=false placeholder="Nhập chữ Hán..." value="${E(C.typed||'')}"><div class=hint-area>${C.hint>=1?`<p><b>Pinyin:</b> ${E(w.p)}</p>`:''}${C.hint>=2?`<p><b>Ví dụ:</b> ${E(w.ex||w.nt||'Chưa có ví dụ cho từ này.')}</p>`:''}</div><div class=hint-actions><button data-a=py-hint>💡 Gợi ý ${C.hint>=2?'(đã mở hết)':C.hint===1?'(thêm gợi ý)':''}</button><button class=pri data-a=py-submit>Kiểm tra</button></div>`:mode==='vi2zh'?`<div class=question-word question-vn>${E(w.m)}</div><div class=mut>Chọn từ tiếng Trung</div>`:`<div class=question-word>${E(w.w)}</div><div class=mut>${E(w.p)}</div><div class=mut>Chọn nghĩa phù hợp</div>`;
  const label=o=>mode==='vi2zh'?o.w:o.m;
  const feedback=C.answer==null?'':C.correct?`<div class=answer-feedback good><b>✓ Chính xác!</b><span>Đang chuyển sang câu tiếp theo…</span></div>`:`<div class=answer-feedback wrong><b>${mode==='py'?'Chưa đúng chính tả':'Chưa chính xác'}</b><span>Đáp án đúng: <strong>${E(w.w)}</strong> · ${E(w.p)}</span><p><b>Nghĩa:</b> ${E(w.m)}</p><p>${E(w.nt||'')}</p><p>${E(w.ex||'')}</p><button data-a=next-question>Đã hiểu · Câu tiếp theo →</button></div>`;
- return `<div class=session-top><button class=back-btn data-a=practice-exit>← Luyện tập</button><span>${E(({quiz:'TRẮC NGHIỆM',py:'GÕ CHỮ HÁN',listenpick:'NGHE CHỌN'})[mode]||'LUYỆN TẬP')}</span><b>Câu ${C.i+1} / ${C.it.length}</b></div><div class=progress-track><i style="width:${(C.i+1)/C.it.length*100}%"></i></div><div class=timer-row><span class=timer-chip>★ ${C.s} điểm</span><span id=timer-label class=timer-chip ${seconds!==null&&seconds<=5?'data-urgent=1':''}>${seconds===null?'∞':seconds+'s'}</span><div class=timer-track><i id=timer-fill style="width:${C.limit?Math.max(0,seconds/C.limit*100):100}%"></i></div></div><section class=question-panel>${prompt}${mode==='listenpick'?'':`<button class=small-audio data-a=playq>🔊 Nghe lại</button>`}${mode==='py'?'':`<div class=answer-grid>${C.o.map((o,j)=>`<button class="answer-option ${C.answer==null?'':o===w?'is-correct':C.answer===j?'is-wrong':''}" data-a=answer data-i=${j} ${C.answer!=null?'disabled':''}><span>${j+1}</span><b>${E(label(o))}</b></button>`).join('')}</div>`}${feedback}</section><div class=keyboard-hint>Chọn đáp án bằng phím 1–4</div>`;
+ return `<div class=session-top><button class=back-btn data-a=practice-exit>← Luyện tập</button><span>${E(({quiz:'TRẮC NGHIỆM',py:'GÕ CHỮ HÁN',listenpick:'NGHE CHỌN'})[mode]||'LUYỆN TẬP')}</span><b>Câu ${C.i+1} / ${C.it.length}</b></div><div class=progress-track><i style="width:${(C.i+1)/C.it.length*100}%"></i></div><div class=timer-row><span class=timer-chip>★ ${C.s} điểm</span><span id=timer-label class=timer-chip ${seconds!==null&&seconds<=5?'data-urgent=1':''}>${seconds===null?'∞':seconds+'s'}</span><div class=timer-track><i id=timer-fill style="width:${C.limit?Math.max(0,seconds/C.limit*100):100}%"></i></div></div><section class=question-panel>${prompt}${mode==='listenpick'?'':`<button class=small-audio data-a=playq>🔊 Nghe lại</button>`}${mode==='py'?'':`<div class=answer-grid>${C.o.map((o,j)=>`<button class="answer-option ${C.answer==null?'':o===w?'is-correct':C.answer===j?'is-wrong':''}" data-a=answer data-i=${j} ${C.answer!=null?'disabled':''}><span>${j+1}</span><b>${E(label(o))}</b></button>`).join('')}</div>`}${feedback}</section><div class=keyboard-hint>${C.kind==='py'?'Enter: kiểm tra · H: gợi ý · S: phát âm':C.kind==='listenpick'?'1–4: chọn đáp án · S: nghe lại · Enter: tiếp tục khi sai':'1–4: chọn đáp án · S: phát âm · Enter: tiếp tục khi sai'} · Esc: thoát</div>`;
 },
 quiz:()=>{if(!Q)return V.card();if(Q.empty)return V.card()+`<p class=mut>Không đủ từ phù hợp cho chế độ này. Hãy tải thêm từ vựng.</p>`;if(Q.done)return V.card()+`<div class=card><div class=big2>${Q.s}/${Q.it.length}</div><p class=mut>Hoàn thành lượt luyện tập.</p><button class=pri data-a=practice-start>Làm lại</button></div>`;const w=Q.it[Q.i],m=Q.mode||'zh2vi';const prompt=m==='listenpick'?'<div class=big2>Nghe và chọn nghĩa</div><button class=pri data-a=playq>▶ Phát âm</button>':m==='py'?'<div class=big2>Chọn Pinyin đúng</div><div class=big>'+E(w.w)+'</div>':m==='match'?'<div class=big2>Nối từ với nghĩa</div><div class=big>'+E(w.w)+'</div>':m==='vi2zh'?'<div class=big2>'+E(w.m)+'</div>':m==='listen'?'<button class=pri data-a=playq>🔊 Nghe từ</button>':m==='fill'?'<div class=big2>'+E(zh(w).replace(w.w,'＿＿'))+'</div>':'<div class=big>'+E(w.w)+'</div><div>'+E(w.p)+'</div>';const label=o=>m==='py'?o.p:m==='vi2zh'?o.w:o.m;return V.card()+`<div class=pg><i style="width:${Q.i/Q.it.length*100}%"></i></div><p class=mut>Câu ${Q.i+1}/${Q.it.length}</p><div class=card>${prompt}</div>${Q.o.map((o,j)=>`<button class="opt ${Q.a==null?'':o===w?'ok':Q.a===j?'no':''}" data-a=ans data-i=${j} ${Q.a!=null?'disabled':''}>${E(label(o))}</button>`).join('')}${Q.a!=null?`<button class=pri data-a=nx>Tiếp tục →</button>`:''}`},
 read:()=>`${sel()}<button class=pri data-a=ai ${R&&R.l?'disabled':''}>${R&&R.l?'Đang tạo...':'Tạo bài đọc bằng AI'}</button>${R&&R.err?`<p class=mut>${E(R.err)}</p>`:''}${R&&R.zh?`<div class=card style="text-align:left"><div class=big2>${E(R.zh)}</div><button data-say="${E(R.zh)}">🔊 Nghe</button><details><summary>Pinyin và nghĩa</summary><p>${E(R.py||'')}</p><p>${E(R.vi||'')}</p></details></div>${(R.qs||[]).map((q,i)=>`<div class=card style="text-align:left"><b>${E(q.q)}</b><div class=mut>${E(q.vi||'')}</div>${(q.opts||[]).map((o,j)=>`<button class="opt ${R.an[i]==null?'':j==q.a?'ok':R.an[i]==j?'no':''}" data-a=rq data-i=${i} data-j=${j}>${E(o)}</button>`).join('')}</div>`).join('')}`:''}`,
@@ -154,11 +154,59 @@ document.addEventListener('change',e=>{
 });
 
 document.addEventListener('keydown',e=>{
- if(!C?.session)return;
- if(C.kind==='flash'&&e.code==='Space'){e.preventDefault();C.f=C.f?0:1;rd();return}
- if(C.kind==='flash'&&e.key==='ArrowRight'){if(C.i<C.it.length-1){C.i++;C.f=0;rd()}return}
- if(C.kind==='flash'&&e.key==='ArrowLeft'){if(C.i>0){C.i--;C.f=0;rd()}return}
- if(C.kind!=='flash'&&C.answer==null&&['1','2','3','4'].includes(e.key)){const b=document.querySelectorAll('[data-a=answer]')[Number(e.key)-1];b?.click()}
+ if(!C?.session||C.done||C.empty||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+ const target=e.target;
+ const editing=target?.matches?.('input,textarea,select,[contenteditable="true"]');
+ // Không cướp phím khi người học đang nhập chữ Hán, tìm kiếm hoặc chọn bộ lọc.
+ if(editing)return;
+ const key=e.key.toLowerCase();
+ if(e.key==='Escape'){
+  e.preventDefault();
+  if(confirm('Thoát phiên luyện tập? Tiến độ các từ đã trả lời vẫn được lưu.')){
+   clearInterval(practiceClock);C=null;tab='card';rd();
+  }
+  return;
+ }
+ if(C.kind==='flash'){
+  if(e.code==='Space'||e.key==='Enter'){
+   e.preventDefault();C.f=C.f?0:1;rd();
+   if(C.f)say(C.it[C.i].w);
+   return;
+  }
+  if(e.key==='ArrowRight'){
+   e.preventDefault();
+   if(C.i<C.it.length-1){C.i++;C.f=0;rd();say(C.it[C.i].w)}
+   else finishPractice();
+   return;
+  }
+  if(e.key==='ArrowLeft'){
+   e.preventDefault();
+   if(C.i>0){C.i--;C.f=0;rd();say(C.it[C.i].w)}
+   return;
+  }
+  if(C.f&&(key==='1'||key==='2')){
+   e.preventDefault();
+   const b=document.querySelector('[data-a="'+(key==='1'?'mark0':'mark1')+'"]');
+   b?.click();return;
+  }
+ }else{
+  if(key==='s'){
+   e.preventDefault();say(C.it[C.i].w);return;
+  }
+  if(C.kind==='py'&&key==='h'&&C.answer==null){
+   e.preventDefault();C.hint=Math.min(2,(C.hint||0)+1);rd();return;
+  }
+  if(e.key==='Enter'){
+   e.preventDefault();
+   if(C.kind==='py'&&C.answer==null)document.querySelector('[data-a=py-submit]')?.click();
+   else if(C.answer!=null&&!C.correct)document.querySelector('[data-a=next-question]')?.click();
+   return;
+  }
+  if(C.answer==null&&/^[1-4]$/.test(e.key)){
+   e.preventDefault();
+   document.querySelectorAll('[data-a=answer]')[Number(e.key)-1]?.click();
+  }
+ }
 });
 document.addEventListener('input',e=>{if(e.target.id==='han-input'&&C?.kind==='py'){C.typed=e.target.value;return}if(e.target.id=='q'){S=e.target.value.toLowerCase();$('#tb').innerHTML=rows()}});
 
