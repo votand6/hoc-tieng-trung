@@ -4,31 +4,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f8f7;--sf:#fff;--ink:#12303a;--mut:#5f7983;--bd:#d6e6e3;--pri:#0e9f8e;--on:#fff;--pri2:#d5f2ed;--ok:#16a064;--okbg:#dcf5e8;--no:#e5484d;--nobg:#fde4e4;--sh:0 6px 24px rgba(14,100,92,.09);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1c20;--sf:#172a30;--ink:#e8f3f2;--mut:#8fb0b6;--bd:#27424a;--pri:#3cc9b5;--on:#07302b;--pri2:#1c3b40;--okbg:#14382a;--nobg:#432123;--sh:none;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
-main{max-width:680px;margin:0 auto;padding:14px 16px 120px}
-header{display:flex;align-items:center;gap:12px;margin-bottom:14px}.logo{width:42px;height:42px;border-radius:13px;background:var(--pri);color:var(--on);display:grid;place-items:center;font:700 24px "Noto Serif TC","Songti TC",serif}
-h1{font-size:20px;margin:0;font-weight:700;flex:1}#cnt{background:var(--pri2);color:var(--ink);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600}
-button,select,input,textarea{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;transition:background .15s,border-color .15s}
-button{cursor:pointer;font-weight:600}button:hover:not(:disabled){border-color:var(--pri)}button:disabled{opacity:.6}
-:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
-.pri{background:var(--pri);color:var(--on);border-color:var(--pri)}.pri:hover:not(:disabled){filter:brightness(1.07)}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.row select{flex:1;min-width:130px}
-.card{background:var(--sf);border:1px solid var(--bd);border-radius:22px;padding:26px 20px;margin:14px 0;text-align:center;box-shadow:var(--sh)}
-.big{font:500 68px/1.2 "Noto Serif TC","Songti TC","PMingLiU",serif}.big2{font:500 26px/1.4 "Noto Serif TC","Songti TC",serif}.mut{color:var(--mut);font-size:14px}
-.opt{display:block;width:100%;margin:8px 0;text-align:left;padding:14px 16px;border-radius:14px;border-width:2px;font-weight:500}
-.opt.ok{background:var(--okbg);border-color:var(--ok)}.opt.no{background:var(--nobg);border-color:var(--no)}
-textarea,input[type=search]{width:100%;margin:6px 0}textarea{min-height:90px}
-.pg{height:8px;background:var(--pri2);border-radius:99px;overflow:hidden;margin:8px 0}.pg i{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .3s}
-.w{display:flex;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--bd)}.w b{font:500 26px "Noto Serif TC","Songti TC",serif;min-width:72px}.w span{flex:1}
-.tg{padding:6px 12px;font-size:14px;border-radius:99px}.kd{border-color:var(--ok);color:var(--ok);background:var(--okbg)}
-details{margin-top:10px;text-align:left}summary{cursor:pointer;color:var(--pri);font-weight:600}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--sf);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;color:var(--mut);font-size:12px;padding:4px 0}
-nav .ic{display:inline-flex;padding:5px 18px;border-radius:14px}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-nav button.on{color:var(--pri)}nav button.on .ic{background:var(--pri2)}
-@media(min-width:760px){nav{left:50%;right:auto;transform:translateX(-50%);bottom:16px;width:560px;border:1px solid var(--bd);border-radius:24px;box-shadow:0 10px 30px rgba(14,100,92,.18)}}
+:root{color-scheme:light;--bg:#f7f8f7;--sf:#fff;--ink:#252a27;--mut:#7a827d;--bd:#e8ebe8;--pri:#356b58;--on:#fff;--pri2:#eaf2ed;--ok:#27845d;--okbg:#e8f5ed;--no:#c64e4e;--nobg:#faeaea;--sh:0 1px 3px rgba(20,35,25,.04);box-sizing:border-box}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang TC","Noto Sans TC",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 42px 60px 270px;min-height:100vh}
+header{display:flex;align-items:center;gap:13px;margin:0 0 26px;padding-bottom:20px;border-bottom:1px solid var(--bd)}
+.logo{width:38px;height:38px;border-radius:11px;background:#e7efe9;color:var(--pri);display:grid;place-items:center;font:700 22px "Noto Serif TC",serif}
+h1{font-size:19px;margin:0;font-weight:680;letter-spacing:-.3px;flex:1}#cnt{background:#f0f2f0;color:#68736b;border:1px solid var(--bd);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600}
+#v{max-width:850px;margin:auto}
+#v:before{content:"KHÔNG GIAN HỌC TẬP";display:block;color:#9aa39d;font-size:10px;font-weight:750;letter-spacing:1.3px;margin:0 0 8px}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--bd);border-radius:9px;padding:9px 12px;transition:border-color .15s,background .15s}
+button{cursor:pointer;font-weight:570}button:hover:not(:disabled){border-color:#9bb9a7;background:#fbfdfb}button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #a8c9b5;outline-offset:2px}
+.pri{background:var(--pri);color:#fff;border-color:var(--pri)}.pri:hover:not(:disabled){background:#285844;border-color:#285844}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}.row select{flex:1;min-width:135px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:13px;padding:22px;margin:14px 0;text-align:center;box-shadow:var(--sh)}
+.big{font:500 58px/1.3 "Noto Serif TC","Songti TC","PMingLiU",serif}.big2{font:500 25px/1.5 "Noto Serif TC","Songti TC",serif}.mut{color:var(--mut);font-size:13px}
+.opt{display:block;width:100%;margin:8px 0;text-align:left;padding:12px 14px;border-radius:9px;border-width:1px;font-weight:500}
+.opt.ok{background:var(--okbg);border-color:var(--ok);color:#216443}.opt.no{background:var(--nobg);border-color:var(--no);color:#963d3d}
+textarea,input[type=search],#worker{width:100%;margin:6px 0}textarea{min-height:100px;resize:vertical}
+.pg{height:6px;background:#edf0ed;border-radius:99px;overflow:hidden;margin:10px 0}.pg i{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .3s}
+.w{display:flex;gap:12px;align-items:center;padding:13px 4px;border-bottom:1px solid var(--bd)}.w b{font:500 25px "Noto Serif TC","Songti TC",serif;min-width:76px}.w span{flex:1}
+.tg{padding:6px 10px;font-size:12px;border-radius:7px}.kd{border-color:#a7cbb5;color:var(--ok);background:var(--okbg)}
+details{margin-top:12px;text-align:left}summary{cursor:pointer;color:var(--pri);font-weight:600}
+h2,h3{letter-spacing:-.25px}h3{font-size:16px}
+nav{position:fixed;inset:0 auto 0 0;z-index:5;width:238px;display:flex;flex-direction:column;align-items:stretch;gap:5px;background:#fff;border-right:1px solid var(--bd);padding:25px 15px}
+nav:before{content:"中文學習中心";font-size:17px;font-weight:750;letter-spacing:-.4px;color:#304d3d;padding:8px 12px 26px}
+nav button{width:100%;display:flex;flex-direction:row;align-items:center;gap:12px;text-align:left;border:0;background:transparent;color:#737d76;font-size:14px;padding:10px 12px;border-radius:8px}
+nav .ic{display:inline-flex;padding:0;border-radius:0}nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:#285b43;background:#edf4ef;font-weight:650}nav button.on .ic{background:transparent}
+nav button:hover:not(.on){background:#f6f8f6}
+@media(max-width:760px){main{padding:18px 16px 92px;margin:0 auto}header{margin-bottom:18px;padding-bottom:14px}nav{inset:auto 0 0 0;width:100%;height:auto;flex-direction:row;justify-content:space-around;gap:0;border-right:0;border-top:1px solid var(--bd);padding:7px 5px calc(7px + env(safe-area-inset-bottom,0px))}nav:before{display:none}nav button{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:5px 1px;font-size:10px}nav .ic{padding:2px}nav svg{width:20px;height:20px}.card{padding:18px 14px}.big{font-size:48px}}
+@media(min-width:761px) and (max-width:1000px){main{padding-left:250px;padding-right:25px}nav{width:220px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
 <header><div class=logo>學</div><h1>Học tiếng Trung</h1><span id=cnt></span></header>
