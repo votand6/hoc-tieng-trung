@@ -636,3 +636,43 @@ button:active:not(:disabled){transform:translateY(1px)}
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
  button:active:not(:disabled),.practice-tile:hover{transform:none!important}
 }
+
+
+/* AI Studio layout fixes: connection row, practice settings and saved items */
+.ai-backend-row{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:14px 0}
+.ai-backend-row label{flex:1 1 260px;min-width:0}
+.ai-backend-row button{flex:0 0 auto;white-space:nowrap}
+
+.practice-settings{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0;padding:17px;background:var(--note-cream)}
+.practice-settings label{width:100%;font-size:12px;font-weight:850;text-align:left;color:var(--mut)}
+.practice-settings select{min-width:160px;border:1px solid var(--line);border-radius:4px;background:var(--note-white)}
+.practice-settings .mut{width:100%;margin:0;font-size:12px}
+
+.ai-saved-actions button{
+  padding:7px 12px;border:1px solid var(--line);border-radius:99px;
+  background:var(--note-cream);color:var(--ink);font-weight:800;
+  box-shadow:2px 3px 0 rgba(0,0,0,.18);
+}
+.ai-saved-actions button:last-child{
+  min-width:38px;color:var(--red-ink);border-color:var(--red-edge);
+  background:var(--red-soft);
+}
+:root[data-theme=dark] .ai-saved-actions button{
+  border-color:var(--line);background:var(--note-white);
+}
+:root[data-theme=dark] .ai-saved-actions button:last-child{
+  color:var(--red-ink);border-color:var(--red-edge);background:var(--red-soft);
+}
+
+.ai-saved-item{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 4px;border-top:1px dashed var(--line);
+}
+.ai-saved-item:first-of-type{border-top:0}
+.ai-saved-item b{display:block;overflow-wrap:anywhere;font-size:15px;color:var(--ink)}
+.ai-saved-item .mut{font-size:12px;color:var(--mut)}
+
+@media(max-width:600px){
+  .ai-backend-row{flex-direction:column;align-items:stretch}
+  .ai-backend-row button{width:100%}
+}
