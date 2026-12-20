@@ -41,7 +41,7 @@ nav button.on{background:var(--nav-active-bg);color:var(--nav-text);font-weight:
 .practice-tile[data-mode=quiz]{--tile-bg:linear-gradient(135deg,var(--quiz-a),var(--quiz-b));--tile-edge:var(--orange-edge)}
 .practice-tile[data-mode=py]{--tile-bg:linear-gradient(135deg,var(--cyan-a),var(--cyan-b));--tile-edge:var(--teal-ink)}
 .practice-tile[data-mode=listenpick]{--tile-bg:linear-gradient(135deg,var(--listen-a),var(--listen-b));--tile-edge:var(--blue-edge)}
-.practice-icon{display:grid;width:58px;height:58px;place-items:center;border:1px solid var(--glass-border);border-radius:50%;background:var(--glass);color:var(--black);font-size:25px;font-weight:900}.practice-tile[data-mode=flash] .practice-icon{color:var(--white)}
+.practice-icon{display:grid;width:58px;height:58px;place-items:center;border:1px solid var(--glass-border);border-radius:50%;background:var(--glass);color:var(--black);font-size:25px;font-weight:900}
 .practice-tile b{color:var(--black);font-size:17px;font-weight:900}.practice-tile .mut{color:var(--black);font-size:12px;line-height:1.45}.practice-tile[data-mode=flash] b{color:var(--white);font-size:24px}.practice-tile[data-mode=flash] .mut{padding:5px 9px;border-radius:var(--pill);background:var(--chip-glass);color:var(--black)}
 .tile-cta{margin-top:auto;padding:7px 15px;border:1px solid var(--glass-border);border-radius:var(--pill);background:var(--chip-glass);color:var(--black);font-size:12px;font-weight:900}
 .practice-tile:hover{box-shadow:0 7px 0 var(--tile-edge),var(--shadow)}
