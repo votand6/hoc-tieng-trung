@@ -148,7 +148,7 @@ function numberFacts(){
  let newPrice=pick([35,55,70,90,130,160,280,420,550]);if(newPrice===oldPrice)newPrice+=10;
  return "Dữ liệu cố định cho bài này: giờ "+time()+"; giá cũ "+oldPrice+" 元 và sửa thành "+newPrice+" 元; ngày "+(1+rnd(12))+" 月 "+(1+rnd(28))+" 日; số lượng "+(2+rnd(9))+"; số phòng hoặc xe "+(100+rnd(900))+".";
 }
-const RULES=["QUY TẮC CHẤT LƯỢNG:","- Dùng từ MỤC TIÊU đúng nghĩa và tự nhiên trong NỘI DUNG TIẾNG HOA CHÍNH; không liệt kê khô cứng và không chỉ ghi từ vào metadata.","- Với bài đọc, từ mục tiêu phải xuất hiện nguyên dạng trong result.text; riêng dạng điền từ có thể xuất hiện trong chỗ trống/đáp án đúng gắn với đoạn văn.","- Với bài nghe, từ mục tiêu phải được nói ra trong audioScript[].text; không tính pinyin, bản dịch hoặc metadata.","- Với trắc nghiệm, từ mục tiêu phải thực sự xuất hiện trong question hoặc options; không chỉ ghi vào targetWord, usedWords hay phần giải thích.","- Mọi câu hỏi ở TẤT CẢ dạng bài phải có đúng 4 options khác nhau về nội dung. Sau khi bỏ nhãn A-D, chuẩn hóa khoảng trắng và dấu câu, không được có hai lựa chọn giống nhau; không lặp một đáp án chỉ bằng cách đổi nhãn hoặc thêm dấu câu.","- Nếu hai lựa chọn vô tình trùng nhau, hãy thay một phương án nhiễu bằng một lựa chọn khác hẳn, cùng loại và cùng cấp độ; giữ nguyên answer index nếu đáp án đúng không đổi.","- Chỉ có 1 đáp án đúng. Đáp án đúng không được dài hoặc chi tiết hơn phương án sai một cách lộ liễu.","- Phương án nhiễu hợp lý nhưng sai rõ trong ngữ cảnh; không yêu cầu kiến thức ngoài bài.","- Mỗi câu hỏi dùng cách hỏi khác nhau, không lặp cùng một khuôn.","- Tiền tệ dùng 元 hoặc NT$; địa danh và văn hóa phù hợp Đài Loan.","- usedWords chỉ liệt kê từ nguồn đã dùng thật; extraWords là từ ngoài danh sách. explanation viết tiếng Việt 1-2 câu, nêu bằng chứng trong bài; translation viết tiếng Việt.","- TOÀN BỘ chữ Hán trong nội dung, tiêu đề, câu hỏi, lựa chọn và lời thoại phải là 繁體中文（臺灣正體字）; tuyệt đối không có 简体字.","- Ưu tiên chính tả và từ ngữ Đài Loan như 臺灣、機車、捷運、計程車; không tự đổi sang cách viết giản thể hoặc từ ngữ đặc trưng Trung Quốc đại lục.","- Trước khi trả JSON, rà soát từng trường tiếng Hoa để bảo đảm thống nhất phồn thể Đài Loan."].join("\n");
+const RULES=["QUY TẮC CHẤT LƯỢNG:","- Dùng từ MỤC TIÊU đúng nghĩa và tự nhiên trong NỘI DUNG TIẾNG HOA CHÍNH; không liệt kê khô cứng và không chỉ ghi từ vào metadata.","- Với bài đọc, từ mục tiêu phải xuất hiện nguyên dạng trong result.text; riêng dạng điền từ có thể xuất hiện trong chỗ trống/đáp án đúng gắn với đoạn văn.","- Với bài nghe, từ mục tiêu phải được nói ra trong audioScript[].text; không tính pinyin, bản dịch hoặc metadata.","- Với trắc nghiệm, từ mục tiêu phải thực sự xuất hiện trong question hoặc options; không chỉ ghi vào targetWord, usedWords hay phần giải thích.","- Mọi câu hỏi ở TẤT CẢ dạng bài phải có đúng 4 options khác nhau về nội dung. Sau khi bỏ nhãn A-D, chuẩn hóa khoảng trắng và dấu câu, không được có hai lựa chọn giống nhau; không lặp một đáp án chỉ bằng cách đổi nhãn hoặc thêm dấu câu.","- Nếu hai lựa chọn vô tình trùng nhau, hãy thay một phương án nhiễu bằng một lựa chọn khác hẳn, cùng loại và cùng cấp độ; giữ nguyên answer index nếu đáp án đúng không đổi.","- Chỉ có 1 đáp án đúng. Đáp án đúng không được dài hoặc chi tiết hơn phương án sai một cách lộ liễu.","- Phương án nhiễu hợp lý nhưng sai rõ trong ngữ cảnh; không yêu cầu kiến thức ngoài bài.","- Mỗi câu hỏi phải có đủ dữ kiện để xác định đáp án từ chính câu dẫn, hội thoại hoặc văn bản; không bắt người học đoán từ tên nhân vật hay kiến thức đời sống.","- Không hỏi một nhân vật là ai, là người như thế nào, làm nghề gì hoặc có quan hệ gì nếu câu dẫn không nêu rõ vai trò, nghề nghiệp, quan hệ hoặc đặc điểm đó.","- Mỗi câu hỏi dùng cách hỏi khác nhau, không lặp cùng một khuôn.","- Tiền tệ dùng 元 hoặc NT$; địa danh và văn hóa phù hợp Đài Loan.","- usedWords chỉ liệt kê từ nguồn đã dùng thật; extraWords là từ ngoài danh sách. explanation viết tiếng Việt một câu ngắn, nêu bằng chứng; translation viết tiếng Việt ngắn gọn.","- TOÀN BỘ chữ Hán trong nội dung, tiêu đề, câu hỏi, lựa chọn và lời thoại phải là 繁體中文（臺灣正體字）; tuyệt đối không có 简体字.","- Ưu tiên chính tả và từ ngữ Đài Loan như 臺灣、機車、捷運、計程車; không tự đổi sang cách viết giản thể hoặc từ ngữ đặc trưng Trung Quốc đại lục.","- Trước khi trả JSON, rà soát từng trường tiếng Hoa để bảo đảm thống nhất phồn thể Đài Loan."].join("\n");
 function header(body,words){
  const vocab=words.map(w=>[w.word,w.pinyin,w.meaning,w.example].filter(Boolean).join(" | ")).join("\n");
  return "Bạn là chuyên gia biên soạn học liệu TOCFL bằng tiếng Hoa Đài Loan. BẮT BUỘC dùng 繁體中文（臺灣正體字） trong TOÀN BỘ tiêu đề, đoạn văn, lời thoại, câu hỏi, phương án và ví dụ; tuyệt đối không dùng 简体字. Dùng từ vựng và cách diễn đạt tự nhiên tại Đài Loan.\n"+
@@ -162,7 +162,7 @@ function header(body,words){
 function prepare(kind,body,words,lastErr=""){
  const formatId=clean(body.format,40),fmt=FORMATS[formatId]?.kind===kind?FORMATS[formatId]:null,fmtId=fmt?formatId:"";
  const level=clean(body.level,30)||"TOCFL A1",low=/A1|A2|Novice/i.test(level);
- const count=kind==="quiz"?Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||fmt?.count||10))):(fmt?.count??(kind==="listening"?1:kind==="reading"?5:20));
+ const count=kind==="quiz"?Math.max(1,Math.min(30,Math.round(Number(body.questionCount)||fmt?.count||10))):(fmt?.count??(kind==="listening"?1:kind==="reading"?5:20));
  const avoidWords=new Set((Array.isArray(body.avoid?.words)?body.avoid.words:[]).map(w=>clean(w,40)).filter(Boolean));
  const fresh=words.filter(w=>!avoidWords.has(w.word));
  const desiredTargets=fmt?(kind==="quiz"?count:kind==="reading"?Math.min(4,fmt.targets):kind==="listening"?Math.min(3,fmt.targets):fmt.targets):(kind==="quiz"?Math.min(4,Math.max(3,Math.ceil(count*0.5))):kind==="reading"?4:kind==="listening"?3:6);
@@ -182,6 +182,7 @@ function prepare(kind,body,words,lastErr=""){
  const repair=[];
  if(lastErr&&/phương án trùng nhau/i.test(lastErr))repair.push("SỬA LỖI TRÙNG PHƯƠNG ÁN: câu được nêu trong lỗi phải có bốn lựa chọn khác nhau thực sự. Tìm lựa chọn bị lặp, thay nó bằng một phương án nhiễu mới phù hợp; kiểm tra lại cả bốn options sau khi bỏ nhãn và dấu câu. Không đổi đáp án đúng; nếu cần đổi vị trí đáp án thì cập nhật answer chính xác.");
  if(lastErr&&/Chỉ dùng/i.test(lastErr))repair.push("SỬA LỖI THIẾU TỪ MỤC TIÊU: đưa từng mục còn thiếu vào nội dung tiếng Hoa chính theo yêu cầu. Với mục có nhiều cách viết ngăn bằng dấu /, chỉ cần dùng một biến thể đúng. Với bài đọc, sửa result.text; với bài nghe, sửa audioScript[].text. Không cố sửa bằng cách thêm từ vào usedWords, pinyin, bản dịch hoặc explanation.");
+ if(lastErr&&/thân phận|quan hệ|dữ kiện|căn cứ/i.test(lastErr))repair.push("SỬA LỖI CÂU HỎI THIẾU CĂN CỨ: chỉ hỏi điều có thông tin xác nhận rõ trong câu dẫn. Nếu không có dữ kiện về nghề nghiệp, thân phận, quan hệ hoặc tính cách, hãy đổi sang câu hỏi về chi tiết thực sự được nêu; không được tự suy đoán.");
  const block=["\n=== YÊU CẦU ĐA DẠNG VÀ TẬN DỤNG TỪ VỰNG ===",sceneBlock(body,low),avoidBlock(body),"Từ MỤC TIÊU ưu tiên phải dùng: "+(targets.map(fmtWord).join("; ")||"(không có)"),targetUse,"NGƯỠNG ĐỘ PHỦ: "+(targets.length?minimumCoverage+"/"+targets.length+" mục từ phải xuất hiện trong nội dung chính.":"không áp dụng vì không có từ mục tiêu."),"Kho từ làm phương án nhiễu: "+(pool.map(w=>w.word).join("、")||"(không có)"),plan,RULES,repair.join("\n"),lastErr?"LỖI LẦN TRƯỚC: "+lastErr+". Hãy sửa trong JSON hoàn chỉnh lần này.":""].filter(Boolean).join("\n");
  const prompt=fmt?header(body,words)+"\nDạng bài: "+fmt.label+". "+fmt.spec+"\nCó CHÍNH XÁC "+count+" câu; answer là chỉ số 0-3. JSON: "+SHAPES[kind]+block:makePromptLegacy(kind,body,words)+block;
  return {prompt,fmt,fmtId,targets,count};
@@ -221,6 +222,12 @@ function checkResult(kind,ctx,result){
   if(!(question.answer>=0&&question.answer<=3))throw new Error("Câu "+(index+1)+" có answer không hợp lệ.");
   const optionKey=option=>String(option).normalize("NFKC").toLocaleLowerCase().replace(/^\s*[a-d][.．、:：)）]\s*/,"").replace(/[\s\p{P}\p{S}]/gu,"");const distinct=question.options.map(optionKey);if(new Set(distinct).size!==4){const repeated=question.options.filter((option,i)=>distinct.indexOf(distinct[i])!==i);throw new Error("Câu "+(index+1)+" có phương án trùng nhau sau khi bỏ nhãn, khoảng trắng và dấu câu: "+[...new Set(repeated)].join(" / ")+". Hãy thay bằng phương án khác hẳn.");}
   if(!String(question.question||"").trim())throw new Error("Câu "+(index+1)+" thiếu nội dung.");
+  if(kind==="quiz"){
+   const stem=String(question.question||"");
+   const asksIdentity=/(?:是什麼人|是怎樣的人|是怎麼樣的人|是什麼樣的人|做什麼工作|從事什麼工作|什麼職業|和.{1,12}是什麼關係)/u.test(stem);
+   const hasIdentityEvidence=/(老師|教師|學生|同學|朋友|家人|姐姐|妹妹|哥哥|弟弟|爸爸|媽媽|父母|兄弟|姐妹|夫妻|老闆|店員|員工|同事|醫生|護士|司機|工人|房東|房客|鄰居|客人|顧客|服務生|警察|大學生|中學生|國中生|高中生|很熱心|很善良|很認真|很開朗|很害羞|很友善|喜歡幫助別人|常常幫助別人)/u.test(stem);
+   if(asksIdentity&&!hasIdentityEvidence)throw new Error("Câu "+(index+1)+" hỏi thân phận, nghề nghiệp hoặc quan hệ nhưng câu dẫn không nêu dữ kiện xác nhận. Hãy đổi sang câu hỏi có căn cứ trực tiếp.");
+  }
  }));
  if(kind==="exam"){
   const listenItems=result.listening?.items,readItems=result.reading?.items;
@@ -271,7 +278,7 @@ function makePromptLegacy(kind, body, words) {
   const vocab = words.map(w => [w.word,w.pinyin,w.meaning,w.example].filter(Boolean).join(" | ")).join("\n");
   const counts = { reading: 5, listening: 1, quiz: 10, exam: 20 };
   const count = kind === "quiz"
-    ? Math.max(5, Math.min(30, Math.round(Number(body.questionCount) || 10)))
+    ? Math.max(1, Math.min(30, Math.round(Number(body.questionCount) || 10)))
     : (counts[kind] || 10);
   const level = clean(body.level,30) || "TOCFL A1";
   const common = "Bạn là chuyên gia biên soạn học liệu TOCFL bằng tiếng Hoa Đài Loan. BẮT BUỘC dùng 繁體中文（臺灣正體字） trong TOÀN BỘ tiêu đề, đoạn văn, lời thoại, câu hỏi, phương án và ví dụ; tuyệt đối không dùng 简体字. Dùng từ vựng và cách diễn đạt tự nhiên tại Đài Loan.\n" +
@@ -359,6 +366,7 @@ async function callCloudflareAI(env, prompt) {
       ? "Các trường nhận được: " + Object.keys(output).join(", ")
       : "Kiểu dữ liệu nhận được: " + typeof output;
     console.warn("[AI JSON] Empty model text", { finishReason, shape });
+    if(/^(length|max_tokens|max_output_tokens|token_limit)$/i.test(String(finishReason))){const error=new Error("AI đã chạm giới hạn đầu ra trước khi hoàn tất JSON.");error.code="AI_OUTPUT_TRUNCATED";throw error;}
     throw new Error("Workers AI đã phản hồi nhưng Worker không tìm thấy phần văn bản JSON. " + shape + ".");
   }
 
@@ -396,8 +404,12 @@ async function callCloudflareAI(env, prompt) {
       endsWith: text.slice(-120),
       parseError: fullError instanceof Error ? fullError.message : String(fullError)
     });
-    if (finishReason === "length") {
-      throw new Error("AI đã tạo nội dung quá dài và bị cắt trước khi JSON hoàn tất. Hãy giảm số câu hoặc thử tạo lại.");
+    const hitOutputLimit=/^(length|max_tokens|max_output_tokens|token_limit)$/i.test(String(finishReason));
+    const incompleteObject=text.trimStart().startsWith("{")&&!objectText;
+    if(hitOutputLimit||incompleteObject){
+      const error=new Error("AI đã tạo nội dung quá dài và JSON chưa hoàn tất (kết thúc: "+finishReason+"). Worker sẽ tự chia nhỏ lượt tạo.");
+      error.code="AI_OUTPUT_TRUNCATED";
+      throw error;
     }
     throw new Error("AI trả về dữ liệu chưa phải JSON hoàn chỉnh (kết thúc: " + finishReason + "). Hãy thử tạo lại; nếu vẫn lỗi, kiểm tra Worker Logs.");
   }
@@ -425,7 +437,7 @@ export default {
     if (url.pathname === "/api/tts" && request.method === "POST")
       return handleTTS(request, env);
     if (url.pathname === "/api/health" && request.method === "GET")
-      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-quiz-retry-v3",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
+      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-quiz-reliability-v4",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
     if (url.pathname === "/api/decks" && request.method === "GET") {
       if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
       try{const limit=Math.min(50,Math.max(1,Number.parseInt(url.searchParams.get("limit")||"50",10)||50)),offset=Math.max(0,Number.parseInt(url.searchParams.get("offset")||"0",10)||0);const {results}=await env.DB.prepare("SELECT id, kind, title, level, topic, saved_at, json_extract(result,'$._format') AS format FROM decks ORDER BY saved_at DESC LIMIT ? OFFSET ?").bind(limit+1,offset).all();const rows=results||[],hasMore=rows.length>limit;if(hasMore)rows.pop();return json({ok:true,decks:rows,nextOffset:offset+rows.length,hasMore})}catch(e){return json({ok:false,error:"Không đọc được kho đề: "+(e instanceof Error?e.message:String(e))},500)}
@@ -453,33 +465,53 @@ export default {
       const words = normalizeWords(body.vocabulary);
       if (!words.length) return json({error:"Chưa nhận được từ vựng hợp lệ. Hãy chọn hoặc tải CSV trước."},400);
       let ctx, result, lastError = "";
-      if (kind === "quiz" && Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||10))) > 10) {
+      if (kind === "quiz") {
         const total = Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||10)));
         const questions = [], usedWords = new Set(), extraWords = new Set(), allTargets = [];
-        const batchTotal = Math.ceil(total / 8);
-        const baseSize = Math.floor(total / batchTotal), extraSize = total % batchTotal;
-        const sizes = Array.from({length:batchTotal},(_,i)=>baseSize+(i<extraSize?1:0));
-        let completed = 0, firstTitle = "";
-        for (let batchIndex = 0; batchIndex < sizes.length; batchIndex++) {
-          const batchCount = sizes[batchIndex];
+        const maxBatchSize = 5;
+        const batchQueue = [];
+        for (let offset=0; offset<total; offset+=maxBatchSize) {
+          batchQueue.push(Math.min(maxBatchSize,total-offset));
+        }
+        let completed = 0, completedBatches = 0, firstTitle = "";
+        while (batchQueue.length) {
+          const batchCount = batchQueue.shift();
+          const groupLabel = "Nhóm câu "+(completedBatches+1)+" ("+(completed+1)+"–"+(completed+batchCount)+")";
           const prevAvoid = body.avoid && typeof body.avoid === "object" ? body.avoid : {};
-          const batchBody = {...body,questionCount:batchCount,avoid:{
+          const batchBody = {...body,_internalQuizBatch:true,questionCount:batchCount,avoid:{
             ...prevAvoid,
             words:[...(Array.isArray(prevAvoid.words)?prevAvoid.words:[]),...Array.from(usedWords)],
             openings:[...(Array.isArray(prevAvoid.openings)?prevAvoid.openings:[]),...questions.slice(-12).map(q=>clean(q.question,30))]
           }};
-          let batchCtx, batchResult, batchError = "";
-          for (let attempt=0;attempt<3;attempt++) {
-            batchCtx = prepare(kind,batchBody,words,batchError);
-            batchResult = await callCloudflareAI(env,batchCtx.prompt);
+          let batchCtx, batchResult, batchError = "", truncationError = "", succeeded = false;
+          for (let attempt=0; attempt<3; attempt++) {
             try {
+              batchCtx = prepare(kind,batchBody,words,batchError);
+              batchResult = await callCloudflareAI(env,batchCtx.prompt);
               checkResult(kind,batchCtx,batchResult);
               batchError = "";
+              succeeded = true;
               break;
             } catch (error) {
               batchError = error instanceof Error ? error.message : String(error);
-              if (attempt===2) throw new Error("Nhóm câu "+(batchIndex+1)+" ("+(completed+1)+"–"+(completed+batchCount)+"): "+batchError+" (đã thử 3 lần)");
+              if (error?.code === "AI_OUTPUT_TRUNCATED") {
+                // One same-size retry handles occasional transient truncation; if it repeats,
+                // split the batch into smaller requests instead of failing the whole 30-question set.
+                if (attempt === 0) continue;
+                truncationError = batchError;
+                break;
+              }
+              if (attempt === 2) throw new Error(groupLabel+": "+batchError+" (đã thử 3 lần)");
             }
+          }
+          if (!succeeded) {
+            if (truncationError && batchCount > 1) {
+              const left = Math.ceil(batchCount/2), right = batchCount-left;
+              batchQueue.unshift(left,right);
+              console.warn("[AI quiz] Split truncated batch", {group:groupLabel,size:batchCount,left,right});
+              continue;
+            }
+            throw new Error(groupLabel+": "+(truncationError||batchError)+(truncationError?" (đã thử lại và không thể chia nhỏ thêm)":""));
           }
           if (!firstTitle) firstTitle = batchResult.title || "";
           questions.push(...batchResult.questions);
@@ -488,15 +520,16 @@ export default {
           allTargets.push(...batchCtx.targets);
           ctx = batchCtx;
           completed += batchCount;
+          completedBatches++;
         }
         result = {title:firstTitle||body.title||"Bộ câu hỏi TOCFL",questions,usedWords:Array.from(usedWords),extraWords:Array.from(extraWords)};
         ctx = {...ctx,count:total,targets:allTargets,coverage:""};
         checkResult(kind,ctx,result);
       } else {
         for (let attempt=0; attempt<3; attempt++) {
-          ctx = prepare(kind,body,words,lastError);
-          result = await callCloudflareAI(env,ctx.prompt);
           try {
+            ctx = prepare(kind,body,words,lastError);
+            result = await callCloudflareAI(env,ctx.prompt);
             checkResult(kind,ctx,result);
             lastError = "";
             break;
