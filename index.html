@@ -157,8 +157,13 @@ document.addEventListener('keydown',e=>{
  if(!C?.session||C.done||C.empty||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
  const target=e.target;
  const editing=target?.matches?.('input,textarea,select,[contenteditable="true"]');
- // Không cướp phím khi người học đang nhập chữ Hán, tìm kiếm hoặc chọn bộ lọc.
- if(editing)return;
+ // Enter vẫn gửi câu trả lời khi đang gõ chữ Hán; các phím khác không làm gián đoạn nhập liệu.
+ if(editing){
+  if(target.id==='han-input'&&e.key==='Enter'&&C.kind==='py'&&C.answer==null){
+   e.preventDefault();document.querySelector('[data-a=py-submit]')?.click();
+  }
+  return;
+ }
  const key=e.key.toLowerCase();
  if(e.key==='Escape'){
   e.preventDefault();
