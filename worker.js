@@ -228,16 +228,16 @@ function checkResult(kind,ctx,result){
    const stem=String(question.question||"");
    const asksIdentity=/(?:是什麼人|是怎樣的人|是怎麼樣的人|是什麼樣的人|做什麼工作|從事什麼工作|什麼職業|的工作是什麼|的職業是什麼|和.{1,12}是什麼關係)/u.test(stem);
    let evidence=stem;
-   if(kind==="reading")evidence+=" "+String(result.text||"");
+   if(kind==="reading")evidence=String(result.text||"");
    else if(kind==="listening"){
-    const scripts=Array.isArray(result.items)?result.items.map(item=>(item.audioScript||[]).map(line=>line.text||"").join(" ")).join(" "):(result.audioScript||[]).map(line=>line.text||"").join(" ");
-    evidence+=" "+scripts;
+    evidence=Array.isArray(result.items)?result.items.map(item=>(item.audioScript||[]).map(line=>line.text||"").join(" ")).join(" "):(result.audioScript||[]).map(line=>line.text||"").join(" ");
    }
    const identityMatch=stem.match(/([\u4e00-\u9fff]{2,3})(?=是什麼人|是怎樣的人|是怎麼樣的人|是什麼樣的人|做什麼工作|從事什麼工作|什麼職業|的工作是什麼|的職業是什麼)/u);
    const relationMatch=stem.match(/([\u4e00-\u9fff]{2,3})和([\u4e00-\u9fff]{2,3})是什麼關係/u);
    const names=[identityMatch?.[1],...(relationMatch?[relationMatch[1],relationMatch[2]]:[])].filter(Boolean);
    const clue=/(?:是|叫|擔任|當|的|和|跟).{0,10}(?:老師|教師|學生|同學|朋友|家人|姐姐|妹妹|哥哥|弟弟|爸爸|媽媽|父母|兄弟|姐妹|夫妻|老闆|店員|員工|同事|醫生|護士|司機|工人|房東|房客|鄰居|客人|顧客|服務生|警察|大學生|中學生|國中生|高中生|很熱心|很善良|很認真|很開朗|很害羞|很友善|喜歡幫助別人|常常幫助別人)|(?:老師|教師|學生|同學|朋友|家人|姐姐|妹妹|哥哥|弟弟|爸爸|媽媽|父母|兄弟|姐妹|夫妻|老闆|店員|員工|同事|醫生|護士|司機|工人|房東|房客|鄰居|客人|顧客|服務生|警察).{0,8}(?:是|的)?/u;
-   const hasIdentityEvidence=names.length?names.some(name=>{const at=evidence.indexOf(name);if(at<0)return false;const nearby=evidence.slice(Math.max(0,at-8),Math.min(evidence.length,at+30));return clue.test(nearby)}):clue.test(stem);
+   const evidenceSentences=evidence.split(/[。！？!?；\n]/u);
+   const hasIdentityEvidence=names.length?names.some(name=>evidenceSentences.some(sentence=>sentence.includes(name)&&clue.test(sentence))):clue.test(stem);
    if(asksIdentity&&!hasIdentityEvidence)throw new Error("Câu "+(index+1)+" hỏi thân phận, nghề nghiệp hoặc quan hệ nhưng bài không nêu dữ kiện xác nhận rõ về nhân vật. Hãy đổi sang câu hỏi có căn cứ trực tiếp.");
   }
  }));
