@@ -70,7 +70,7 @@ Sau đó mở http://localhost:8000.
 ```text
 .
 ├── index.html             # Cấu trúc trang và logic ứng dụng
-├── style.css              # Toàn bộ giao diện, responsive và theme sáng/tối
+├── style.css              # Toàn bộ giao diện, responsive và theme sáng/tối\n├── scripts/\n│   └── check-contrast.cjs # Kiểm tra tương phản các token màu
 ├── tu-vung-TOCFL.csv      # Dữ liệu từ vựng
 ├── worker.js              # Backend Cloudflare Workers
 ├── wrangler.toml          # Cấu hình triển khai Worker
