@@ -1,7 +1,5 @@
 /* Voice module: sentence-based Web Speech API playback for Mandarin practice. */
-let AI_SPEECH_TEXT='',AI_SPEECH_OFFSET=0,AI_SPEECH_STARTED=0,AI_SPEECH_RATE=.8,AI_SPEECH_TIMER=null,AI_SPEECH_PAUSED=false;
-let AI_SPEECH_PARTS=[],AI_SPEECH_INDEX=0,AI_SPEECH_PLAYER=null,AI_SPEECH_TOKEN=0;
-
+let AI_SPEECH_PARTS=[],AI_SPEECH_INDEX=0,AI_SPEECH_PLAYER=null,AI_SPEECH_TOKEN=0,AI_SPEECH_VOICE=null;
 async function getChineseVoice(){
  if(!('speechSynthesis' in window))return {voice:null,reason:'unsupported'};
  const synth=window.speechSynthesis;
@@ -66,7 +64,6 @@ function speakSpeechPart(index,token){
  };
  window.speechSynthesis.speak(u);
 }
-let AI_SPEECH_VOICE=null;
 function say(t){
  (async()=>{try{
   const result=await getChineseVoice();
