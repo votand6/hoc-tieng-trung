@@ -388,7 +388,8 @@ export default {
     if (request.method === "OPTIONS") return new Response(null,{headers:CORS_HEADERS});
     if (url.pathname === "/api/formats" && request.method === "GET")
       return json({ok:true,byLevel:FORMAT_LEVELS,formats:Object.entries(FORMATS).map(([id,format])=>({id,kind:format.kind,label:format.label,count:format.count}))});
-    if (url.pathname === "/api/tts" && request.method === "POST")\n      return handleTTS(request, env);\n    if (url.pathname === "/api/health" && request.method === "GET")
+    if (url.pathname === "/api/tts" && request.method === "POST")\n      return handleTTS(request, env);
+    if (url.pathname === "/api/health" && request.method === "GET")
       return json({ok:true,service:"hoc-tieng-trung-ai",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB)});
     if (url.pathname === "/api/decks" && request.method === "GET") {
       if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
