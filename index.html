@@ -269,8 +269,8 @@ function normalizeLessonFields(d){
 }
 function answerIndex(value,options=[]){
  if(typeof value==='string'){
-  const v=value.trim(),letter=v.match(/(?:^|[^A-D])([A-D])(?:[^A-D]|$)/i);
-  if(letter)return letter[1].toUpperCase().charCodeAt(0)-65;
+  const v=value.trim(),label=v.match(/(?:answer|đáp án|答案)\\s*(?:là|是|[:：])?\\s*([A-D])\\b/i),letter=v.match(/(?:^|[\\s([{])([A-D])(?=$|[\\s).,;:：、\\]}])/i);
+  if(label||letter)return (label||letter)[1].toUpperCase().charCodeAt(0)-65;
   const exact=options.findIndex(o=>String(o).trim()===v);
   if(exact>=0)return exact;
  }
@@ -360,7 +360,7 @@ function taskQuestionHTML(q,i,review=false,interactive=false){
 }
 function previewQuestionHTML(q,i){
  const a=answerIndex(q.answer,q.options);
- return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' · '+E(q.section||'')+'</div>'+'<h3>'+E(q.question)+'</h3><div class=ai-task-options>'+q.options.map((o,j)=>'<div class="ai-task-option '+(AI_PREVIEW_ANSWERS&&j===a?'correct':'')+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(AI_PREVIEW_ANSWERS&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(AI_PREVIEW_ANSWERS?'<p class=ai-task-feedback>Đáp án đúng: '+E(q.options[a]||'')+(q.explanationVi||q.explanation?' · '+E(q.explanationVi||q.explanation):'')+'</p>':'')+'</article>';
+ return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' · '+E(q.section||'')+'</div>'+'<h3>'+E(q.question)+'</h3><div class=ai-task-options>'+q.options.map((o,j)=>'<div class="ai-task-option '+(AI_PREVIEW_ANSWERS&&j===a?'correct':'')+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(AI_PREVIEW_ANSWERS&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(AI_PREVIEW_ANSWERS?'<p class=ai-task-feedback>'+(a>=0?'Đáp án đúng: '+E(q.options[a]||''):'AI không cung cấp đáp án hợp lệ cho câu này.')+(q.explanationVi||q.explanation?' · '+E(q.explanationVi||q.explanation):'')+'</p>':'')+'</article>';
 }
 function contextQuestions(item,kind){
  const d=item?.result||{};
