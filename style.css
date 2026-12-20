@@ -849,3 +849,216 @@ body.ai-focus-mode .focus-work{
   .ai-focus-mode button.ai-task-option{min-height:54px;padding:11px 12px;gap:10px}
   .ai-focus-mode button.ai-task-option > span{width:29px;height:29px;flex-basis:29px}
 }
+
+
+/* =========================================================
+   AI UI FINAL OVERRIDES
+   Mini-bar, focus header/progress and visible exit dialog.
+   Keep these rules last to avoid older stylesheet conflicts.
+   ========================================================= */
+
+/* Bài vừa tạo */
+.ai-mini-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  margin:14px 0 18px;
+  padding:14px 18px;
+  border:1px solid var(--blue-edge);
+  border-radius:5px;
+  background:var(--note-blue);
+  color:var(--blue-ink);
+  box-shadow:3px 5px 0 rgba(59,91,122,.12),0 8px 18px rgba(59,91,122,.08);
+}
+.ai-mini-bar > span{
+  flex:1 1 220px;
+  min-width:0;
+  font-size:13px;
+  font-weight:800;
+  line-height:1.45;
+  color:var(--blue-ink);
+}
+.ai-mini-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex:0 1 auto;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:0;
+}
+.ai-mini-actions button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  padding:8px 14px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:var(--note-cream);
+  color:var(--ink);
+  font-size:13px;
+  font-weight:800;
+  line-height:1.2;
+  box-shadow:2px 3px 0 rgba(80,60,30,.10);
+  transition:transform .12s,box-shadow .12s,background-color .12s;
+}
+.ai-mini-actions button:hover:not(:disabled){
+  transform:translateY(-1px);
+  box-shadow:2px 4px 0 rgba(80,60,30,.14);
+}
+.ai-mini-actions button.pri{
+  border-color:var(--red-edge);
+  background:var(--red);
+  color:var(--on-red);
+}
+.ai-mini-actions button.ghost{
+  border:1px dashed var(--blue-edge);
+  background:transparent;
+  color:var(--blue-ink);
+  box-shadow:none;
+}
+.ai-mini-actions button.ghost:hover:not(:disabled){
+  transform:none;
+  background:var(--note-cream);
+  box-shadow:none;
+}
+
+/* Thanh trên của chế độ làm bài */
+body.ai-focus-mode .focus-top{
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:12px;
+  margin:0 0 12px;
+  padding:12px 14px !important;
+  border:1px solid var(--line) !important;
+  border-radius:5px !important;
+  border-bottom:1px solid var(--line) !important;
+  background:var(--note-cream) !important;
+  box-shadow:2px 3px 0 rgba(80,60,30,.08) !important;
+}
+body.ai-focus-mode .focus-top > b{
+  min-width:0;
+  color:var(--ink);
+  font-size:13px;
+  font-weight:850;
+  line-height:1.45;
+}
+body.ai-focus-mode .focus-top .focus-clock{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:30px;
+  padding:4px 10px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:var(--note-yellow);
+  color:var(--yellow-ink);
+  font-size:12px;
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+body.ai-focus-mode .focus-top > button{
+  min-height:36px;
+  padding:6px 14px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:var(--note-white);
+  color:var(--ink);
+  font-size:12px;
+  font-weight:850;
+  box-shadow:2px 3px 0 rgba(80,60,30,.10);
+}
+
+/* Tiến độ: nền luôn rỗng, chiều rộng do app.js cập nhật */
+.progress-track{
+  overflow:hidden;
+  background:var(--track);
+}
+.progress-track > i{
+  display:block;
+  width:0;
+  max-width:100%;
+  height:100%;
+  border-radius:3px;
+  background:var(--red);
+  transition:width .25s;
+}
+body.ai-focus-mode .progress-track{
+  height:10px;
+  margin:8px 0 18px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:var(--note-cream);
+}
+
+/* Hộp xác nhận thoát: fixed trên toàn màn hình, luôn nằm trên nội dung */
+.ai-modal{
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  display:grid;
+  place-items:center;
+  padding:20px;
+  background:rgba(43,38,34,.58);
+}
+.ai-modal[hidden]{
+  display:none !important;
+}
+.ai-modal .ai-modal-card{
+  width:min(440px,100%);
+  margin:auto;
+  padding:24px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:var(--note-cream);
+  color:var(--ink);
+  box-shadow:0 18px 60px rgba(30,22,14,.28);
+}
+.ai-modal-card h3{margin:0 0 8px}
+.ai-modal-card p{margin:0 0 18px;color:var(--mut)}
+.ai-modal-card > div{
+  display:flex;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.ai-modal-card button{min-height:40px}
+
+/* Màn nhỏ: thông tin, đồng hồ và nút thoát không chèn lên nhau */
+@media(max-width:760px){
+  .ai-mini-bar{
+    align-items:stretch;
+    flex-direction:column;
+    padding:12px 14px;
+  }
+  .ai-mini-bar > span{flex:1 1 auto;font-size:12px}
+  .ai-mini-actions{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    width:100%;
+    gap:8px;
+  }
+  .ai-mini-actions button{
+    width:100%;
+    min-height:42px;
+    padding:8px;
+    font-size:12px;
+  }
+  .ai-mini-actions button.ghost{grid-column:1 / -1}
+}
+@media(max-width:600px){
+  body.ai-focus-mode .focus-top{
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:8px;
+  }
+  body.ai-focus-mode .focus-top > b{grid-column:1 / -1}
+  body.ai-focus-mode .focus-top .focus-clock{grid-column:1;justify-self:start}
+  body.ai-focus-mode .focus-top > button{grid-column:2;justify-self:end}
+  .ai-modal{padding:14px}
+  .ai-modal .ai-modal-card{padding:19px}
+}
