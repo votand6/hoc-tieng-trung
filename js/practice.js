@@ -15,7 +15,7 @@ function qnPractice(){
  C.answer=null;C.correct=null;
 }
 function startPractice(kind,review=false){
- let it=review?W.filter(w=>w.srs&&w.srs.due<=Date.now()).sort((a,b)=>a.srs.due-b.srs.due):pool();
+ let it=review?W.filter(w=>w.srs&&srsTime(w.srs.due)<=Date.now()).sort((a,b)=>srsTime(a.srs.due)-srsTime(b.srs.due)):pool();
  if(review&&!it.length)it=W.filter(w=>!w.k||!w.srs).slice(0,20);
  if(kind==='py')it=it.filter(w=>w.p&&w.m);
  if(kind==='listenpick'||kind==='py')it=it.filter(w=>w.w&&w.m);
