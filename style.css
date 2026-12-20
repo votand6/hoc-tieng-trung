@@ -278,3 +278,38 @@ button:not(.pri){border-color:var(--track)}
  .ai-library-tools button{flex:1}
 }
 @media(max-width:380px){.ai-random-grid{grid-template-columns:1fr}.ai-task-tabs button{font-size:11px}}
+
+
+/* Focus runner polish */
+.ai-focus-mode .ai-hero,
+.ai-focus-mode .ai-task-tabs,
+.ai-focus-mode .ai-library-tools{display:none!important}
+.ai-focus-mode main{max-width:900px}
+.ai-focus-mode #v{max-width:760px}
+.ai-focus-mode .focus-work{max-width:760px;margin:0 auto;padding:0;border:0!important;background:transparent!important}
+.ai-focus-mode .focus-top{border:0;border-radius:0;border-bottom:1px solid var(--track);background:transparent;padding:10px 2px;box-shadow:none}
+.focus-clock{font-variant-numeric:tabular-nums;font-size:14px;font-weight:800;color:var(--mut)}
+.ai-focus-mode .progress-track{margin:8px 0 18px}
+.ai-focus-mode .ai-task-question{margin:0;padding:22px;border:1px solid var(--track);border-radius:18px;background:var(--card)}
+.ai-focus-mode .ai-task-option{width:100%;cursor:pointer;text-align:left;font:inherit}
+.ai-focus-mode .ai-task-option:disabled{cursor:default;opacity:1}
+.ai-question-palette{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:18px 0}
+.ai-question-palette button{width:36px;height:36px;border:1px solid var(--track);border-radius:10px;background:var(--soft);color:var(--mut);font-weight:850}
+.ai-question-palette button.answered{border-color:#0ea5e9;background:#e0f2fe;color:#075985}
+.ai-question-palette button.flagged{border-color:#f59e0b;background:#fef3c7;color:#92400e}
+.ai-question-palette button.current{outline:2px solid var(--blue);outline-offset:2px}
+.ai-focus-footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:9px;margin:18px -2px 0;padding:12px 2px calc(12px + env(safe-area-inset-bottom));background:var(--bg)}
+.ai-focus-footer button{min-height:42px;padding:9px 14px;border:1px solid var(--track);border-radius:11px;background:var(--card);color:var(--ink);font-weight:800}
+.ai-focus-footer button.pri{border-color:#0ea5e9;background:#0ea5e9;color:white}
+.ai-focus-footer button.flag-on{border-color:#f59e0b;background:#fef3c7;color:#92400e}
+.ai-focus-footer button:disabled{opacity:.35;cursor:not-allowed}
+.ai-focus-mode .ai-workspace{box-shadow:none}
+@media(max-width:600px){
+ .ai-focus-mode main{padding:10px 12px 20px}
+ .focus-top{gap:8px;font-size:12px}
+ .ai-focus-mode .ai-task-question{padding:16px}
+ .ai-focus-footer{gap:6px}
+ .ai-focus-footer button{padding:9px 8px;font-size:12px}
+ .ai-question-palette{gap:6px}
+ .ai-question-palette button{width:33px;height:33px}
+}
