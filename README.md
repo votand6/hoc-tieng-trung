@@ -41,7 +41,7 @@ Trong phiên làm bài tập trung:
 - Sau khi nộp, phần kết quả hiển thị lựa chọn của người học, đáp án đúng và giải thích nếu dữ liệu AI có cung cấp.
 - Bản dịch/giải thích có thể bật hoặc tắt ở màn hình kết quả.
 
-**Lưu ý về bài nghe:** backend hiện tạo lời thoại dạng văn bản (không tạo tệp MP3/WAV). Trình duyệt đọc lời thoại bằng Web Speech API với ngôn ngữ `zh-TW`. Vì vậy chất lượng giọng, khả năng phát và tua chỉ phụ thuộc trình duyệt, hệ điều hành và giọng tiếng Trung được cài đặt. Nếu không nghe được, hãy thử Chrome/Edge mới nhất, kiểm tra âm lượng và cài giọng đọc tiếng Trung phồn thể/Đài Loan trong hệ điều hành. Thanh tua là ước lượng theo văn bản, không phải thời gian của một tệp âm thanh thật.
+**Lưu ý về bài nghe:** backend hiện tạo lời thoại dạng văn bản (không tạo tệp MP3/WAV). Trình duyệt đọc lời thoại bằng Web Speech API. Ứng dụng ưu tiên giọng `zh-TW`; nếu thiết bị không có, sẽ thử giọng tiếng Trung phồn thể hoặc Mandarin khác và thông báo tên giọng thay thế. Nếu không tìm thấy bất kỳ giọng tiếng Trung nào, trình phát sẽ báo rõ cách khắc phục thay vì im lặng. Danh sách giọng trên một số thiết bị có thể tải chậm, nên ứng dụng chờ một khoảng ngắn để trình duyệt cung cấp danh sách giọng. Nếu không nghe được, hãy thử Chrome/Edge mới nhất, kiểm tra âm lượng và cài giọng đọc tiếng Trung trong cài đặt hệ điều hành. Thanh tua là ước lượng theo văn bản, không phải thời gian của một tệp âm thanh thật.
 
 Nội dung do AI tạo là tài liệu luyện tập tham khảo, không phải đề thi TOCFL chính thức.
 
@@ -77,14 +77,21 @@ python -m http.server 8000
 
 Sau đó truy cập http://localhost:8000.
 
-Không cần framework, package manager, build step hoặc bundler.
+Không cần framework, package manager, build step hoặc bundler. Các tệp trong `js/` được nạp bằng script cổ điển theo thứ tự trong `index.html` để giữ tương thích với hệ thống biến/hàm dùng chung hiện tại; không đổi sang `type="module"` nếu chưa chuyển toàn bộ API dùng chung sang module exports/imports.
 
 ## Cấu trúc repository
 
 ```text
 .
-├── index.html                 # Giao diện và logic ứng dụng
+├── index.html                 # Khung trang và thứ tự nạp JavaScript
 ├── style.css                  # Giao diện responsive, theme sáng/tối
+├── js/
+│   ├── voice.js                # Web Speech API, chọn giọng zh-TW và cảnh báo thiếu giọng
+│   ├── data.js                 # Dữ liệu từ vựng, tiện ích và cấu trúc render
+│   ├── app.js                  # Điều hướng, render trang và giao diện chung
+│   ├── srs.js                  # Lập lịch ôn tập ngắt quãng
+│   ├── practice.js             # Flashcard, trắc nghiệm và các chế độ luyện tập
+│   └── ai.js                   # AI Studio, kho bài, phiên làm bài và lịch sử
 ├── tu-vung-TOCFL.csv           # Dữ liệu từ vựng
 ├── worker.js                  # Cloudflare Worker tạo học liệu AI
 ├── wrangler.toml               # Cấu hình triển khai Worker
