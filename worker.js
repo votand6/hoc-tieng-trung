@@ -17,7 +17,9 @@ function normalizeWords(input) {
 function makePrompt(kind, body, words) {
   const vocab = words.map(w => [w.word,w.pinyin,w.meaning,w.example].filter(Boolean).join(" | ")).join("\n");
   const counts = { reading: 5, listening: 5, quiz: 10, exam: 20 };
-  const count = counts[kind] || 10;
+  const count = kind === "quiz"
+    ? Math.max(5, Math.min(30, Math.round(Number(body.questionCount) || 10)))
+    : (counts[kind] || 10);
   const level = clean(body.level,30) || "TOCFL A1";
   const common = "Bạn là chuyên gia biên soạn học liệu tiếng Hoa Đài Loan và đề luyện TOCFL. Dùng chữ PHỒN THỂ, từ ngữ tự nhiên tại Đài Loan; tuyệt đối không dùng giản thể.\n" +
     "Cấp độ đề: " + level + ". Nội dung, ngữ pháp, độ dài câu và độ khó của từ ngoài danh sách phải phù hợp cấp độ này.\n" +
@@ -28,7 +30,7 @@ function makePrompt(kind, body, words) {
     "Biên soạn theo dạng bài luyện TOCFL: ngữ cảnh thực tế, chỉ dẫn ngắn, câu hỏi rõ, 4 lựa chọn A-D, chỉ một đáp án đúng, phương án nhiễu hợp lý và cùng cấp độ. Không sao chép đề thi có bản quyền, không tuyên bố đây là đề thi chính thức. Tất cả tiếng Hoa dùng phồn thể. Trả JSON hợp lệ, không Markdown.";
   if (kind === "reading") return common + "\nTạo một bài đọc hiểu theo phong cách TOCFL cấp " + level + ". Tự chọn độ dài đoạn đọc đủ tự nhiên và đủ thông tin để trả lời câu hỏi, không ép số chữ. JSON: {title,text,pinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]} Có đúng " + count + " câu. answer là chỉ số 0-3.";
   if (kind === "listening") return common + "\nTạo một bài nghe dạng hội thoại/độc thoại theo phong cách TOCFL cấp " + level + ". Tự chọn số lượt thoại và độ dài phù hợp, không ép số chữ. JSON: {title,audioScript:[{speaker,text,pinyin,translation}],fullText,fullPinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]} Có đúng " + count + " câu. Hội thoại tự nhiên, phát ngôn ngắn vừa sức, thông tin nghe phải đủ để suy ra đáp án.";
-  if (kind === "quiz") return common + "\nTạo bộ câu hỏi ngôn ngữ độc lập theo các dạng thường gặp trong TOCFL cấp " + level + ": chọn từ/cụm từ phù hợp, hoàn thành câu, chọn câu đúng hoặc hiểu cách dùng từ. Phân bố dạng câu đa dạng, không cần bài đọc. JSON: {title,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation,targetWord}]} Có đúng " + count + " câu.";
+  if (kind === "quiz") return common + "\\nTạo bộ câu hỏi ngôn ngữ độc lập theo các dạng thường gặp trong TOCFL cấp " + level + ": chọn từ/cụm từ phù hợp trong ngữ cảnh, hoàn thành hội thoại/câu, chọn câu dùng đúng ngữ pháp, chọn từ đồng nghĩa/trái nghĩa nếu phù hợp cấp độ, và hiểu cách dùng từ. Phân bố dạng câu đa dạng, không cần bài đọc. Mỗi câu phải có đúng 4 lựa chọn A-D, chỉ một đáp án đúng; các phương án nhiễu phải cùng loại từ/ngữ pháp và cùng cấp độ, không được dùng lựa chọn vô lý. Tránh lặp lại cùng một cấu trúc hỏi. JSON: {title,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation,targetWord}]} Có CHÍNH XÁC " + count + " câu; answer là chỉ số từ 0 đến 3.";
   return common + "\nTạo một mini đề tổng hợp theo phong cách TOCFL cấp " + level + ", gồm 3 phần: nghe hiểu, đọc hiểu và ngôn ngữ. Tự cân đối độ dài từng phần theo cấp độ; tổng cộng đúng " + count + " câu (5 nghe, 5 đọc, 10 ngôn ngữ). JSON: {title,listening:{audioScript:[{speaker,text,pinyin,translation}],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]},reading:{text,pinyin,translation,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]},languageQuestions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}],usedWords:[...],extraWords:[...]}.";
 }
 async function callCloudflareAI(env, prompt) {
@@ -133,7 +135,13 @@ export default {
       const words = normalizeWords(body.vocabulary);
       if (!words.length) return json({error:"Chưa nhận được từ vựng hợp lệ. Hãy chọn hoặc tải CSV trước."},400);
       const result = await callCloudflareAI(env,makePrompt(kind,body,words));
-      return json({ok:true,type:kind,result,meta:{inputWords:words.length,model:"@cf/zai-org/glm-4.7-flash"}});
+      if(kind==="quiz"){
+        const expected=Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||10)));
+        if(!Array.isArray(result?.questions)||result.questions.length!==expected){
+          throw new Error("AI tạo chưa đúng số câu yêu cầu ("+(Array.isArray(result?.questions)?result.questions.length:0)+"/"+expected+"). Hãy bấm tạo lại.");
+        }
+      }
+      return json({ok:true,type:kind,result,meta:{inputWords:words.length,questionCount:kind==="quiz"?result.questions.length:undefined,model:"@cf/zai-org/glm-4.7-flash"}});
     } catch(error) {
       return json({error:error instanceof Error ? error.message : "Lỗi máy chủ không xác định."},500);
     }
