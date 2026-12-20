@@ -347,7 +347,7 @@ async function callCloudflareAI(env, prompt) {
     if (!response.ok) {
       const detail = (await response.text()).slice(0, 500);
       const error = new Error("OpenRouter/Gemma HTTP " + response.status + ": " + detail);
-      if (response.status === 429) error.code = "AI_RATE_LIMIT";
+      if (response.status === 429) { error.code = "AI_RATE_LIMIT"; error.status = 429; }
       if (response.status >= 500) error.code = "AI_PROVIDER_UNAVAILABLE";
       throw error;
     }
@@ -547,6 +547,7 @@ export default {
               succeeded = true;
               break;
             } catch(error) {
+              if(error?.code==="AI_RATE_LIMIT")throw error;
               lastItemError = error instanceof Error ? error.message : String(error);
               if(attempt===2)throw new Error("Audio "+(itemIndex+1)+"/"+total+": "+lastItemError+" (đã thử 3 lần)");
             }
@@ -598,6 +599,7 @@ export default {
               succeeded = true;
               break;
             } catch (error) {
+              if(error?.code==="AI_RATE_LIMIT")throw error;
               batchError = error instanceof Error ? error.message : String(error);
               if (error?.code === "AI_OUTPUT_TRUNCATED") {
                 // One same-size retry handles occasional transient truncation; if it repeats,
@@ -641,6 +643,7 @@ export default {
             lastError = "";
             break;
           } catch (error) {
+            if(error?.code==="AI_RATE_LIMIT")throw error;
             lastError = error instanceof Error ? error.message : String(error);
             if (attempt===2) throw new Error(lastError+" (đã thử 3 lần; hãy bấm tạo lại)");
           }
@@ -652,7 +655,7 @@ export default {
         questionCount:result.questions?.length||result.items?.length,provider:env.OPENROUTER_API_KEY?"OpenRouter":"Cloudflare Workers AI",model:env.OPENROUTER_API_KEY?"google/gemma-4-31b-it:free":"@cf/zai-org/glm-4.7-flash"
       }});
     } catch(error) {
-      return json({error:error instanceof Error ? error.message : "Lỗi máy chủ không xác định."},500);
+      return json({error:error instanceof Error ? error.message : "Lỗi máy chủ không xác định."},error?.status||500);
     }
   }
 };
