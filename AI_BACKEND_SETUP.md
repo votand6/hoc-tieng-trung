@@ -1,6 +1,6 @@
 # Backend AI cho Học tiếng Trung
 
-Backend chạy trên Cloudflare Workers và gọi Gemini API bằng secret phía server. Không đặt API key trong index.html.
+Backend chạy trên Cloudflare Workers và gọi Gemini Interactions API bằng secret phía server. Không đặt API key trong index.html.
 
 ## Cài đặt
 1. Đăng nhập https://dash.cloudflare.com/ và tạo Worker tên hoc-tieng-trung-ai.
@@ -8,7 +8,7 @@ Backend chạy trên Cloudflare Workers và gọi Gemini API bằng secret phía
 3. Vào Settings → Variables and Secrets → Add, chọn Secret:
    - Name: GEMINI_API_KEY
    - Value: API key tạo tại https://aistudio.google.com/app/apikey
-4. Có thể đặt biến GEMINI_MODEL = gemini-2.5-flash. Đây là mặc định trong mã.
+4. Mã hiện dùng Gemini 3.5 Flash-Lite qua Interactions API; không cần tạo biến GEMINI_MODEL.
 
 ## Kiểm tra
 GET https://TEN-WORKER.TEN-TENANT.workers.dev/api/health
