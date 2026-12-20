@@ -269,7 +269,7 @@ function normalizeLessonFields(d){
 }
 function answerIndex(value,options=[]){
  if(typeof value==='string'){
-  const v=value.trim(),label=v.match(/(?:answer|đáp án|答案)\\s*(?:là|是|[:：])?\\s*([A-D])\\b/i),letter=v.match(/(?:^|[\\s([{])([A-D])(?=$|[\\s).,;:：、\\]}])/i);
+  const v=value.trim(),label=v.match(/(?:answer|đáp án|答案)\s*(?:là|是|[:：])?\s*([A-D])\b/i),letter=v.match(/(?:^|[\s([{])([A-D])(?=$|[\s).,;:：、\]}])/i);
   if(label||letter)return (label||letter)[1].toUpperCase().charCodeAt(0)-65;
   const exact=options.findIndex(o=>String(o).trim()===v);
   if(exact>=0)return exact;
