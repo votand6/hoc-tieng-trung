@@ -14,7 +14,153 @@ function normalizeWords(input) {
     topic: clean(w.topic || w.tp, 80), level: clean(w.level || w.lv, 50)
   })).filter(w => w.word && w.meaning);
 }
-function makePrompt(kind, body, words) {
+
+const rnd = n => { const size=Math.max(0,Math.floor(Number(n)||0)); if(!size)return 0; const value=new Uint32Array(1); crypto.getRandomValues(value); return value[0]%size; };
+const pick = arr => Array.isArray(arr)&&arr.length ? arr[rnd(arr.length)] : "";
+function sample(arr,n){const copy=Array.isArray(arr)?[...arr]:[];for(let i=copy.length-1;i>0;i--){const j=rnd(i+1);[copy[i],copy[j]]=[copy[j],copy[i]]}return copy.slice(0,Math.max(0,Math.floor(Number(n)||0)))}
+function cycle(arr,n){if(!Array.isArray(arr)||!arr.length)return[];const out=[];while(out.length<n)out.push(...sample(arr,arr.length));return out.slice(0,n)}
+const hanCount=value=>(String(value||"").match(/[\u4e00-\u9fff]/g)||[]).length;
+
+const FORMATS={
+ l_response:{kind:"listening",label:"Nghe & chọn câu đáp",count:1,targets:2,minChars:6,spec:"audioScript chỉ có 1 lượt lời: một câu hỏi, lời mời, lời nhờ hoặc lời xin lỗi ngắn. 4 options là 4 câu ĐÁP LẠI; chỉ 1 câu đáp hợp ngữ cảnh, 3 câu còn lại lạc đề, sai logic hoặc trả lời nhầm ý hỏi."},
+ l_dialogue:{kind:"listening",label:"Hội thoại ngắn",count:1,targets:3,minChars:25,spec:"Hội thoại 2 người, 3-4 lượt lời, có thông tin cụ thể. Câu hỏi chỉ hỏi MỘT chi tiết nghe trực tiếp được (ai, ở đâu, khi nào, làm gì, mua gì). Các phương án nhiễu hợp lý nhưng bị thông tin trong audio loại trừ rõ."},
+ l_number:{kind:"listening",label:"Nghe số liệu",count:1,targets:3,minChars:25,spec:"Hội thoại có số liệu. BẮT BUỘC dùng các dữ liệu cố định bên dưới. Trong hội thoại, một số liệu bị SỬA LẠI một lần; câu hỏi hỏi số liệu CUỐI CÙNG đúng. Phương án nhiễu có thể là số cũ và các số khác từng xuất hiện trong audio."},
+ l_reason:{kind:"listening",label:"Nghe lý do / quyết định",count:1,targets:3,minChars:30,spec:"Hội thoại có thay đổi kế hoạch hoặc vấn đề cần giải quyết. Câu hỏi hỏi LÝ DO hoặc CUỐI CÙNG họ quyết định gì. Có ít nhất một phương án nghe-tưởng-đúng nhưng thực ra đã bị bác bỏ."},
+ l_announce:{kind:"listening",label:"Thông báo / độc thoại",count:1,targets:4,minChars:35,spec:"Độc thoại một speaker, khoảng 40-70 chữ Hán ở A1/A2 (tăng tự nhiên ở cấp cao hơn), như thông báo ga tàu, trường học, cửa hàng hoặc ký túc xá. audioScript chỉ có 1 phần tử. Hỏi người nghe nên làm gì, khi nào hoặc ở đâu."},
+ r_cloze:{kind:"quiz",label:"Chọn từ điền chỗ trống",count:10,targets:0,spec:"Mỗi câu là 1 câu hoặc hội thoại ngắn có đúng 1 chỗ trống ____ nằm trong question. 4 options cùng loại từ; chỉ 1 từ đúng nghĩa và đúng kết hợp từ. Không dùng câu hỏi chung chung kiểu 'chọn đáp án đúng'."},
+ r_grammar:{kind:"quiz",label:"Ngữ pháp / chọn câu đúng",count:10,targets:0,spec:"Mỗi câu kiểm tra 1 điểm ngữ pháp ghi trong kế hoạch. Xen kẽ câu hoàn chỉnh và câu có chỗ trống. Câu sai phải là lỗi người học hay mắc như sai trật tự từ hoặc dùng sai 了/在/都/也, không sai vô lý."},
+ r_order:{kind:"quiz",label:"Sắp xếp câu",count:6,targets:0,spec:"Mỗi câu cho 3-4 mảnh đánh số ngay trong question, ví dụ ①昨天 ②我 ③買了 ④一本書. 4 options là 4 thứ tự khác nhau dạng 'A. ②①③④'. Chỉ 1 thứ tự tạo thành câu đúng, không mơ hồ. KHÔNG xáo options của dạng này."},
+ r_passage_cloze:{kind:"reading",label:"Điền từ vào đoạn văn",count:4,targets:6,spec:"Đoạn văn khoảng 60-120 chữ Hán có đúng 4 chỗ trống đánh số （1）（2）（3）（4） nằm ngay trong text. Mỗi câu hỏi ứng với một chỗ trống, question ghi rõ 'Chỗ trống（n）'. 4 options là 4 từ cùng loại; chỉ 1 từ hợp lý theo cả câu và ý toàn đoạn."},
+ r_passage:{kind:"reading",label:"Đọc hiểu đoạn văn",count:4,targets:8,spec:"Đoạn văn tự nhiên có mở đầu, diễn biến và kết. Mỗi câu hỏi theo một kỹ năng riêng trong kế hoạch. Đáp án phải suy ra được chỉ từ đoạn văn."},
+ r_notice:{kind:"reading",label:"Đọc thông báo / lịch / quảng cáo",count:3,targets:6,spec:"text là thông báo, tin nhắn, email ngắn, lịch trình hoặc quảng cáo; có thể trình bày dạng bảng bằng dòng. Câu hỏi phải tra được thông tin trong text (giờ, giá, địa điểm, điều kiện, hạn chót), có ít nhất một câu cần kết hợp hai thông tin."}
+};
+const FORMAT_LEVELS={A1:["l_response","l_dialogue","l_number","r_cloze","r_grammar","r_notice","r_passage"],A2:["l_response","l_dialogue","l_number","l_reason","r_cloze","r_grammar","r_order","r_notice","r_passage"],B1:Object.keys(FORMATS),B2:Object.keys(FORMATS),C1:Object.keys(FORMATS),C2:Object.keys(FORMATS)};
+const SHAPES={
+ reading:"{title,text,pinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]}",
+ listening:"{title,audioScript:[{speaker,text,pinyin,translation}],fullText,fullPinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]}",
+ quiz:"{title,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation,targetWord}]}"
+};
+const SETTINGS_LOW=["tiệm cơm trưa","ga tàu điện MRT Đài Bắc","ký túc xá","tiệm cà phê","chợ đêm","phòng khám","thư viện","siêu thị","trạm xe buýt","hiệu sách","nhà cho thuê phòng","lớp học tiếng Hoa","gọi điện đặt bàn","tiệm cắt tóc","công viên cuối tuần","cửa hàng tiện lợi","tiệm trà sữa","ngân hàng hoặc bưu điện","tiệm sửa xe","sân bóng rổ của trường"];
+const SETTINGS_HIGH=["phỏng vấn làm thêm","đổi lịch học với thầy cô","chuyến bay bị hoãn","khiếu nại đơn hàng online","ký hợp đồng thuê nhà","họp nhóm làm báo cáo","đi du lịch Hoa Liên","xin nghỉ phép","tham gia câu lạc bộ trường","sửa máy tính ở tiệm","đăng ký lớp thể dục","dọn nhà và chia chi phí với bạn cùng phòng"];
+const TWISTS=["có thay đổi bất ngờ về giờ giấc","một người quên mang đồ","giá cả khác với dự định","phải chọn giữa hai lựa chọn","có hiểu lầm nhỏ rồi được giải thích","lời mời và lời từ chối lịch sự","nhờ người khác giúp đỡ","hết hàng hoặc hết chỗ nên phải đổi phương án","nhắc nhở một quy định","lời khen và cảm ơn","đi nhầm chỗ","đến trễ và xin lỗi"];
+const CHARS=["hai sinh viên","khách và nhân viên","hai đồng nghiệp","mẹ và con","bạn cùng phòng","thầy cô và học sinh","bác sĩ và bệnh nhân","hai người hàng xóm","người mới đến Đài Loan và người bản xứ","chủ nhà và người thuê"];
+const NAMES=["志明","雅婷","家豪","怡君","冠宇","詩涵","承翰","佩珊","宗翰","欣怡","建宏","淑芬","柏翰","郁婷","俊傑","美玲"];
+const SKILLS_READ=["ý chính của đoạn","chi tiết được nói trực tiếp","suy luận đơn giản từ thông tin","nghĩa của một từ trong ngữ cảnh","mục đích hoặc ý định của người viết","thứ tự sự việc","nguyên nhân"];
+const FOCI_CLOZE=["danh từ","động từ","tính từ","phó từ","lượng từ","giới từ","liên từ","từ chỉ thời gian hoặc địa điểm","từ chỉ mức độ"];
+const FOCI_GRAMMAR_LOW=["在 + động từ","了 hoàn thành","過 kinh nghiệm","比 so sánh","想 / 要","可以 / 能","正在","因為…所以…","先…再…","有點 / 一點","從…到…","都 / 也"];
+const FOCI_GRAMMAR_HIGH=["把","被","雖然…但是…","如果…就…","一邊…一邊…","連…都","越…越…","除了…以外","才 và 就","不但…而且…","對…來說","會…的"];
+function sceneBlock(body,low){
+ const topic=clean(body.topic,100),hasTopic=topic&&topic!=="Đời sống hằng ngày";
+ const scene="bối cảnh gợi ý: "+pick(low?SETTINGS_LOW:SETTINGS_HIGH)+"; nhân vật: "+pick(CHARS)+" (tên: "+sample(NAMES,2).join(", ")+"); tình tiết: "+pick(TWISTS);
+ return hasTopic?"Chủ đề người dùng chọn là ưu tiên số 1. Chỉ dùng gợi ý nếu không mâu thuẫn với chủ đề; hãy chọn góc nhìn khác nếu cần: "+scene+".":"BỐI CẢNH BẮT BUỘC, không thay bằng bối cảnh quen thuộc: "+scene+".";
+}
+function avoidBlock(body){
+ const avoid=body.avoid&&typeof body.avoid==="object"?body.avoid:{};
+ const titles=(Array.isArray(avoid.titles)?avoid.titles:[]).map(s=>clean(s,60)).filter(Boolean).slice(0,12);
+ const openings=(Array.isArray(avoid.openings)?avoid.openings:[]).map(s=>clean(s,30)).filter(Boolean).slice(0,12);
+ if(!titles.length&&!openings.length)return "";
+ return "TRÁNH TRÙNG LẶP với các bài gần đây. Không dùng tiêu đề hoặc ý tưởng tương tự: "+titles.join(" / ")+". Không mở đầu bằng các cụm: "+openings.join(" / ")+". Không dùng tên 小明, 小美, 大明.";
+}
+function numberFacts(){
+ const time=()=>(8+rnd(12))+"點"+pick(["","半","十五分","四十分"]);
+ const oldPrice=pick([30,45,60,80,120,150,250,380,500]);
+ let newPrice=pick([35,55,70,90,130,160,280,420,550]);if(newPrice===oldPrice)newPrice+=10;
+ return "Dữ liệu cố định cho bài này: giờ "+time()+"; giá cũ "+oldPrice+" 元 và sửa thành "+newPrice+" 元; ngày "+(1+rnd(12))+" 月 "+(1+rnd(28))+" 日; số lượng "+(2+rnd(9))+"; số phòng hoặc xe "+(100+rnd(900))+".";
+}
+const RULES=["QUY TẮC CHẤT LƯỢNG:","- Dùng từ MỤC TIÊU đúng nghĩa và tự nhiên trong ngữ cảnh; không liệt kê khô cứng.","- Chỉ có 1 đáp án đúng. Đáp án đúng không được dài hoặc chi tiết hơn phương án sai một cách lộ liễu.","- Phương án nhiễu hợp lý nhưng sai rõ trong ngữ cảnh; không yêu cầu kiến thức ngoài bài.","- Mỗi câu hỏi dùng cách hỏi khác nhau, không lặp cùng một khuôn.","- Tiền tệ dùng 元 hoặc NT$; địa danh và văn hóa phù hợp Đài Loan.","- usedWords chỉ liệt kê từ nguồn đã dùng thật; extraWords là từ ngoài danh sách. explanation viết tiếng Việt 1-2 câu, nêu bằng chứng trong bài; translation viết tiếng Việt.","- Không dùng giản thể. Tự rà soát phồn thể trước khi trả lời."].join("\n");
+function header(body,words){
+ const vocab=words.map(w=>[w.word,w.pinyin,w.meaning,w.example].filter(Boolean).join(" | ")).join("\n");
+ return "Bạn là chuyên gia biên soạn học liệu tiếng Hoa Đài Loan và đề luyện TOCFL. Dùng chữ PHỒN THỂ, từ ngữ tự nhiên tại Đài Loan; tuyệt đối không dùng giản thể.\n"+
+ "Cấp độ đề: "+(clean(body.level,30)||"TOCFL A1")+". Ngữ pháp, độ dài câu và từ ngoài danh sách phải phù hợp cấp độ này.\n"+
+ "Chủ đề: "+(clean(body.topic,100)||"Đời sống hằng ngày")+".\n"+
+ "Phạm vi từ vựng: "+clean(body.vocabularyScope,100)+". Ưu tiên dùng từ trong danh sách nguồn thuộc phạm vi đã chọn; chỉ thêm hư từ thiết yếu. Không đưa từ cấp cao hơn vào phương án nhiễu.\n"+
+ "Yêu cầu thêm: "+(clean(body.instructions,1600)||"Phù hợp trình độ.")+"\n"+
+ "Từ vựng nguồn (từ | pinyin | nghĩa | ví dụ):\n"+(vocab||"(không có)")+"\n"+
+ "Biên soạn theo dạng luyện TOCFL: ngữ cảnh thực tế, 4 lựa chọn A-D, chỉ 1 đáp án đúng. Không sao chép đề thi có bản quyền, không tuyên bố là đề chính thức. Trả JSON hợp lệ, không Markdown.";
+}
+function prepare(kind,body,words,lastErr=""){
+ const formatId=clean(body.format,40),fmt=FORMATS[formatId]?.kind===kind?FORMATS[formatId]:null,fmtId=fmt?formatId:"";
+ const level=clean(body.level,30)||"TOCFL A1",low=/A1|A2|Novice/i.test(level);
+ const count=kind==="quiz"?Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||fmt?.count||10))):(fmt?.count??(kind==="listening"?1:kind==="reading"?5:20));
+ const avoidWords=new Set((Array.isArray(body.avoid?.words)?body.avoid.words:[]).map(w=>clean(w,40)).filter(Boolean));
+ const fresh=words.filter(w=>!avoidWords.has(w.word));
+ const targetCount=Math.min(words.length,fmt?(kind==="quiz"?count:fmt.targets):6);
+ const targets=sample(fresh.length>=targetCount?fresh:words,targetCount),targetSet=new Set(targets.map(w=>w.word));
+ const pool=sample(words.filter(w=>!targetSet.has(w.word)),14),fmtWord=w=>"「"+w.word+"」"+(w.pinyin?"("+w.pinyin+")":"")+" = "+w.meaning;
+ let plan="";
+ if(kind==="quiz"){
+  const foci=cycle(fmtId==="r_cloze"?FOCI_CLOZE:(low?FOCI_GRAMMAR_LOW:FOCI_GRAMMAR_HIGH),count),wordPlan=cycle(targets,count);
+  plan="KẾ HOẠCH TỪNG CÂU, bắt buộc theo đúng thứ tự:\n"+wordPlan.map((w,i)=>"Câu "+(i+1)+": từ trọng tâm "+fmtWord(w)+(fmtId==="r_order"?"":"; trọng tâm kiểm tra: "+foci[i])).join("\n")+"\nGhi từ trọng tâm vào targetWord. Mỗi câu nên có bối cảnh riêng.";
+ }else if(fmtId==="r_passage"||fmtId==="r_notice"||fmtId==="r_passage_cloze"){
+  plan="KẾ HOẠCH CÂU HỎI: "+cycle(SKILLS_READ,count).map((skill,i)=>"Câu "+(i+1)+" hỏi "+skill).join("; ")+".";
+ }else if(fmtId==="l_number")plan=numberFacts();
+ else if(kind==="listening")plan="Audio dùng nhiều từ mục tiêu nhất có thể mà vẫn tự nhiên. Câu hỏi kiểm tra ít nhất một từ mục tiêu hoặc thông tin gắn trực tiếp với từ đó.";
+ const block=["\n=== YÊU CẦU ĐA DẠNG VÀ TẬN DỤNG TỪ VỰNG ===",sceneBlock(body,low),avoidBlock(body),"Từ MỤC TIÊU ưu tiên phải dùng: "+(targets.map(fmtWord).join("; ")||"(không có)"),"Kho từ làm phương án nhiễu: "+(pool.map(w=>w.word).join("、")||"(không có)"),plan,RULES,lastErr?"LẦN TRƯỚC BỊ LỖI: "+lastErr+". Hãy sửa đúng lỗi này, không lặp lại.":""].filter(Boolean).join("\n");
+ const prompt=fmt?header(body,words)+"\nDạng bài: "+fmt.label+". "+fmt.spec+"\nCó CHÍNH XÁC "+count+" câu; answer là chỉ số 0-3. JSON: "+SHAPES[kind]+block:makePromptLegacy(kind,body,words)+block;
+ return {prompt,fmt,fmtId,targets,count};
+}
+function toIndex(answer,options){
+ if(Number.isInteger(answer))return answer;
+ if(typeof answer==="string"){const value=answer.trim();if(/^[A-D]$/i.test(value))return value.toUpperCase().charCodeAt(0)-65;if(/^\d+$/.test(value))return Number(value);return options.findIndex(option=>String(option).trim()===value)}
+ return -1;
+}
+function questionLists(result){
+ const lists=[result?.questions,result?.listening?.questions,result?.reading?.questions,result?.languageQuestions].filter(Array.isArray);
+ if(Array.isArray(result?.listening?.items))lists.push(result.listening.items.map(item=>item?.question).filter(Boolean));
+ if(Array.isArray(result?.reading?.items))lists.push(result.reading.items.map(item=>item?.question).filter(Boolean));
+ return lists;
+}
+function checkResult(kind,ctx,result){
+ const {fmt,fmtId,targets,count}=ctx;
+ if(!result||typeof result!=="object"||Array.isArray(result))throw new Error("Kết quả AI không hợp lệ.");
+ const lists=questionLists(result);
+ lists.forEach(list=>list.forEach(question=>{if(Array.isArray(question.options))question.answer=toIndex(question.answer,question.options)}));
+ if(kind!=="exam"&&(!Array.isArray(result.questions)||result.questions.length!==count))throw new Error("AI tạo "+(result.questions?.length||0)+"/"+count+" câu.");
+ lists.forEach(list=>list.forEach((question,index)=>{
+  if(!Array.isArray(question.options)||question.options.length!==4)throw new Error("Câu "+(index+1)+" không đủ 4 phương án.");
+  if(!(question.answer>=0&&question.answer<=3))throw new Error("Câu "+(index+1)+" có answer không hợp lệ.");
+  if(new Set(question.options.map(option=>String(option).trim())).size!==4)throw new Error("Câu "+(index+1)+" có phương án trùng nhau.");
+  if(!String(question.question||"").trim())throw new Error("Câu "+(index+1)+" thiếu nội dung.");
+ }));
+ if(kind==="exam"){
+  const listenItems=result.listening?.items,readItems=result.reading?.items;
+  if(!Array.isArray(listenItems)||listenItems.length!==5)throw new Error("Mini đề cần đúng 5 audio nghe riêng biệt.");
+  if(!Array.isArray(readItems)||readItems.length!==5)throw new Error("Mini đề cần đúng 5 văn bản đọc riêng biệt.");
+  if(!Array.isArray(result.languageQuestions)||result.languageQuestions.length!==10)throw new Error("Phần ngôn ngữ cần đúng 10 câu.");
+  listenItems.forEach((item,index)=>{
+   if(!Array.isArray(item.audioScript)||!item.audioScript.length)throw new Error("Audio nghe số "+(index+1)+" bị thiếu.");
+   if(hanCount(item.audioScript.map(line=>line.text||"").join(""))<20)throw new Error("Audio nghe số "+(index+1)+" quá ngắn.");
+   if(!item.question||typeof item.question!=="object")throw new Error("Audio nghe số "+(index+1)+" thiếu câu hỏi riêng.");
+  });
+  readItems.forEach((item,index)=>{
+   if(hanCount(item.text||"")<15)throw new Error("Văn bản đọc số "+(index+1)+" quá ngắn.");
+   if(!item.question||typeof item.question!=="object")throw new Error("Văn bản đọc số "+(index+1)+" thiếu câu hỏi riêng.");
+  });
+ }
+ if(kind==="listening"){
+  if(!Array.isArray(result.audioScript)||!result.audioScript.length)throw new Error("Thiếu audioScript.");
+  const chars=hanCount(result.audioScript.map(line=>line.text||"").join(""));
+  if(fmt&&chars<fmt.minChars)throw new Error("Audio quá ngắn ("+chars+" chữ Hán, cần ít nhất "+fmt.minChars+").");
+  if((fmtId==="l_announce"||fmtId==="l_response")&&result.audioScript.length!==1)throw new Error("Dạng này chỉ được có một lượt lời.");
+  if(fmtId==="l_response"&&result.questions[0].options.some(option=>hanCount(option)<2))throw new Error("Câu đáp quá ngắn.");
+ }
+ if(fmtId==="r_passage_cloze"){const passage=String(result.text||"");for(const n of ["1","2","3","4"])if(!new RegExp("[（(]"+n+"[）)]").test(passage))throw new Error("Đoạn văn thiếu chỗ trống（"+n+"）.")}
+ if(fmtId==="r_order")result.questions.forEach((question,index)=>{if(!/[①②③]/.test(question.question))throw new Error("Câu "+(index+1)+" thiếu mảnh đánh số ①②③.")});
+ if(kind==="reading"&&hanCount(result.text||"")<15)throw new Error("Đoạn đọc quá ngắn.");
+ const serialized=JSON.stringify(result),used=targets.filter(word=>serialized.includes(word.word)).length,required=Math.ceil(targets.length*0.6);
+ if(targets.length&&used<required)throw new Error("Chỉ dùng "+used+"/"+targets.length+" từ mục tiêu; cần ít nhất "+required+".");
+ ctx.coverage=targets.length?used+"/"+targets.length:"";
+ if(/[这们说话读书时间来见后发为会学国门车东长开关问题过还让听买卖错吗给从经边进没]/.test(serialized))throw new Error("Có chữ giản thể; hãy chuyển toàn bộ nội dung tiếng Hoa sang phồn thể Đài Loan.");
+}
+function finalize(kind,ctx,result){
+ if(kind==="listening"&&!result.fullText)result.fullText=result.audioScript.map(line=>line.text).join("。");
+ if(kind==="exam"&&Array.isArray(result.listening?.items))result.listening.items.forEach(item=>{if(!item.fullText)item.fullText=item.audioScript.map(line=>line.text).join("。")});
+ if(!Array.isArray(result.usedWords)||!result.usedWords.length)result.usedWords=ctx.targets.filter(word=>JSON.stringify(result).includes(word.word)).map(word=>word.word);
+ if(ctx.fmtId!=="r_order")questionLists(result).forEach(list=>list.forEach(question=>{const correct=question.options[question.answer],options=sample(question.options,4);question.options=options;question.answer=options.indexOf(correct)}));
+ return result;
+}
+
+function makePromptLegacy(kind, body, words) {
   const vocab = words.map(w => [w.word,w.pinyin,w.meaning,w.example].filter(Boolean).join(" | ")).join("\n");
   const counts = { reading: 5, listening: 1, quiz: 10, exam: 20 };
   const count = kind === "quiz"
@@ -31,7 +177,7 @@ function makePrompt(kind, body, words) {
   if (kind === "reading") return common + "\nTạo một bài đọc hiểu theo phong cách TOCFL cấp " + level + ". Tự chọn độ dài đoạn đọc đủ tự nhiên và đủ thông tin để trả lời câu hỏi, không ép số chữ. JSON: {title,text,pinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]} Có đúng " + count + " câu. answer là chỉ số 0-3.";
   if (kind === "listening") return common + "\nTạo MỘT câu hỏi nghe hiểu độc lập theo đúng kiểu một item trong phần nghe TOCFL cấp " + level + ". Mỗi lượt phát audio chỉ đi kèm DUY NHẤT 1 câu hỏi và 4 lựa chọn A-D. Không tạo 5 câu hỏi cho cùng một audio, không chia một audio thành nhiều câu.\nĐộ dài audio phải đủ thông tin để trả lời câu hỏi, không được cụt hoặc quá ngắn: tạo hội thoại tự nhiên khoảng 3-4 lượt lời (hoặc một thông báo/độc thoại ngắn tương đương), có bối cảnh rõ, ít nhất 2 chi tiết thông tin có ích, độ dài tổng thể khoảng 35-65 chữ Hán ở A1/A2 và tăng tự nhiên theo cấp độ. Tránh lời thoại chỉ có một câu chào hỏi hoặc một câu trả lời đơn giản. Câu hỏi chỉ kiểm tra MỘT thông tin trọng tâm có thể nghe được trực tiếp (ví dụ: thời gian, địa điểm, người nói định làm gì, lý do, số lượng); đáp án phải được audio hỗ trợ rõ ràng. Các lựa chọn nhiễu hợp lý nhưng không mơ hồ.\nJSON: {title,audioScript:[{speaker,text,pinyin,translation}],fullText,fullPinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]}. Mảng questions phải có CHÍNH XÁC 1 phần tử; answer là chỉ số 0-3. Không thêm câu hỏi phụ.";
   if (kind === "quiz") return common + "\nTạo bộ câu hỏi ngôn ngữ độc lập theo các dạng thường gặp trong TOCFL cấp " + level + ": chọn từ/cụm từ phù hợp trong ngữ cảnh, hoàn thành hội thoại/câu, chọn câu dùng đúng ngữ pháp, chọn từ đồng nghĩa/trái nghĩa nếu phù hợp cấp độ, và hiểu cách dùng từ. Phân bố dạng câu đa dạng, không cần bài đọc. Mỗi câu phải có đúng 4 lựa chọn A-D, chỉ một đáp án đúng; các phương án nhiễu phải cùng loại từ/ngữ pháp và cùng cấp độ, không được dùng lựa chọn vô lý. Tránh lặp lại cùng một cấu trúc hỏi. JSON: {title,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation,targetWord}]} Có CHÍNH XÁC " + count + " câu; answer là chỉ số từ 0 đến 3.";
-  return common + "\nTạo một mini đề tổng hợp theo phong cách TOCFL cấp " + level + ", gồm 3 phần: nghe hiểu, đọc hiểu và ngôn ngữ. Tự cân đối độ dài từng phần theo cấp độ; tổng cộng đúng " + count + " câu (5 nghe, 5 đọc, 10 ngôn ngữ). JSON: {title,listening:{audioScript:[{speaker,text,pinyin,translation}],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]},reading:{text,pinyin,translation,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]},languageQuestions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}],usedWords:[...],extraWords:[...]}.";
+  return common + "\nTạo một MINI ĐỀ TỔNG HỢP theo phong cách TOCFL cấp " + level + ", tổng cộng CHÍNH XÁC 20 câu gồm 3 phần. PHẦN 1 NGHE: đúng 5 item trong listening.items; MỖI item có audioScript riêng (hội thoại 2 người, 3-4 lượt lời, hoặc thông báo ngắn), và CHỈ 1 question gắn với audio đó. Không dùng chung một audio cho nhiều câu. Các item phải có bối cảnh và mục tiêu nghe khác nhau (thời gian, địa điểm, người, hoạt động, lý do, số liệu). PHẦN 2 ĐỌC: đúng 5 item trong reading.items; MỖI item có một văn bản riêng (tin nhắn, thông báo, lịch, quảng cáo hoặc đoạn ngắn) và CHỈ 1 question gắn với văn bản đó. Không dùng một đoạn văn chung cho cả 5 câu. PHẦN 3 NGÔN NGỮ: đúng 10 câu độc lập trong languageQuestions, phân bố từ vựng và ngữ pháp đa dạng. Mọi câu đều có đúng 4 options và 1 đáp án đúng. Độ dài, từ vựng, ngữ pháp phải phù hợp cấp độ; với A1 ưu tiên câu ngắn và văn bản rõ. JSON: {title,listening:{items:[{audioScript:[{speaker,text,pinyin,translation}],fullText,question:{question,translation,options:[4 lựa chọn],answer:0,explanation}}],usedWords:[...]},reading:{items:[{text,pinyin,translation,question:{question,translation,options:[4 lựa chọn],answer:0,explanation}}],usedWords:[...]},languageQuestions:[{question,translation,options:[4 lựa chọn],answer:0,explanation,targetWord}],usedWords:[...],extraWords:[...]}.";
 }
 async function callCloudflareAI(env, prompt) {
   if (!env.AI || typeof env.AI.run !== "function") {
@@ -150,11 +296,25 @@ async function callCloudflareAI(env, prompt) {
   }
 }
 function isAdmin(request,env){const supplied=request.headers.get("X-Admin-Key")||"",expected=env.ADMIN_KEY||"";if(!expected||!supplied||supplied.length!==expected.length)return false;let diff=0;for(let i=0;i<expected.length;i++)diff|=supplied.charCodeAt(i)^expected.charCodeAt(i);return diff===0}
-function validDeckResult(kind,result){if(!result||typeof result!=="object"||Array.isArray(result))return false;const lists=kind==="exam"?[result.listening?.questions,result.reading?.questions,result.languageQuestions]:[result.questions];return lists.some(list=>Array.isArray(list)&&list.some(q=>{const question=typeof q?.question==="string"?q.question:typeof q?.text==="string"?q.text:"";const options=Array.isArray(q?.options)?q.options:Array.isArray(q?.choices)?q.choices:[];return question.trim().length>0&&options.length>=2}))}
+function validDeckResult(kind,result){
+ if(!result||typeof result!=="object"||Array.isArray(result))return false;
+ const lists=kind==="exam"
+  ? [result.listening?.questions,result.reading?.questions,result.languageQuestions,
+     Array.isArray(result.listening?.items)?result.listening.items.map(item=>item?.question):null,
+     Array.isArray(result.reading?.items)?result.reading.items.map(item=>item?.question):null]
+  : [result.questions];
+ return lists.some(list=>Array.isArray(list)&&list.some(q=>{
+  const question=typeof q?.question==="string"?q.question:typeof q?.text==="string"?q.text:"";
+  const options=Array.isArray(q?.options)?q.options:Array.isArray(q?.choices)?q.choices:[];
+  return question.trim().length>0&&options.length>=2;
+ }));
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null,{headers:CORS_HEADERS});
+    if (url.pathname === "/api/formats" && request.method === "GET")
+      return json({ok:true,byLevel:FORMAT_LEVELS,formats:Object.entries(FORMATS).map(([id,format])=>({id,kind:format.kind,label:format.label,count:format.count}))});
     if (url.pathname === "/api/health" && request.method === "GET")
       return json({ok:true,service:"hoc-tieng-trung-ai",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB)});
     if (url.pathname === "/api/decks" && request.method === "GET") {
@@ -179,20 +339,28 @@ export default {
       const kind = url.pathname.split("/").pop();
       if (!["reading","listening","quiz","exam"].includes(kind)) return json({error:"Loại nội dung không hợp lệ."},404);
       const body = await request.json();
-      if (JSON.stringify(body).length > 12000) return json({error:"Yêu cầu quá lớn. Hãy giảm số từ hoặc nội dung hướng dẫn."},413);
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json({error:"Dữ liệu yêu cầu không hợp lệ."},400);
+      if (JSON.stringify(body).length > 24000) return json({error:"Yêu cầu quá lớn. Hãy giảm số từ hoặc ví dụ trong kho từ."},413);
       const words = normalizeWords(body.vocabulary);
       if (!words.length) return json({error:"Chưa nhận được từ vựng hợp lệ. Hãy chọn hoặc tải CSV trước."},400);
-      const result = await callCloudflareAI(env,makePrompt(kind,body,words));
-      if(kind==="quiz"){
-        const expected=Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||10)));
-        if(!Array.isArray(result?.questions)||result.questions.length!==expected){
-          throw new Error("AI tạo chưa đúng số câu yêu cầu ("+(Array.isArray(result?.questions)?result.questions.length:0)+"/"+expected+"). Hãy bấm tạo lại.");
+      let ctx, result, lastError = "";
+      for (let attempt=0; attempt<2; attempt++) {
+        ctx = prepare(kind,body,words,lastError);
+        result = await callCloudflareAI(env,ctx.prompt);
+        try {
+          checkResult(kind,ctx,result);
+          lastError = "";
+          break;
+        } catch (error) {
+          lastError = error instanceof Error ? error.message : String(error);
+          if (attempt===1) throw new Error(lastError+" (đã thử lại một lần; hãy bấm tạo lại)");
         }
       }
-      if(kind==="listening"&&(!Array.isArray(result?.questions)||result.questions.length!==1)){
-        throw new Error("Bài nghe phải có đúng 1 câu hỏi cho mỗi audio. AI tạo "+(Array.isArray(result?.questions)?result.questions.length:0)+" câu; hãy bấm tạo lại.");
-      }
-      return json({ok:true,type:kind,result,meta:{inputWords:words.length,questionCount:kind==="quiz"?result.questions.length:undefined,model:"@cf/zai-org/glm-4.7-flash"}});
+      result = finalize(kind,ctx,result);
+      return json({ok:true,type:kind,result,meta:{
+        inputWords:words.length,format:ctx.fmtId||null,coverage:ctx.coverage||"",
+        questionCount:result.questions?.length,model:"@cf/zai-org/glm-4.7-flash"
+      }});
     } catch(error) {
       return json({error:error instanceof Error ? error.message : "Lỗi máy chủ không xác định."},500);
     }
