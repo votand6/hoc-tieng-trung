@@ -119,31 +119,35 @@ function prefetchNeural(text){
  AI_TTS_PREFETCHED.add(content);
  getNeuralUrl(content).catch(()=>{});
 }
+let AI_TTS_BLOCKED_UNTIL=0;
 async function tryNeural(content,player,token){
- const setMessage=message=>{const status=player?.querySelector("[data-audio-status]");if(status)status.textContent=message};
+ const live=()=>activePlayer()||player;
+ const setMessage=message=>{const status=live()?.querySelector("[data-audio-status]");if(status)status.textContent=message};
+ if(Date.now()<AI_TTS_BLOCKED_UNTIL)return false;
  try{
   setMessage("Đang tải giọng tự nhiên…");
   const url=await getNeuralUrl(content);
   if(token!==AI_TTS_TOKEN)return true;
-  const audio=new Audio(url);
+  AI_SPEECH_TEXT=content;AI_SPEECH_PLAYER=live();
+  const current=live(),audio=new Audio(url);
   audio.preload="auto";
-  audio.playbackRate=Math.max(.5,Math.min(2,+(player?.querySelector("[data-audio-rate]")?.value||1)));
+  audio.playbackRate=Math.max(.5,Math.min(2,+(current?.querySelector("[data-audio-rate]")?.value||1)));
   audio.preservesPitch=true;
-  AI_TTS_AUDIO=audio;AI_SPEECH_TEXT=content;AI_SPEECH_PLAYER=player;AI_SPEECH_PAUSED=false;
-  AI_SPEECH_PARTS=[];AI_SPEECH_INDEX=0;
+  AI_TTS_AUDIO=audio;AI_SPEECH_PAUSED=false;AI_SPEECH_PARTS=[];AI_SPEECH_INDEX=0;
   audio.onended=()=>{if(AI_TTS_AUDIO!==audio)return;AI_TTS_AUDIO=null;AI_SPEECH_PAUSED=false;setMessage("Đã phát xong · giọng Đài Loan Neural")};
   audio.onerror=()=>{if(AI_TTS_AUDIO===audio){AI_TTS_AUDIO=null;setMessage("Không phát được âm thanh Neural.")}};
   audio.ontimeupdate=()=>{
    if(AI_TTS_AUDIO!==audio)return;
-   const progress=player?.querySelector("[data-audio-progress]");
+   const progress=live()?.querySelector("[data-audio-progress]");
    if(progress&&Number.isFinite(audio.duration))progress.textContent=Math.floor(audio.currentTime)+" / "+Math.ceil(audio.duration)+" giây";
   };
   await audio.play();
   if(token!==AI_TTS_TOKEN){audio.pause();return true}
-  setMessage("Đang phát · giọng Đài Loan Neural");
-  return true;
+  setMessage("Đang phát · giọng Đài Loan Neural");return true;
  }catch(error){
+  if(error?.name==="NotAllowedError"){setMessage("Trình duyệt chặn phát tự động. Hãy bấm Phát thêm lần nữa.");return true}
   if(token===AI_TTS_TOKEN&&AI_TTS_AUDIO){AI_TTS_AUDIO.pause();AI_TTS_AUDIO=null}
+  AI_TTS_BLOCKED_UNTIL=Date.now()+5*60*1000;
   return false;
  }
 }
@@ -224,7 +228,7 @@ async function startLessonAudio(from=0,text=AI_SPEECH_TEXT,player=null){
  if(!parts.length){setMessage('Không tách được nội dung để phát.');return}
  AI_SPEECH_TEXT=content;AI_SPEECH_PARTS=parts;
  AI_SPEECH_INDEX=Math.max(0,Math.min(Math.floor(Number(from)||0),parts.length-1));
- AI_SPEECH_RATE=+(player?.querySelector('[data-audio-rate]')?.value||.8);
+ AI_SPEECH_RATE=+(player?.querySelector('[data-audio-rate]')?.value||1)*.85;
  AI_SPEECH_PLAYER=player;AI_SPEECH_VOICE=selected.main;AI_SPEECH_VOICE2=selected.second||null;AI_SPEECH_PAUSED=false;
  const token=AI_SPEECH_TOKEN;updateAudioUI();
  const label=selected.reason==='zh-TW'?'zh-TW':selected.reason==='zh-CN'?'zh-CN (Mandarin đại lục)':selected.main.lang;
@@ -250,8 +254,7 @@ function say(text){
 function audioPlayerHTML(text){
  const content=String(text||'').trim();
  if(!content)return '<p class=mut>Không có lời thoại để phát. Hãy tạo lại bài nghe.</p>';
- prefetchNeural(content);
  const count=buildSpeechParts(content).length;
- return '<div class="ai-audio-player" data-audio-player data-audio-text="'+E(content)+'"><div class=ai-audio-controls><button data-a=audio-play>▶ Phát lời thoại</button><button data-a=audio-pause>Ⅱ Tạm dừng</button><button data-a=audio-stop>■ Dừng</button><select data-audio-rate aria-label="Tốc độ"><option value=.75>0.75x</option><option value=.8 selected>0.8x</option><option value=1>1.0x</option><option value=1.2>1.2x</option></select><span class=ai-audio-status data-audio-status role=status aria-live=polite>Sẵn sàng phát · '+count+' câu</span></div><div class=ai-audio-progress><span data-audio-progress>0 / '+count+' câu</span><span>Đọc lần lượt từng câu</span></div></div>';
+ return '<div class="ai-audio-player" data-audio-player data-audio-text="'+E(content)+'"><div class=ai-audio-controls><button data-a=audio-play>▶ Phát lời thoại</button><button data-a=audio-pause>Ⅱ Tạm dừng</button><button data-a=audio-stop>■ Dừng</button><select data-audio-rate aria-label="Tốc độ"><option value=.85>Chậm</option><option value=1 selected>Bình thường</option><option value=1.15>Nhanh</option></select><span class=ai-audio-status data-audio-status role=status aria-live=polite>Sẵn sàng phát · '+count+' câu</span></div><div class=ai-audio-progress><span data-audio-progress>0 / '+count+' câu</span><span>Đọc lần lượt từng câu</span></div></div>';
 }
 loadVoices();
