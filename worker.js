@@ -239,7 +239,7 @@ function validateNaturalTaiwaneseChinese(kind,ctx,result){
   const questions=Array.isArray(result.questions)?result.questions:[];
   questions.forEach((question,index)=>{
    const stem=String(question?.question||"");
-   const normalize=value=>String(value||"").normalize("NFKC").replace(/[\\s\\p{P}\\p{S}]/gu,"");
+   const normalize=value=>String(value||"").normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu,"");
    const meaning=stem.match(/[「『]([^」』]+)[」』].{0,16}(?:的意思是什麼|意思是什麼|是什麼意思)/u);
    if(meaning&&Array.isArray(question.options)&&question.options.some(option=>normalize(option)===normalize(meaning[1])))throw new Error("Câu "+(index+1)+" hỏi nghĩa của「"+meaning[1]+"」nhưng một phương án chỉ lặp lại chính từ đó. Hãy thay bằng lời giải nghĩa thực sự.");
    const outsideDialogue=stem.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"/gu," ");
