@@ -332,3 +332,11 @@ button:not(.pri){border-color:var(--track)}
 .ai-audio-player input[type=range]{width:100%;margin:14px 0 4px;accent-color:#0ea5e9}
 .ai-audio-time{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
 @media(max-width:560px){.ai-document-overlay{padding:8px}.ai-document-sheet{max-height:94vh}.ai-document-head{gap:6px;padding:10px}.ai-document-head button{padding:8px;font-size:12px}.ai-document-content{padding:14px}}
+
+
+/* Compact motivation metrics on dashboard and statistics. */
+.study-motivation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 18px}
+.study-metric{display:flex;min-height:72px;align-items:center;justify-content:center;gap:10px;margin:0;padding:14px 16px;text-align:left}
+.study-metric b{font-size:23px;color:var(--ink);white-space:nowrap}
+.study-metric span{color:var(--mut);font-size:12px;font-weight:750}
+@media(max-width:480px){.study-metric{align-items:flex-start;flex-direction:column;gap:3px;padding:12px}.study-metric b{font-size:20px}}
