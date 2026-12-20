@@ -281,7 +281,7 @@ function stopLessonAudio(){
 function speechDuration(){return Math.max(1,Math.ceil(AI_SPEECH_TEXT.length/(7*AI_SPEECH_RATE)))}
 function speechPosition(){return Math.min(speechDuration(),AI_SPEECH_OFFSET/(7*AI_SPEECH_RATE)+(AI_SPEECH_STARTED?((Date.now()-AI_SPEECH_STARTED)/1000):0))}
 function audioPlayerHTML(text){
- const t=String(text||'').trim();if(!t)return '<p class=mut>Không có dữ liệu âm thanh cho bài này.</p>';
+ const t=String(text||'').trim();AI_SPEECH_TEXT=t;if(!t)return '<p class=mut>Không có dữ liệu âm thanh cho bài này.</p>';
  const sec=Math.max(1,Math.ceil(t.length/7));
  return '<div class="ai-audio-player" data-audio-player><div class=ai-audio-controls><button data-a=audio-play>▶ Phát</button><button data-a=audio-pause>Ⅱ Tạm dừng</button><button data-a=audio-stop>■ Dừng</button><select data-audio-rate aria-label="Tốc độ"><option value=.8>0.8x</option><option value=1 selected>1.0x</option><option value=1.2>1.2x</option></select></div><input data-audio-seek type=range min=0 max='+sec+' value=0 step=1 aria-label="Tua audio"><div class=ai-audio-time><span data-audio-current>00:00</span><span data-audio-duration>'+formatAITime(sec*1000)+'</span></div></div>';
 }
@@ -334,7 +334,7 @@ function formatAITime(ms){const n=Math.floor(ms/1000),m=Math.floor(n/60),sec=n%6
 function finishAITask(){const s=AI_QSESSION;if(!s||s.done)return;clearInterval(AI_CLOCK);AI_CLOCK=null;s.done=true;s.completedAt=Date.now();const a={id:'at_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),sourceId:s.sourceId,title:s.title,mode:s.mode,score:s.score,total:s.questions.length,completedAt:s.completedAt,questions:s.questions.map(q=>({...q}))};AI_ATTEMPTS.unshift(a);AI_ATTEMPTS=AI_ATTEMPTS.slice(0,100);persistAIAttempts();AI_FOCUS=false;AI_TASK_TAB='result';rd()}
 function taskQuestionHTML(q,i,review=false,interactive=false){
  const a=Number(q.answer),s=q.selected,showVi=review&&AI_TRANSLATIONS;
- return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' / '+(AI_QSESSION?.questions.length||i+1)+(q.section?' • '+E(q.section):'')+'</div>'+(q.audioText?'<button data-say="'+E(q.audioText)+'">▶ Nghe đoạn thoại</button>':'')+'<h3>'+E(q.question)+'</h3>'+(showVi?'<p class=mut>'+E(q.translationVi||q.translation||'Chưa có bản dịch cho câu này')+'</p>':'')+'<div class=ai-task-options>'+q.options.map((o,j)=>interactive?'<button class="ai-task-option '+(j===s?'selected':'')+'" data-a=task-answer data-j='+j+' '+(s!=null?'disabled':'')+'><span>'+'ABCD'[j]+'</span>'+E(o)+'</button>':'<div class="ai-task-option '+(review?(j===a?'correct':j===s&&s!==a?'incorrect':''):(j===s?'selected':''))+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(review&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(review?'<p class=ai-task-feedback>'+(s===a?'✓ Trả lời đúng':'Đáp án đúng: '+E(q.options[a]||''))+'</p>'+(showVi?(q.explanationVi||q.explanation?'<p class=mut>'+E(q.explanationVi||q.explanation)+'</p>':''):''):'')+'</article>';
+ return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' / '+(AI_QSESSION?.questions.length||i+1)+(q.section?' • '+E(q.section):'')+'</div>'+(interactive&&!review&&q.audioText?audioPlayerHTML(q.audioText):'')+'<h3>'+E(q.question)+'</h3>'+(showVi?'<p class=mut>'+E(q.translationVi||q.translation||'Chưa có bản dịch cho câu này')+'</p>':'')+'<div class=ai-task-options>'+q.options.map((o,j)=>interactive?'<button class="ai-task-option '+(j===s?'selected':'')+'" data-a=task-answer data-j='+j+' '+(s!=null?'disabled':'')+'><span>'+'ABCD'[j]+'</span>'+E(o)+'</button>':'<div class="ai-task-option '+(review?(j===a?'correct':j===s&&s!==a?'incorrect':''):(j===s?'selected':''))+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(review&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(review?'<p class=ai-task-feedback>'+(s===a?'✓ Trả lời đúng':'Đáp án đúng: '+E(q.options[a]||''))+'</p>'+(showVi?(q.explanationVi||q.explanation?'<p class=mut>'+E(q.explanationVi||q.explanation)+'</p>':''):''):'')+'</article>';
 }
 function previewQuestionHTML(q,i){
  const a=Number(q.answer);
@@ -440,7 +440,7 @@ document.addEventListener('click',e=>{
  if(a==='task-tab'){AI_TASK_TAB=t.dataset.tab;AI_QSESSION=null;AI_REVIEW=null;AI_TRANSLATIONS=false;AI_PREVIEW_ANSWERS=false;AI_VIEW_ITEM=null;AI_RANDOM_SHORTAGE=null;rd()}
  else if(a==='task-view'||a==='mini-view'){const x=AI_SAVED.find(v=>v.id===t.dataset.id);if(x){stopLessonAudio();AI_VIEW_ITEM=x;AI_TRANSLATIONS=false;AI_PREVIEW_ANSWERS=false;AI_TASK_TAB='detail';tab='tasks';rd()}}
  else if(a==='sheet-close'||a==='sheet-backdrop'){if(a==='sheet-backdrop'&&e.target!==t)return;stopLessonAudio();AI_TASK_TAB='bank';AI_VIEW_ITEM=null;AI_PREVIEW_ANSWERS=false;rd()}
- else if(a==='audio-play'){const p=t.closest('[data-audio-player]');if(p){if(!AI_SPEECH_TEXT)AI_SPEECH_TEXT=p.dataset.text||'';if(window.speechSynthesis?.paused)window.speechSynthesis.resume();else if(!window.speechSynthesis?.speaking)startLessonAudio(Math.round(+(p.querySelector('[data-audio-seek]')?.value||0)*7*AI_SPEECH_RATE));}}
+ else if(a==='audio-play'){const p=t.closest('[data-audio-player]');if(p){if(window.speechSynthesis?.paused){window.speechSynthesis.resume();AI_SPEECH_PAUSED=false;AI_SPEECH_STARTED=Date.now();AI_SPEECH_TIMER=setInterval(updateAudioUI,250)}else if(!window.speechSynthesis?.speaking)startLessonAudio(Math.round(+(p.querySelector('[data-audio-seek]')?.value||0)*7*AI_SPEECH_RATE));}}
  else if(a==='audio-pause'){if(window.speechSynthesis?.speaking){window.speechSynthesis.pause();AI_SPEECH_PAUSED=true;clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=null}}
  else if(a==='audio-stop'){stopLessonAudio();updateAudioUI()}
  else if(a==='preview-answer-toggle'){AI_PREVIEW_ANSWERS=!AI_PREVIEW_ANSWERS;rd()}
@@ -485,6 +485,7 @@ document.addEventListener('change',e=>{if(e.target.matches('[data-audio-rate]'))
 document.addEventListener('input',e=>{if(e.target.matches('[data-audio-seek]')){const sec=+e.target.value;const c=document.querySelector('[data-audio-current]');if(c)c.textContent=formatAITime(sec*1000)}});
 document.addEventListener('change',e=>{if(e.target.matches('[data-audio-seek]'))startLessonAudio(Math.round(+e.target.value*7*AI_SPEECH_RATE))});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&AI_TASK_TAB==='detail'){stopLessonAudio();AI_TASK_TAB='bank';AI_VIEW_ITEM=null;AI_PREVIEW_ANSWERS=false;rd()}});
+document.addEventListener('click',e=>{const modal=document.querySelector('#ai-exit-modal');if(modal&&!modal.hidden&&e.target===modal)stopLessonAudio()});
 window.addEventListener('beforeunload',stopLessonAudio);
 window.addEventListener('pagehide',stopLessonAudio);
 
