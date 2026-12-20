@@ -78,7 +78,7 @@ function resultHTML(){
 }
 
 function collectAIQuestions(item){
- const d=item?.result||{},out=[],add=(list,section,audioText='')=>{(Array.isArray(list)?list:[]).forEach((q,i)=>{if(Array.isArray(q.options)&&q.options.length>=2)out.push({question:q.question||q.q||'',translationVi:q.translationVi||q.vietnameseTranslation||'',translation:q.translation||'',options:q.options,answer:answerIndex(q.answer??q.a,q.options),explanationVi:q.explanationVi||'',explanation:q.explanation||'',section,index:i,sourceId:item.id,audioText})})};
+ const d=item?.result||{},out=[],add=(list,section,audioText='')=>{(Array.isArray(list)?list:[]).forEach((raw,i)=>{const q=normalizeAIQuestion(raw);if(q.question&&q.options.length>=2)out.push({question:q.question,translationVi:q.translationVi||q.vietnameseTranslation||'',translation:q.translation||'',options:q.options,answer:answerIndex(q.answer,q.options),explanationVi:q.explanationVi||'',explanation:q.explanation||'',section,index:i,sourceId:item.id,audioText})})};
  if(item.kind==='exam'){add(d.listening?.questions,'Nghe hiểu',audioScriptText(d.listening?.audioScript,d.listening?.fullText));add(d.reading?.questions,'Đọc hiểu');add(d.languageQuestions,'Ngôn ngữ')}else if(item.kind==='listening')add(d.questions,'Nghe hiểu',audioScriptText(d.audioScript,d.fullText));else add(d.questions,'');
  return out;
 }
