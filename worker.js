@@ -77,7 +77,10 @@ async function callCloudflareAI(env, prompt) {
 
   let text = getText(output).trim();
   const fence = String.fromCharCode(96).repeat(3);
-  text = text.replace(new RegExp("^" + fence + "(?:json)?\\\\s*", "i"), "").replace(new RegExp("\\s*" + fence + "$"), "");
+  if (text.startsWith(fence)) {
+    text = text.slice(3).replace(/^json/i, "").trimStart();
+  }
+  if (text.endsWith(fence)) text = text.slice(0, -3).trimEnd();
   if (!text) {
     const shape = output && typeof output === "object"
       ? "Các trường nhận được: " + Object.keys(output).join(", ")
