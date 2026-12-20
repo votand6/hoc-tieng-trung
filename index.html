@@ -437,13 +437,13 @@ async function checkWorker(){
 
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
- if(a==='task-tab'){AI_TASK_TAB=t.dataset.tab;AI_QSESSION=null;AI_REVIEW=null;AI_TRANSLATIONS=false;AI_PREVIEW_ANSWERS=false;AI_VIEW_ITEM=null;AI_RANDOM_SHORTAGE=null;rd()}
+ if(a==='task-tab'){stopLessonAudio();AI_TASK_TAB=t.dataset.tab;AI_QSESSION=null;AI_REVIEW=null;AI_TRANSLATIONS=false;AI_PREVIEW_ANSWERS=false;AI_VIEW_ITEM=null;AI_RANDOM_SHORTAGE=null;rd()}
  else if(a==='task-view'||a==='mini-view'){const x=AI_SAVED.find(v=>v.id===t.dataset.id);if(x){stopLessonAudio();AI_VIEW_ITEM=x;AI_TRANSLATIONS=false;AI_PREVIEW_ANSWERS=false;AI_TASK_TAB='detail';tab='tasks';rd()}}
  else if(a==='sheet-close'||a==='sheet-backdrop'){if(a==='sheet-backdrop'&&e.target!==t)return;stopLessonAudio();AI_TASK_TAB='bank';AI_VIEW_ITEM=null;AI_PREVIEW_ANSWERS=false;rd()}
  else if(a==='audio-play'){const p=t.closest('[data-audio-player]');if(p){if(window.speechSynthesis?.paused){window.speechSynthesis.resume();AI_SPEECH_PAUSED=false;AI_SPEECH_STARTED=Date.now();AI_SPEECH_TIMER=setInterval(updateAudioUI,250)}else if(!window.speechSynthesis?.speaking)startLessonAudio(Math.round(+(p.querySelector('[data-audio-seek]')?.value||0)*7*AI_SPEECH_RATE));}}
  else if(a==='audio-pause'){if(window.speechSynthesis?.speaking){window.speechSynthesis.pause();AI_SPEECH_PAUSED=true;clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=null}}
  else if(a==='audio-stop'){stopLessonAudio();updateAudioUI()}
- else if(a==='preview-answer-toggle'){AI_PREVIEW_ANSWERS=!AI_PREVIEW_ANSWERS;rd()}
+ else if(a==='preview-answer-toggle'){stopLessonAudio();AI_PREVIEW_ANSWERS=!AI_PREVIEW_ANSWERS;rd()}
  else if(a==='task-start'){const x=AI_SAVED.find(v=>v.id===t.dataset.id);if(x)startAITask(collectAIQuestions(x),x.result?.title||'Làm lại bài','saved',x.id)}
  else if(a==='task-random'){AI_TASK_TAB='random';tab='tasks';rd()}
  else if(a==='single-question'){const item=AI_SAVED.find(x=>x.id===t.dataset.id),q=item&&standaloneQuestions(item).find(z=>z.index===+t.dataset.i&&z.section===t.dataset.sec);if(q)startAITask([q],'Luyện câu hỏi độc lập','single',q.sourceId)}
