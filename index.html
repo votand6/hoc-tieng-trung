@@ -362,7 +362,7 @@ function contextQuestions(item,kind){
 }
 function standaloneQuestions(item){
  const d=item?.result||{},out=[];
- const add=(list,section)=>{(Array.isArray(list)?list:[]).forEach((q,i)=>{if(Array.isArray(q.options)&&q.options.length>=2)out.push({question:q.question||q.q||'',translationVi:q.translationVi||q.vietnameseTranslation||'',translation:q.translation||'',options:q.options,answer:Number(q.answer??q.a??0),explanationVi:q.explanationVi||'',explanation:q.explanation||'',section,index:i,sourceId:item.id,topic:item.topic||'',level:item.level||item.scope||'A1'})})};
+ const add=(list,section)=>{(Array.isArray(list)?list:[]).forEach((q,i)=>{if(Array.isArray(q.options)&&q.options.length>=2)out.push({question:q.question||q.q||'',translationVi:q.translationVi||q.vietnameseTranslation||'',translation:q.translation||'',options:q.options,answer:answerIndex(q.answer??q.a,q.options),explanationVi:q.explanationVi||'',explanation:q.explanation||'',section,index:i,sourceId:item.id,topic:item.topic||'',level:item.level||item.scope||'A1'})})};
  if(item.kind==='quiz')add(d.questions,'Trắc nghiệm');
  if(item.kind==='exam')add(d.languageQuestions,'Ngôn ngữ');
  return out;
