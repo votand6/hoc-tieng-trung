@@ -81,7 +81,7 @@ function updateAudioUI(){const el=activePlayer()?.querySelector('[data-audio-pro
 
 /* ---------------- Azure Neural TTS client ---------------- */
 let AI_TTS_AUDIO=null,AI_TTS_TOKEN=0;
-const AI_TTS_URLS=new Map();
+const AI_TTS_URLS=new Map(),AI_TTS_PREFETCHED=new Set();
 function ttsSegments(text){
  const turns=String(text||"").split(/\n+/).map(value=>value.trim()).filter(Boolean);
  return turns.map((value,index)=>({speaker:turns.length>1?index%2:0,text:value}));
@@ -115,7 +115,9 @@ async function getNeuralUrl(text){
 }
 function prefetchNeural(text){
  const content=String(text||"").trim();
- if(content&&content.length<=600)getNeuralUrl(content).catch(()=>{});
+ if(!content||content.length>600||AI_TTS_PREFETCHED.has(content))return;
+ AI_TTS_PREFETCHED.add(content);
+ getNeuralUrl(content).catch(()=>{});
 }
 async function tryNeural(content,player,token){
  const setMessage=message=>{const status=player?.querySelector("[data-audio-status]");if(status)status.textContent=message};
@@ -212,9 +214,10 @@ async function startLessonAudio(from=0,text=AI_SPEECH_TEXT,player=null){
  if(await tryNeural(content,player,requestToken))return;
  if(requestToken!==AI_TTS_TOKEN)return;
  if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){setMessage('Azure Neural TTS chưa sẵn sàng và trình duyệt không hỗ trợ Web Speech.');return}
+ const speechBusy=stopLessonAudio(),speechRequestToken=AI_SPEECH_TOKEN;
  setMessage('Đang tìm giọng đọc tiếng Trung…');
  const selected=await pickVoices();
- if(requestToken!==AI_SPEECH_TOKEN)return;
+ if(speechRequestToken!==AI_SPEECH_TOKEN)return;
  if(!selected.main){setMessage(selected.reason==='cantonese-only'?'Thiết bị chỉ có giọng Quảng Đông (zh-HK). Hãy cài giọng Mandarin / Chinese (Taiwan).':'Không tìm thấy giọng Mandarin. Hãy cài giọng Chinese / Mandarin trong cài đặt hệ thống.');return}
  const parts=buildSpeechParts(content);
  if(!parts.length){setMessage('Không tách được nội dung để phát.');return}
@@ -225,7 +228,7 @@ async function startLessonAudio(from=0,text=AI_SPEECH_TEXT,player=null){
  const token=AI_SPEECH_TOKEN;updateAudioUI();
  const label=selected.reason==='zh-TW'?'zh-TW':selected.reason==='zh-CN'?'zh-CN (Mandarin đại lục)':selected.main.lang;
  speechStatus('Đang dùng '+label+' · '+(selected.main.name||'giọng hệ thống')+(parts.some(part=>part.voice===1)?' · 2 người nói':''));
- if(busy)AI_SPEECH_TIMER=setTimeout(()=>speakSpeechPart(AI_SPEECH_INDEX,token),90);else speakSpeechPart(AI_SPEECH_INDEX,token);
+ if(speechBusy)AI_SPEECH_TIMER=setTimeout(()=>speakSpeechPart(AI_SPEECH_INDEX,token),90);else speakSpeechPart(AI_SPEECH_INDEX,token);
 }
 function say(text){
  (async()=>{
