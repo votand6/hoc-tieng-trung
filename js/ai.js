@@ -4,14 +4,15 @@ const AI_TYPES={reading:{label:'Bài đọc',endpoint:'reading',icon:'文'},list
 function persistAISaved(){try{localStorage.setItem('cn_ai_saved',JSON.stringify(AI_SAVED))}catch(e){R.err='Bộ nhớ trình duyệt đã đầy.'}}
 function persistAIAttempts(){try{localStorage.setItem('cn_ai_attempts',JSON.stringify(AI_ATTEMPTS))}catch(e){}}
 function aiQuestionText(q){
- const pick=[q?.question,q?.questionText,q?.questionZh,q?.prompt,q?.stem,q?.text,q?.content,q?.title];
+ const pick=[q?.question,q?.q,q?.questionText,q?.question_text,q?.questionZh,q?.prompt,q?.promptZh,q?.stem,q?.stemZh,q?.text,q?.content,q?.title];
  for(const v of pick){if(typeof v==='string'&&v.trim())return v.trim();if(v&&typeof v==='object'){const z=v.text||v.content||v.zh||v.value;if(typeof z==='string'&&z.trim())return z.trim()}}
  return '';
 }
 function normalizeAIQuestion(q){
  if(!q||typeof q!=='object')return {question:'',options:[],answer:-1};
  const raw=q.options??q.choices??q.answers??q.optionList??q.distractors??[];
- const options=Array.isArray(raw)?raw.map(o=>typeof o==='string'?o:String(o?.text??o?.content??o?.label??o?.value??'')).filter(Boolean):[];
+ const values=Array.isArray(raw)?raw:(raw&&typeof raw==='object'?Object.keys(raw).sort().map(k=>raw[k]):[]);
+ const options=values.map(o=>typeof o==='string'?o:String(o?.text??o?.content??o?.label??o?.value??'')).filter(Boolean);
  let answer=q.answer??q.correctAnswer??q.correctOption??q.correctIndex??q.correct??q.a;
  if(answer&&typeof answer==='object')answer=answer.index??answer.value??answer.label??answer.text??answer.answer;
  return {...q,question:aiQuestionText(q),options,answer};
@@ -82,7 +83,7 @@ function collectAIQuestions(item){
  if(item.kind==='exam'){add(d.listening?.questions,'Nghe hiểu',audioScriptText(d.listening?.audioScript,d.listening?.fullText));add(d.reading?.questions,'Đọc hiểu');add(d.languageQuestions,'Ngôn ngữ')}else if(item.kind==='listening')add(d.questions,'Nghe hiểu',audioScriptText(d.audioScript,d.fullText));else add(d.questions,'');
  return out;
 }
-function startAITask(qs,title,mode,itemId=null){if(!qs.length){AI_TASK_TAB='bank';return rd()}AI_EXIT_FROM=tab==='read'?'studio':'bank';clearInterval(AI_CLOCK);AI_FOCUS=true;AI_QSESSION={questions:qs.map(q=>({...q,options:q.options.slice(),selected:null})),index:0,score:0,title,mode,sourceId:itemId,flags:[],done:false,startedAt:Date.now()};AI_REVIEW=null;tab='tasks';AI_TASK_TAB='session';rd();AI_CLOCK=setInterval(()=>{const el=document.getElementById('focus-clock');if(el&&AI_QSESSION&&!AI_QSESSION.done)el.textContent=formatAITime(Date.now()-AI_QSESSION.startedAt)},1000)}
+function startAITask(qs,title,mode,itemId=null){if(!qs.length){AI_TASK_TAB='bank';alert('Bài này chưa có câu hỏi hợp lệ hoặc dữ liệu câu hỏi bị thiếu. Hãy tạo lại bài trong AI học tập.');return rd()}AI_EXIT_FROM=tab==='read'?'studio':'bank';clearInterval(AI_CLOCK);AI_FOCUS=true;AI_QSESSION={questions:qs.map(q=>({...q,options:q.options.slice(),selected:null})),index:0,score:0,title,mode,sourceId:itemId,flags:[],done:false,startedAt:Date.now()};AI_REVIEW=null;tab='tasks';AI_TASK_TAB='session';rd();AI_CLOCK=setInterval(()=>{const el=document.getElementById('focus-clock');if(el&&AI_QSESSION&&!AI_QSESSION.done)el.textContent=formatAITime(Date.now()-AI_QSESSION.startedAt)},1000)}
 function formatAITime(ms){const n=Math.floor(ms/1000),m=Math.floor(n/60),sec=n%60;return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')}
 function finishAITask(){const s=AI_QSESSION;if(!s||s.done)return;recordStudyDay();clearInterval(AI_CLOCK);AI_CLOCK=null;s.done=true;s.completedAt=Date.now();const a={id:'at_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),sourceId:s.sourceId,title:s.title,mode:s.mode,score:s.score,total:s.questions.length,completedAt:s.completedAt,questions:s.questions.map(q=>({...q}))};AI_ATTEMPTS.unshift(a);AI_ATTEMPTS=AI_ATTEMPTS.slice(0,100);persistAIAttempts();AI_FOCUS=false;AI_TASK_TAB='result';rd()}
 function taskQuestionHTML(q,i,review=false,interactive=false){
