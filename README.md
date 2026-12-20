@@ -77,7 +77,7 @@ Sau đó mở http://localhost:8000.
 └── AI_BACKEND_SETUP.md    # Hướng dẫn cấu hình backend AI
 ```
 
-## Cấu hình AI backend
+## Kiểm tra tương phản màu\n\nChạy `node scripts/check-contrast.cjs` để tính tỷ lệ tương phản của các cặp chữ/nền và hai đầu gradient chính. Script chỉ phục vụ kiểm tra phát triển, không tham gia build hay chạy ứng dụng.\n\n## Cấu hình AI backend
 
 Các chức năng AI cần backend riêng. Không đặt thông tin bí mật hoặc API key trong `index.html`, `style.css` hay file CSV.
 
