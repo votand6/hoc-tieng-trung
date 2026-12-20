@@ -1,120 +1,145 @@
 # Học tiếng Trung – Luyện TOCFL
 
-Ứng dụng web hỗ trợ học từ vựng tiếng Trung phồn thể và luyện tập theo định hướng TOCFL. Giao diện tiếng Việt, ưu tiên trải nghiệm đơn giản trên máy tính và điện thoại.
+Ứng dụng web học tiếng Trung phồn thể theo ngữ cảnh Đài Loan, giao diện tiếng Việt. Ứng dụng kết hợp kho từ vựng cá nhân, luyện tập, ôn tập ngắt quãng và học liệu do AI tạo theo định hướng TOCFL.
 
-**Ứng dụng:** https://votand6.github.io/hoc-tieng-trung/  
-**Mã nguồn:** https://github.com/votand6/hoc-tieng-trung
+- **Ứng dụng:** https://votand6.github.io/hoc-tieng-trung/
+- **Mã nguồn:** https://github.com/votand6/hoc-tieng-trung
 
 ## Tính năng
 
-### Từ vựng
-- Tải danh sách từ từ file `tu-vung-TOCFL.csv`.
-- Tìm kiếm theo chữ Hán, pinyin hoặc nghĩa.
+### 1. Kho từ vựng
+- Nhập từ thủ công hoặc tải dữ liệu từ `tu-vung-TOCFL.csv`.
+- Hỗ trợ dữ liệu phân cách bằng dấu `|` hoặc tab.
+- Tìm kiếm chữ Hán, pinyin và nghĩa tiếng Việt.
 - Lọc theo chủ đề, cấp độ và trạng thái ghi nhớ.
-- Thêm từ thủ công hoặc nhập danh sách dạng văn bản.
+- Lưu trạng thái từ đã thuộc trên trình duyệt.
 
-### Luyện tập
-- **Flashcard:** lật thẻ để xem pinyin, nghĩa và ví dụ; tự đánh dấu đã thuộc hoặc chưa thuộc.
+### 2. Luyện tập
+- **Flashcard:** lật thẻ để xem pinyin, nghĩa và ví dụ.
 - **Trắc nghiệm:** chọn nghĩa hoặc đáp án phù hợp.
-- **Gõ chữ Hán:** nhập chữ phồn thể dựa trên nghĩa tiếng Việt, có gợi ý theo từng bước.
-- **Nghe chọn:** nghe phát âm tiếng Trung rồi chọn đáp án.
-- Có thể đặt thời gian cho mỗi câu ở những chế độ có hỗ trợ.
+- **Gõ chữ Hán:** nhập chữ phồn thể từ nghĩa tiếng Việt, có gợi ý.
+- **Nghe chọn:** nghe phát âm từ vựng rồi chọn nghĩa.
+- Có bộ đếm thời gian tùy chọn cho các chế độ hỗ trợ.
 
-### Ôn tập ngắt quãng và tiến độ
-- Lịch ôn được điều chỉnh theo kết quả trả lời.
-- Từ trả lời sai được ưu tiên đưa trở lại lịch ôn sớm.
-- Theo dõi số từ đã thuộc và lịch sử luyện tập.
+### 3. Ôn tập và thống kê
+- Lịch ôn ngắt quãng lưu theo từng từ.
+- Câu trả lời sai được lên lịch ôn sớm hơn.
+- Theo dõi số từ đã ghi nhớ và lịch sử luyện tập.
 
-### AI học tập
-Khi kết nối backend, ứng dụng có thể yêu cầu tạo:
-- Bài đọc và câu hỏi đọc hiểu.
-- Bài nghe dạng hội thoại/văn bản và câu hỏi.
-- Bộ câu hỏi trắc nghiệm độc lập.
-- Mini đề luyện tổng hợp.
+### 4. AI học tập
+AI Studio có bốn dạng nội dung:
+- **Bài đọc:** đoạn đọc và câu hỏi đọc hiểu.
+- **Bài nghe:** lời thoại và câu hỏi nghe hiểu.
+- **Trắc nghiệm:** câu hỏi ngôn ngữ độc lập.
+- **Đề tổng hợp:** kết hợp nghe, đọc và ngôn ngữ.
 
-Có thể tùy chỉnh cấp độ, chủ đề, độ dài, số câu, dạng câu hỏi, phạm vi từ vựng và hướng dẫn bổ sung. Nội dung AI tạo ra là tài liệu luyện tập tham khảo, không phải đề thi TOCFL chính thức.
+Bài đã lưu được đưa vào **Bài tập**, nơi có thể xem trước, làm lại, lọc kho câu hỏi, tạo đề ngẫu nhiên từ nội dung đã lưu và xem lịch sử làm bài.
 
-## Phím tắt trên máy tính
+Trong phiên làm bài tập trung:
+- Đáp án không hiện trong lúc đang làm.
+- Có thể chuyển câu, đánh dấu câu và nộp bài.
+- Sau khi nộp, phần kết quả hiển thị lựa chọn của người học, đáp án đúng và giải thích nếu dữ liệu AI có cung cấp.
+- Bản dịch/giải thích có thể bật hoặc tắt ở màn hình kết quả.
+
+**Lưu ý về bài nghe:** backend hiện tạo lời thoại dạng văn bản (không tạo tệp MP3/WAV). Trình duyệt đọc lời thoại bằng Web Speech API với ngôn ngữ `zh-TW`. Vì vậy chất lượng giọng, khả năng phát và tua chỉ phụ thuộc trình duyệt, hệ điều hành và giọng tiếng Trung được cài đặt. Nếu không nghe được, hãy thử Chrome/Edge mới nhất, kiểm tra âm lượng và cài giọng đọc tiếng Trung phồn thể/Đài Loan trong hệ điều hành. Thanh tua là ước lượng theo văn bản, không phải thời gian của một tệp âm thanh thật.
+
+Nội dung do AI tạo là tài liệu luyện tập tham khảo, không phải đề thi TOCFL chính thức.
+
+## Phím tắt
 
 | Phím | Tác vụ |
 |---|---|
-| `1–4` | Chọn đáp án trong câu hỏi trắc nghiệm/nghe chọn |
-| `Enter` | Lật flashcard; kiểm tra câu gõ chữ Hán; hoặc sang câu tiếp theo sau khi trả lời sai |
+| `1–4` | Chọn đáp án trong phiên trắc nghiệm/nghe chọn |
+| `Enter` | Kiểm tra chữ Hán hoặc chuyển câu sau khi đã trả lời sai |
 | `Space` | Lật flashcard |
-| `← / →` | Lùi hoặc chuyển flashcard |
-| `1 / 2` | Đánh dấu flashcard chưa thuộc / đã thuộc (sau khi lật thẻ) |
-| `S` | Phát âm từ hiện tại |
+| `← / →` | Chuyển flashcard |
+| `1 / 2` | Đánh dấu flashcard chưa thuộc / đã thuộc (sau khi lật) |
+| `S` | Phát âm từ hiện tại trong chế độ luyện từ |
 | `H` | Mở gợi ý trong chế độ gõ chữ Hán |
 | `Esc` | Thoát phiên luyện tập (có xác nhận) |
+| `A–D` | Chọn đáp án trong phiên AI tập trung |
+| `← / →`, `Enter` | Di chuyển câu trong phiên AI |
+| `F` | Đánh dấu/bỏ đánh dấu câu trong phiên AI |
 
-Phím tắt không can thiệp khi đang nhập nội dung vào ô văn bản, ngoại trừ `Enter` để kiểm tra câu trả lời trong ô gõ chữ Hán.
+Phím tắt không can thiệp khi con trỏ đang ở ô nhập liệu.
 
-## Chạy ứng dụng
+## Sử dụng ứng dụng
 
-### Cách nhanh: GitHub Pages
-Mở đường dẫn ứng dụng ở đầu README. Trình duyệt tải giao diện và file từ vựng CSV trực tiếp từ GitHub Pages.
+### GitHub Pages
+Mở liên kết ứng dụng ở đầu README. Trang sẽ tải giao diện và CSV từ GitHub Pages.
 
-### Chạy trên máy tính
-Do ứng dụng tải CSV bằng `fetch()`, hãy chạy qua máy chủ web cục bộ thay vì mở trực tiếp file `index.html`.
-
-Ví dụ với Python:
+### Chạy cục bộ
+Không mở trực tiếp `index.html` bằng `file://`, vì trình duyệt có thể chặn việc tải CSV bằng `fetch()`. Chạy máy chủ web cục bộ:
 
 ```bash
 python -m http.server 8000
 ```
 
-Sau đó mở http://localhost:8000.
+Sau đó truy cập http://localhost:8000.
+
+Không cần framework, package manager, build step hoặc bundler.
 
 ## Cấu trúc repository
 
 ```text
 .
-├── index.html             # Cấu trúc trang và logic ứng dụng
-├── style.css              # Toàn bộ giao diện, responsive và theme sáng/tối
-├── scripts/
-│   └── check-contrast.cjs # Kiểm tra tương phản các token màu
-├── tu-vung-TOCFL.csv      # Dữ liệu từ vựng
-├── worker.js              # Backend Cloudflare Workers
-├── wrangler.toml          # Cấu hình triển khai Worker
-└── AI_BACKEND_SETUP.md    # Hướng dẫn cấu hình backend AI
+├── index.html                 # Giao diện và logic ứng dụng
+├── style.css                  # Giao diện responsive, theme sáng/tối
+├── tu-vung-TOCFL.csv           # Dữ liệu từ vựng
+├── worker.js                  # Cloudflare Worker tạo học liệu AI
+├── wrangler.toml               # Cấu hình triển khai Worker
+├── AI_BACKEND_SETUP.md         # Hướng dẫn cấu hình backend
+└── scripts/
+    └── check-contrast.cjs      # Kiểm tra tương phản màu
 ```
 
-## Kiểm tra tương phản màu
+## AI backend
 
-Chạy `node scripts/check-contrast.cjs` để tính tỷ lệ tương phản của các cặp chữ/nền và hai đầu gradient chính. Script chỉ phục vụ kiểm tra phát triển, không tham gia build hay chạy ứng dụng.
+AI Studio cần một Cloudflare Worker riêng. Frontend gọi Worker qua URL được lưu trong trình duyệt. Backend hiện dùng **Cloudflare Workers AI** với binding `AI` và model `@cf/zai-org/glm-4.7-flash`.
 
-## Cấu hình AI backend
+### Triển khai
+1. Tạo hoặc mở Cloudflare Worker.
+2. Triển khai nội dung `worker.js`.
+3. Trong Worker Settings → Bindings, thêm Workers AI binding tên chính xác là `AI`.
+4. Deploy lại Worker.
+5. Mở AI học tập trong ứng dụng, nhập URL Worker và chọn **Kiểm tra kết nối**.
 
-Các chức năng AI cần backend riêng. Không đặt thông tin bí mật hoặc API key trong `index.html`, `style.css` hay file CSV.
+Kiểm tra trực tiếp bằng:
 
-Backend hiện được viết cho **Cloudflare Workers AI**, dùng binding `AI` và model `@cf/zai-org/glm-4.7-flash`.
+```text
+GET https://TEN-WORKER.workers.dev/api/health
+```
 
-1. Tạo Cloudflare Worker và triển khai nội dung `worker.js`.
-2. Bật Workers AI và thêm binding có tên `AI` cho Worker theo cấu hình Cloudflare.
-3. Kiểm tra endpoint:
+Phản hồi thành công cần có `ok: true` và `configured: true`.
 
-   ```
-   GET https://TEN-WORKER.workers.dev/api/health
-   ```
-
-   Phản hồi cần có `ok: true` và `configured: true`.
-4. Trong ứng dụng, mở mục **AI học tập**, nhập URL Worker và kiểm tra kết nối.
-
-Các endpoint được hỗ trợ:
+### Endpoint
 
 | Phương thức | Endpoint | Chức năng |
 |---|---|---|
-| GET | `/api/health` | Kiểm tra backend |
+| GET | `/api/health` | Kiểm tra Worker và binding AI |
 | POST | `/api/generate/reading` | Tạo bài đọc |
-| POST | `/api/generate/listening` | Tạo bài nghe |
-| POST | `/api/generate/quiz` | Tạo bộ câu hỏi |
-| POST | `/api/generate/exam` | Tạo mini đề tổng hợp |
+| POST | `/api/generate/listening` | Tạo bài nghe dạng lời thoại |
+| POST | `/api/generate/quiz` | Tạo câu hỏi độc lập |
+| POST | `/api/generate/exam` | Tạo đề tổng hợp |
 
-Xem [AI_BACKEND_SETUP.md](./AI_BACKEND_SETUP.md) để biết cấu hình và ví dụ request/response chi tiết.
+Worker nhận cấp độ, chủ đề, hướng dẫn và danh sách từ vựng. Phạm vi dữ liệu từ vựng trên giao diện ánh xạ như sau:
 
-## Định dạng dữ liệu từ vựng
+| Lựa chọn | Giá trị cột cấp độ trong CSV |
+|---|---|
+| `1` | `Novice 1` |
+| `2` | `Novice 2` |
+| `A1` | `Level 1` |
+| `A2` | `Level 2` |
+| `B1` | `Level 3` |
+| `B2` | `Level 4` |
 
-Mỗi dòng có thể dùng dấu gạch đứng `|` hoặc tab, theo thứ tự:
+Số câu mặc định ở Worker: bài đọc 5, bài nghe 5, trắc nghiệm 10 và đề tổng hợp 20 (5 nghe, 5 đọc, 10 ngôn ngữ). Đây là cấu trúc luyện tập do ứng dụng yêu cầu, không phải cấu trúc bảo đảm giống đề thi chính thức.
+
+Xem [AI_BACKEND_SETUP.md](./AI_BACKEND_SETUP.md) để biết thêm ví dụ request/response và hướng dẫn triển khai.
+
+## Định dạng CSV từ vựng
+
+Mỗi dòng gồm các cột theo thứ tự:
 
 ```text
 Từ tiếng Trung | Pinyin | Loại từ | Nghĩa tiếng Việt | Ví dụ | Ghi chú | Chủ đề | Cấp độ
@@ -123,30 +148,42 @@ Từ tiếng Trung | Pinyin | Loại từ | Nghĩa tiếng Việt | Ví dụ | G
 Ví dụ:
 
 ```text
-機車 | jīchē | danh từ | xe máy | 我騎機車去學校。 | | 交通 | A1
+機車 | jīchē | danh từ | xe máy | 我騎機車去學校。 | | 交通 | Level 1
 ```
 
-Nên dùng chữ phồn thể Đài Loan để phù hợp mục tiêu học tập của ứng dụng.
+Nên dùng chữ phồn thể Đài Loan. Cột cấp độ cần khớp chính xác với các giá trị được ánh xạ ở bảng trên để AI lấy đúng nhóm từ.
 
-## Giao diện sáng/tối
+## Lưu trữ và quyền riêng tư
 
-- Giao diện mặc định tự theo chế độ sáng/tối của hệ điều hành.
-- Nút ở cuối thanh điều hướng cho phép chọn thủ công; lựa chọn được lưu trong `localStorage` bằng key `cn_theme` (`light` hoặc `dark`).
-- Chọn lại theo hệ điều hành bằng cách xóa giá trị `cn_theme` trong localStorage.
+Ứng dụng lưu dữ liệu học tập trong `localStorage` của trình duyệt hiện tại, không tự đồng bộ giữa thiết bị hoặc trình duyệt.
 
-## Lưu trữ dữ liệu và quyền riêng tư
+Một số khóa lưu trữ chính:
 
-- Từ vựng đã nhập, trạng thái học và lịch sử luyện tập được lưu trong `localStorage` của trình duyệt trên thiết bị hiện tại.
-- Dữ liệu này không tự đồng bộ giữa các trình duyệt hoặc thiết bị.
-- Backend AI nhận nội dung yêu cầu và danh sách từ vựng được gửi lên để tạo học liệu.
-- Không nhập thông tin cá nhân nhạy cảm vào phần yêu cầu AI.
+- `cn_w`: từ vựng và trạng thái ôn tập.
+- `cn_h`: lịch sử luyện từ.
+- `cn_cfg`: thiết lập luyện tập.
+- `cn_theme`: giao diện sáng/tối.
+- `cn_worker_url`: URL Cloudflare Worker.
+- `cn_ai_saved`: bài AI đã lưu.
+- `cn_ai_attempts`: lịch sử làm bài AI.
+- `cn_ai_scope`: phạm vi từ vựng AI đã chọn.
 
-## Ghi chú
+Backend nhận yêu cầu tạo bài và danh sách từ vựng được gửi từ trình duyệt. Không nhập thông tin cá nhân nhạy cảm vào phần hướng dẫn AI.
 
-- Phát âm sử dụng Web Speech API của trình duyệt; giọng đọc và chất lượng phát âm tùy thuộc thiết bị, hệ điều hành và giọng tiếng Trung được cài đặt.
-- Backend công khai cần có giới hạn tần suất và biện pháp chống lạm dụng phù hợp trước khi mở rộng sử dụng.
-- Hạn mức Workers AI phụ thuộc gói Cloudflare và chính sách hiện hành.
+Không đưa API key hoặc thông tin bí mật vào `index.html`, `style.css`, CSV hay repository công khai. Worker hiện dùng binding Workers AI, không cần nhúng Gemini API key vào frontend.
+
+## Kiểm tra mã nguồn
+
+- Kiểm tra cú pháp JavaScript trong `index.html` trước khi cập nhật.
+- Kiểm tra cú pháp Worker trước khi triển khai.
+- Chạy kiểm tra tương phản bằng:
+
+```bash
+node scripts/check-contrast.cjs
+```
+
+Các kiểm tra tĩnh không thay thế cho việc thử trực tiếp trên trình duyệt. Sau khi thay đổi, nên kiểm tra các luồng: tải CSV, luyện từ, tạo/lưu bài AI, xem bài, làm/nộp bài, xem lịch sử và phát lời thoại nghe.
 
 ## Đóng góp
 
-Có thể tạo Issue để báo lỗi hoặc đề xuất tính năng. Khi gửi thay đổi, vui lòng giữ dữ liệu từ vựng, logic ôn tập và trải nghiệm trên điện thoại hoạt động ổn định.
+Tạo Issue để báo lỗi hoặc đề xuất tính năng. Khi thay đổi mã nguồn, cần giữ tương thích dữ liệu `localStorage`, khả năng chạy trên GitHub Pages và trải nghiệm trên điện thoại.
