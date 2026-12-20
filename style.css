@@ -676,3 +676,39 @@ button:active:not(:disabled){transform:translateY(1px)}
   .ai-backend-row{flex-direction:column;align-items:stretch}
   .ai-backend-row button{width:100%}
 }
+
+
+/* =========================================================
+   AI FOCUS MODE — HIDE GLOBAL NAV
+   Chỉ giữ lại giao diện câu hỏi và các điều khiển của phiên làm bài.
+   ========================================================= */
+body.ai-focus-mode > main > header,
+body.ai-focus-mode > #nav,
+body.ai-focus-mode #v::before{
+  display:none !important;
+}
+body.ai-focus-mode > main{
+  width:100%;
+  max-width:1180px;
+  min-height:100vh;
+  margin:0 auto;
+  padding:clamp(12px,3vw,30px) clamp(12px,3vw,28px) 36px;
+}
+body.ai-focus-mode #v{
+  width:100%;
+  max-width:900px;
+  margin:0 auto;
+}
+body.ai-focus-mode .focus-work{
+  margin:0;
+  min-height:calc(100vh - 60px);
+}
+@media(max-width:760px){
+  body.ai-focus-mode > main{
+    padding:12px 10px calc(18px + env(safe-area-inset-bottom,0px));
+  }
+  body.ai-focus-mode .focus-work{
+    min-height:calc(100vh - 30px);
+    padding:14px 10px;
+  }
+}
