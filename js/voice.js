@@ -151,7 +151,8 @@ window.addEventListener("pagehide",()=>{
  for(const value of AI_TTS_URLS.values())if(typeof value==="string")URL.revokeObjectURL(value);
  AI_TTS_URLS.clear();
 });
-\n/* Stop always invalidates queued callbacks. Returns whether synthesis was busy. */
+
+/* Stop always invalidates queued callbacks. Returns whether synthesis was busy. */
 function stopLessonAudio(){
  AI_TTS_TOKEN++;
  if(AI_TTS_AUDIO){try{AI_TTS_AUDIO.pause();AI_TTS_AUDIO.currentTime=0}catch(e){}AI_TTS_AUDIO=null}
