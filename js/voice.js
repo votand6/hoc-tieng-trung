@@ -25,7 +25,7 @@ async function getChineseVoice(){
 }
 
 function splitSpeechSentences(text){
- return String(text||'').replace(/\\s+/g,' ').trim()
+ return String(text||'').replace(/\s+/g,' ').trim()
   .split(/(?<=[。！？!?；;，,])/u).map(s=>s.trim()).filter(Boolean);
 }
 function speechStatus(message){
@@ -69,7 +69,7 @@ function say(t){
   const result=await getChineseVoice();
   if(!result.voice){alert('Thiết bị chưa có giọng đọc tiếng Trung. Hãy cài thêm giọng Mandarin/Chinese trong cài đặt giọng nói rồi thử lại.');return}
   const text=String(t||'');if(!text)return;
-  const clean=text.length<14?text.replace(/\\(.*?\\)/g,'').split('/')[0]:text;
+  const clean=text.length<14?text.replace(/\(.*?\)/g,'').split('/')[0]:text;
   stopLessonAudio();AI_SPEECH_VOICE=result.voice;
   AI_SPEECH_TEXT=clean;AI_SPEECH_PARTS=splitSpeechSentences(clean);AI_SPEECH_RATE=.8;
   const token=AI_SPEECH_TOKEN;speakSpeechPart(0,token);
