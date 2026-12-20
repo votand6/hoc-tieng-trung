@@ -357,8 +357,8 @@ function previewQuestionHTML(q,i){
 function contextQuestions(item,kind){
  const d=item?.result||{};
  if(item.kind!=='exam')return item.kind===kind?collectAIQuestions(item):[];
- const section=kind==='reading'?d.reading:d.listening,list=section?.questions||[],audio=kind==='listening'?(d.listening?.audioScript||[]).map(x=>x.text||'').join('。'):'';
- return list.filter(q=>Array.isArray(q.options)&&q.options.length>=2).map((q,i)=>({question:q.question||q.q||'',translationVi:q.translationVi||q.vietnameseTranslation||'',translation:q.translation||'',options:q.options,answer:Number(q.answer??q.a??0),explanationVi:q.explanationVi||'',explanation:q.explanation||'',section:kind==='reading'?'Đọc hiểu':'Nghe hiểu',index:i,sourceId:item.id,audioText:audio}));
+ const section=kind==='reading'?d.reading:d.listening,list=section?.questions||[],audio=kind==='listening'?audioScriptText(d.listening?.audioScript,d.listening?.fullText):'';
+ return list.filter(q=>Array.isArray(q.options)&&q.options.length>=2).map((q,i)=>({question:q.question||q.q||'',translationVi:q.translationVi||q.vietnameseTranslation||'',translation:q.translation||'',options:q.options,answer:answerIndex(q.answer??q.a,q.options),explanationVi:q.explanationVi||'',explanation:q.explanation||'',section:kind==='reading'?'Đọc hiểu':'Nghe hiểu',index:i,sourceId:item.id,audioText:audio}));
 }
 function standaloneQuestions(item){
  const d=item?.result||{},out=[];
