@@ -30,33 +30,47 @@ function makePrompt(kind, body, words) {
   if (kind === "quiz") return common + "\nTạo câu hỏi kiểm tra từ vựng, đa dạng nghĩa và ngữ cảnh, không cần bài đọc. JSON: {title,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation,targetWord}]} Có " + count + " câu hỏi.";
   return common + "\nTạo đề tổng hợp gồm bài đọc, hội thoại và câu hỏi. JSON: {title,reading:{text,pinyin,translation},listening:{dialogue:[{speaker,text,pinyin,translation}]},usedWords:[...],extraWords:[...],questions:[{section,question,translation,options:[4 lựa chọn],answer:0,explanation}]} Có " + count + " câu hỏi.";
 }
-async function callGemini(env, prompt) {
-  if (!env.GEMINI_API_KEY) throw new Error("Thiếu GEMINI_API_KEY trong Cloudflare Worker Secrets.");
-  // Gemini 2.5 Flash đã ngừng khả dụng cho người dùng mới.
-  const model = "gemini-3.5-flash-lite";
-  const url = "https://generativelanguage.googleapis.com/v1beta/interactions";
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},
-    body: JSON.stringify({model, input:prompt})
-  });
-  const raw = await response.text();
-  if (!response.ok) {
-    let detail = raw;
-    try { detail = JSON.parse(raw).error?.message || raw; } catch {}
-    throw new Error("Gemini Interactions API (" + response.status + "): " + detail.slice(0,500));
+async function callCloudflareAI(env, prompt) {
+  if (!env.AI || typeof env.AI.run !== "function") {
+    throw new Error("Chưa bật Workers AI binding. Hãy kiểm tra mục AI trong wrangler.toml và Cloudflare Worker Settings.");
   }
-  const data = JSON.parse(raw);
-  const text = (data.steps || [])
-    .filter(step => step.type === "model_output")
-    .flatMap(step => step.content || [])
-    .filter(part => part.type === "text" && typeof part.text === "string")
-    .map(part => part.text)
-    .join("\n").trim();
-  if (!text) throw new Error("Gemini không trả về nội dung văn bản; trạng thái: " + (data.status || "không rõ") + ".");
+  const model = "@cf/zai-org/glm-4.7-flash";
+  let output;
+  try {
+    output = await env.AI.run(model, {
+      messages: [
+        { role: "system", content: "Bạn là trợ lý tạo học liệu tiếng Hoa Đài Loan. Làm đúng yêu cầu và chỉ trả về JSON hợp lệ, không Markdown, không giải thích bên ngoài JSON." },
+        { role: "user", content: prompt }
+      ],
+      temperature: 0.35,
+      max_tokens: 4096
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error("Cloudflare Workers AI: " + detail.slice(0, 500));
+  }
+
+  let text = "";
+  if (typeof output === "string") text = output;
+  else if (typeof output?.response === "string") text = output.response;
+  else if (typeof output?.choices?.[0]?.message?.content === "string") text = output.choices[0].message.content;
+  else if (typeof output?.result?.response === "string") text = output.result.response;
+  else if (Array.isArray(output?.content)) {
+    text = output.content.filter(part => part && typeof part.text === "string").map(part => part.text).join("\n");
+  }
+
+  text = text.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+  if (!text) {
+    throw new Error("Workers AI không trả về nội dung văn bản theo định dạng mong đợi.");
+  }
   try {
     return JSON.parse(text);
   } catch {
+    const first = text.indexOf("{");
+    const last = text.lastIndexOf("}");
+    if (first >= 0 && last > first) {
+      try { return JSON.parse(text.slice(first, last + 1)); } catch {}
+    }
     throw new Error("AI trả về JSON không hợp lệ. Hãy thử tạo lại.");
   }
 }
@@ -65,7 +79,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null,{headers:CORS_HEADERS});
     if (url.pathname === "/api/health" && request.method === "GET")
-      return json({ok:true,service:"hoc-tieng-trung-ai",provider:"Gemini",configured:Boolean(env.GEMINI_API_KEY)});
+      return json({ok:true,service:"hoc-tieng-trung-ai",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI)});
     if (!url.pathname.startsWith("/api/generate/")) return json({error:"Không tìm thấy endpoint."},404);
     if (request.method !== "POST") return json({error:"Chỉ hỗ trợ POST."},405);
     try {
@@ -75,8 +89,8 @@ export default {
       if (JSON.stringify(body).length > 12000) return json({error:"Yêu cầu quá lớn. Hãy giảm số từ hoặc nội dung hướng dẫn."},413);
       const words = normalizeWords(body.vocabulary);
       if (!words.length) return json({error:"Chưa nhận được từ vựng hợp lệ. Hãy chọn hoặc tải CSV trước."},400);
-      const result = await callGemini(env,makePrompt(kind,body,words));
-      return json({ok:true,type:kind,result,meta:{inputWords:words.length,model:"gemini-3.5-flash-lite"}});
+      const result = await callCloudflareAI(env,makePrompt(kind,body,words));
+      return json({ok:true,type:kind,result,meta:{inputWords:words.length,model:"@cf/zai-org/glm-4.7-flash"}});
     } catch(error) {
       return json({error:error instanceof Error ? error.message : "Lỗi máy chủ không xác định."},500);
     }
