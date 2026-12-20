@@ -20,3 +20,12 @@ ALLOWED_ORIGIN = "https://votand6.github.io"
 # binding = "AUDIO"
 # bucket_name = "hoc-tieng-trung-audio"
 
+# Approximate TTS abuse protection: 30 requests / 60 seconds per IP, per Cloudflare location.
+# Change namespace_id if this numeric ID is already used by another rate-limit binding in your account.
+[[ratelimits]]
+name = "TTS_LIMITER"
+namespace_id = "20261221"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
