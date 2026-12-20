@@ -13,4 +13,4 @@ database_id = "34fe70c9-e812-461c-b6ea-310b98e08056"
 
 [vars]
 AZURE_TTS_REGION = "southeastasia"
-ALLOWED_ORIGIN = "https://votand6.github.io"
+ALLOWED_ORIGIN = "https://votand6.github.io"\n\n# Optional persistent cache (create the R2 bucket first, then uncomment):\n# [[r2_buckets]]\n# binding = "AUDIO"\n# bucket_name = "hoc-tieng-trung-audio"
