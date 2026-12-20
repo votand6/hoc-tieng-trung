@@ -103,3 +103,12 @@ nav button.on{background:var(--nav-active-bg);color:var(--nav-text);font-weight:
 --green-ink:#c7f6a4;--blue-ink:#a8e2ff;--orange-ink:#ffd08a;--purple-ink:#dfbdff;--red-ink:#ffc0c0;--teal-ink:#a5f2e7;--yellow-bg:#493a17;--yellow-ink:#fde68a;--shadow:0 8px 24px rgba(0,0,0,.22);--shadow-soft:0 3px 12px rgba(0,0,0,.18);--edge-shadow:rgba(0,0,0,.35)}
 :root[data-theme=light]{color-scheme:light;--bg:#f7fafc;--sidebar:#fff;--card:#fff;--line:#1a1a1a;--soft:#edf2f7;--track:#e2e8f0;--ink:#1a202c;--mut:#64748b;--nav-active-bg:#eefae5;
 --green-soft:#e8f8dc;--blue-soft:#e1f4ff;--orange-soft:#fff0d8;--purple-soft:#f2e7ff;--red-soft:#fee2e2;--teal-soft:#d7f8f1;--green-ink:#285400;--blue-ink:#075b85;--orange-ink:#874800;--purple-ink:#6420a0;--red-ink:#991b1b;--teal-ink:#08675e;--yellow-bg:#fef3c7;--yellow-ink:#92400e;--shadow:0 8px 24px rgba(26,32,44,.07);--shadow-soft:0 3px 12px rgba(26,32,44,.06);--edge-shadow:rgba(26,32,44,.18)}
+
+/* Optional HOT tile and compact stat icon medallions */
+.practice-tile[data-mode=hot]{--tile-bg:linear-gradient(135deg,var(--hot-a),var(--hot-b));--tile-edge:var(--red-edge)}
+.practice-tile[data-mode=hot]:after{position:absolute;top:12px;right:12px;padding:3px 8px;border-radius:var(--pill);background:var(--red);color:var(--white);content:"HOT";font-size:10px;font-weight:900}
+.stat-card:before{display:grid;width:38px;height:38px;place-items:center;margin-bottom:8px;border-radius:50%;background:var(--stat-bg);color:var(--black);font-size:19px;font-weight:950}
+.stat-card.stat-blue{--stat-bg:var(--blue)}.stat-card.stat-blue:before{content:"Σ"}
+.stat-card.stat-green{--stat-bg:var(--green)}.stat-card.stat-green:before{content:"✓"}
+.stat-card.stat-orange{--stat-bg:var(--orange)}.stat-card.stat-orange:before{content:"…"}
+.stat-card.stat-purple{--stat-bg:var(--purple)}.stat-card.stat-purple:before{content:"%"}
