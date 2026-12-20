@@ -7,6 +7,7 @@
 <header><div class=logo>學</div><h1>Học tiếng Trung</h1><span id=cnt></span></header>
 <div id="v"></div></main>
 <nav id="nav" aria-label="Điều hướng"></nav>
+<script src="js/voice.js"></script>
 <script>
 const $=s=>document.querySelector(s),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function ld(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
@@ -17,7 +18,7 @@ const TABS={home:'Tổng quan',list:'Từ vựng',card:'Luyện tập',read:'AI 
 const MODES={zh2vi:'Hán → Việt',vi2zh:'Việt → Hán',listen:'Nghe → nghĩa',py:'Pinyin',match:'Nối từ',listenpick:'Nghe chọn',fill:'Điền từ'};
 const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const normPy=t=>String(t||'').toLowerCase().trim().replace(/u:/g,'v').replace(/[üǖǘǚǜ]/g,'v').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zv]/g,'');
-const say=t=>{try{t=String(t);if(t.length<14)t=t.replace(/\(.*?\)/g,'').split('/')[0];speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.8;speechSynthesis.speak(u)}catch(e){}};
+
 const zh=w=>(w.ex||'').split(/[（(]/)[0].trim(),vi=w=>((w.ex||'').match(/[（(](.*)[)）]/)||[])[1]||'';
 const fl=w=>(!cfg.tp||w.tp==cfg.tp)&&(!cfg.lv||w.lv==cfg.lv),pool=()=>sh(W.filter(w=>fl(w)&&(cfg.f=='all'||(cfg.f=='k')==!!w.k))).slice(0,cfg.n);
 const CSV='tu-vung-TOCFL.csv';let MSG='';
@@ -291,38 +292,6 @@ function lessonTranslation(d){
  return v&&v!==zh?v:'Chưa có bản dịch cho bài này';
 }
 let AI_SPEECH_TEXT='',AI_SPEECH_OFFSET=0,AI_SPEECH_STARTED=0,AI_SPEECH_RATE=1,AI_SPEECH_TIMER=null,AI_SPEECH_PAUSED=false;
-function stopLessonAudio(){
- try{if('speechSynthesis'in window)window.speechSynthesis.cancel()}catch(e){}
- clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=null;AI_SPEECH_TEXT='';AI_SPEECH_OFFSET=0;AI_SPEECH_PAUSED=false;
-}
-function speechDuration(){return Math.max(1,Math.ceil(AI_SPEECH_TEXT.length/(7*AI_SPEECH_RATE)))}
-function speechPosition(){return Math.min(speechDuration(),AI_SPEECH_OFFSET/(7*AI_SPEECH_RATE)+(AI_SPEECH_STARTED?((Date.now()-AI_SPEECH_STARTED)/1000):0))}
-function audioPlayerHTML(text){
- const t=String(text||'').trim();AI_SPEECH_TEXT=t;if(!t)return '<p class=mut>Không có lời thoại để phát. Hãy tạo lại bài nghe.</p>';
- const sec=Math.max(1,Math.ceil(t.length/7));
- return '<div class="ai-audio-player" data-audio-player data-audio-text="'+E(t)+'"><div class=ai-audio-controls><button data-a=audio-play>▶ Phát lời thoại</button><button data-a=audio-pause>Ⅱ Tạm dừng</button><button data-a=audio-stop>■ Dừng</button><select data-audio-rate aria-label="Tốc độ"><option value=.8>0.8x</option><option value=1 selected>1.0x</option><option value=1.2>1.2x</option></select><span class=ai-audio-status data-audio-status role=status aria-live=polite>Giọng đọc zh-TW của trình duyệt</span></div><input data-audio-seek type=range min=0 max='+sec+' value=0 step=1 aria-label="Tua lời thoại"><div class=ai-audio-time><span data-audio-current>00:00</span><span data-audio-duration>'+formatAITime(sec*1000)+'</span></div></div>';
-}
-function startLessonAudio(from=0,text=AI_SPEECH_TEXT,player=null){
- const content=String(text||'').trim();
- if(!content){const status=player?.querySelector('[data-audio-status]')||document.querySelector('[data-audio-status]');if(status)status.textContent='Bài này chưa có lời thoại.';return}
- if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){const status=player?.querySelector('[data-audio-status]')||document.querySelector('[data-audio-status]');if(status)status.textContent='Trình duyệt không hỗ trợ phát giọng đọc.';return}
- AI_SPEECH_TEXT=content;window.speechSynthesis.cancel();clearInterval(AI_SPEECH_TIMER);
- AI_SPEECH_OFFSET=Math.max(0,Math.min(AI_SPEECH_TEXT.length-1,from));AI_SPEECH_RATE=+(document.querySelector('[data-audio-rate]')?.value||1);
- const u=new SpeechSynthesisUtterance(AI_SPEECH_TEXT.slice(AI_SPEECH_OFFSET));u.lang='zh-TW';u.rate=AI_SPEECH_RATE;
- u.onboundary=e=>{if(e.charIndex!=null){AI_SPEECH_OFFSET=from+e.charIndex;AI_SPEECH_STARTED=Date.now()}};
- u.onend=()=>{clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=null;AI_SPEECH_STARTED=0;AI_SPEECH_OFFSET=AI_SPEECH_TEXT.length;const status=player?.querySelector('[data-audio-status]')||document.querySelector('[data-audio-status]');if(status)status.textContent='Đã phát xong.';updateAudioUI()};
- u.onerror=e=>{clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=null;const status=player?.querySelector('[data-audio-status]')||document.querySelector('[data-audio-status]');if(status)status.textContent='Không phát được giọng đọc ('+(e.error||'lỗi trình duyệt')+'). Hãy thử trình duyệt khác hoặc kiểm tra giọng tiếng Trung.'};
- const status=player?.querySelector('[data-audio-status]')||document.querySelector('[data-audio-status]');if(status)status.textContent='Đang phát lời thoại…';
- AI_SPEECH_STARTED=Date.now();AI_SPEECH_PAUSED=false;window.speechSynthesis.speak(u);
- clearInterval(AI_SPEECH_TIMER);AI_SPEECH_TIMER=setInterval(updateAudioUI,250);
-}
-function updateAudioUI(){
- const slider=document.querySelector('[data-audio-seek]');if(!slider)return;
- const dur=speechDuration(),pos=AI_SPEECH_PAUSED?AI_SPEECH_OFFSET/(7*AI_SPEECH_RATE):speechPosition();
- slider.max=dur;slider.value=Math.min(dur,pos);
- const c=document.querySelector('[data-audio-current]');if(c)c.textContent=formatAITime(pos*1000);
- const d=document.querySelector('[data-audio-duration]');if(d)d.textContent=formatAITime(dur*1000);
-}
 function passageHTML(d){
  const txt=d.contentZh||d.text||d.fullText||'';
  return '<div class="ai-document-passage"><h3>'+E(d.title||'Nội dung')+'</h3><div class=ai-passage>'+E(txt)+'</div>'+(AI_TRANSLATIONS?'<details open><summary>Pinyin và bản dịch</summary><p>'+E(d.pinyin||'Chưa có pinyin')+'</p><p>'+E(lessonTranslation(d))+'</p></details>':'')+'</div>';
