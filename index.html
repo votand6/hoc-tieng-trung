@@ -254,7 +254,7 @@ function passageHTML(d){
 }
 function audioHTML(lines){
  if(!Array.isArray(lines))return '';
- return '<div class="card text-left"><h3>Lời thoại</h3>'+lines.map(x=>'<div class=ai-line><div><b>'+E(x.speaker||'')+'</b><p>'+E(x.text||'')+'</p><p class=mut>'+E(x.pinyin||'')+'</p><p class=mut>'+(AI_TRANSLATIONS?E(x.translation||''):'')+'</p></div><button data-say="'+E(x.text||'')+'">🔊</button></div>').join('')+'</div>';
+ return '<div class="card text-left"><h3>Audio · '+lines.length+' lượt thoại</h3>'+lines.map(x=>'<div class=ai-line><div><b>'+E(x.speaker||'')+'</b>'+(AI_TRANSLATIONS?'<p>'+E(x.text||'')+'</p><p class=mut>'+E(x.pinyin||'')+'</p><p class=mut>'+E(x.translation||'')+'</p>':'')+'</div><button data-say="'+E(x.text||'')+'">▶ Nghe</button></div>').join('')+'</div>';
 }
 function resultHTML(){
  const d=R.result;if(!d)return '';
