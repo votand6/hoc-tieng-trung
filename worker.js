@@ -5,7 +5,7 @@ const CORS_HEADERS = {
   "Content-Type": "application/json; charset=utf-8"
 };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: CORS_HEADERS });
-const clean = (v, n = 500) => typeof v === "string" ? v.trim().slice(0, n) : "";\n
+const clean = (v, n = 500) => typeof v === "string" ? v.trim().slice(0, n) : "";
 /* ---------------- Azure Neural TTS ---------------- */
 const TTS_VOICES = ["zh-TW-HsiaoChenNeural", "zh-TW-YunJheNeural"];
 const xmlEsc = value => String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
