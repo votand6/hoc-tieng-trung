@@ -101,6 +101,21 @@ Không cần framework, package manager, build step hoặc bundler. Các tệp t
     └── check-contrast.cjs      # Kiểm tra tương phản màu
 ```
 
+## Giao diện giấy note
+
+Giao diện dùng hệ thiết kế giấy note ấm, với nền giấy kẻ ngang, thẻ vàng/kem/hồng/xanh sage, băng dính trang trí, nhãn và con dấu. Font giao diện là **Inter**; chữ Hán dùng **Noto Serif SC** (có fallback Noto Serif TC và font serif hệ thống).
+
+Các design token được gom ở đầu phần Paper Notes trong `style.css`: màu nền/giấy, note pastel, chữ, viền, màu trạng thái, bóng đổ và font. Dark mode chuyển sang bảng màu nâu ấm. Các thẻ AI và màn làm bài tập trung giữ nền giấy phẳng, ít trang trí để không gây xao nhãng.
+
+Pinyin được tách theo âm tiết và tô màu dựa trên dấu thanh hoặc số thanh:
+- Thanh 1: đỏ son
+- Thanh 2: xanh mực
+- Thanh 3: xanh rêu
+- Thanh 4: tím mận
+- Thanh nhẹ: màu chữ phụ
+
+Trên màn hình nhỏ, các góc nghiêng được tắt và băng dính được thu gọn. Giao diện cũng tôn trọng `prefers-reduced-motion`.
+
 ## AI backend
 
 AI Studio cần một Cloudflare Worker riêng. Frontend gọi Worker qua URL được lưu trong trình duyệt. Backend hiện dùng **Cloudflare Workers AI** với binding `AI` và model `@cf/zai-org/glm-4.7-flash`.
