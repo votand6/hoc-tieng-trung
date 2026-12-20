@@ -243,6 +243,41 @@ nav button.on{background:var(--pri2);color:var(--pri)}nav button:hover:not(.on){
 .practice-session .question-word{font-size:clamp(56px,15vw,82px)}.practice-session .answer-grid{gap:8px}
 .practice-session .answer-option{min-height:58px}.session-top{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+
+/* Contrast fixes: keep text readable on every colored surface */
+@media(prefers-color-scheme:dark){
+ .pri,.srs-panel .pri{color:#10251d!important;background:#5fd4a4!important;border-color:#5fd4a4!important}
+ .answer-feedback.good,.answer-feedback.good *{color:#d8f3e2!important}
+ .answer-feedback.wrong,.answer-feedback.wrong *{color:#ffe0dc!important}
+ .answer-feedback.good{background:#244b38!important;border-color:#397a58!important}
+ .answer-feedback.wrong{background:#512d30!important;border-color:#874b4b!important}
+ .answer-feedback button{background:#263139!important;color:#eef2f0!important;border-color:#53616a!important}
+ .answer-option.is-correct,.answer-option.is-correct *{color:#e4f8eb!important}
+ .answer-option.is-correct{background:#24513a!important;border-color:#62bd85!important}
+ .answer-option.is-wrong,.answer-option.is-wrong *{color:#ffe8e5!important}
+ .answer-option.is-wrong{background:#572f32!important;border-color:#d47c76!important}
+ .modern-flash .flash-pinyin{color:#5fd4a4!important}
+ .modern-flash .flash-word,.modern-flash .flash-meaning,.modern-flash .flash-example,.modern-flash .flash-hint,.modern-flash small{color:#eef2f0!important}
+ .modern-flash{background:#1c2227!important;border-color:#39464b!important}
+ .practice-tile b,.practice-tile .mut,.tile-cta{color:#eef2f0!important}
+ .practice-tile{background:#20282d!important;border-color:#3b474d!important}
+ .practice-tile .tile-cta{background:#293a34!important}
+ nav button.on{color:#5fd4a4!important;background:#243b34!important}
+}
+@media(prefers-color-scheme:light){
+ .pri,.srs-panel .pri{color:#fff!important}
+ .answer-feedback.good{background:#dcefe2!important;color:#174c32!important;border-color:#9acbad!important}
+ .answer-feedback.good *{color:#174c32!important}
+ .answer-feedback.wrong{background:#f7dfdc!important;color:#762b27!important;border-color:#e5aaa4!important}
+ .answer-feedback.wrong *{color:#762b27!important}
+ .answer-feedback button{background:#fffdf8!important;color:#2a2420!important;border-color:#d8cfc4!important}
+ .answer-option.is-correct,.answer-option.is-correct *{color:#174c32!important}
+ .answer-option.is-correct{background:#dcefe2!important;border-color:#70ae88!important}
+ .answer-option.is-wrong,.answer-option.is-wrong *{color:#762b27!important}
+ .answer-option.is-wrong{background:#f7dfdc!important;border-color:#d9958d!important}
+ .modern-flash .flash-pinyin{color:#a72e25!important}
+ .modern-flash .flash-word,.modern-flash .flash-meaning,.modern-flash .flash-example,.modern-flash .flash-hint,.modern-flash small{color:#2a2420!important}
+}
 </style></head><body><main>
 <header><div class=logo>學</div><h1>Học tiếng Trung</h1><span id=cnt></span></header>
 <div id="v"></div></main>
