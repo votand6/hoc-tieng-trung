@@ -1,7 +1,7 @@
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Admin-Key",
   "Content-Type": "application/json; charset=utf-8"
 };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: CORS_HEADERS });
@@ -99,12 +99,30 @@ async function callCloudflareAI(env, prompt) {
     throw new Error("AI có trả nội dung nhưng JSON không hợp lệ. Hãy thử tạo lại.");
   }
 }
+function isAdmin(request,env){const supplied=request.headers.get("X-Admin-Key")||"",expected=env.ADMIN_KEY||"";if(!expected||!supplied||supplied.length!==expected.length)return false;let diff=0;for(let i=0;i<expected.length;i++)diff|=supplied.charCodeAt(i)^expected.charCodeAt(i);return diff===0}
+function validDeckResult(kind,result){if(!result||typeof result!=="object"||Array.isArray(result))return false;const lists=kind==="exam"?[result.listening?.questions,result.reading?.questions,result.languageQuestions]:[result.questions];return lists.some(list=>Array.isArray(list)&&list.some(q=>{const question=typeof q?.question==="string"?q.question:typeof q?.text==="string"?q.text:"";const options=Array.isArray(q?.options)?q.options:Array.isArray(q?.choices)?q.choices:[];return question.trim().length>0&&options.length>=2}))}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null,{headers:CORS_HEADERS});
     if (url.pathname === "/api/health" && request.method === "GET")
-      return json({ok:true,service:"hoc-tieng-trung-ai",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI)});
+      return json({ok:true,service:"hoc-tieng-trung-ai",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB)});
+    if (url.pathname === "/api/decks" && request.method === "GET") {
+      if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
+      try{const limit=Math.min(50,Math.max(1,Number.parseInt(url.searchParams.get("limit")||"50",10)||50)),offset=Math.max(0,Number.parseInt(url.searchParams.get("offset")||"0",10)||0);const {results}=await env.DB.prepare("SELECT id, kind, title, level, topic, saved_at FROM decks ORDER BY saved_at DESC LIMIT ? OFFSET ?").bind(limit+1,offset).all();const rows=results||[],hasMore=rows.length>limit;if(hasMore)rows.pop();return json({ok:true,decks:rows,nextOffset:offset+rows.length,hasMore})}catch(e){return json({ok:false,error:"Không đọc được kho đề: "+(e instanceof Error?e.message:String(e))},500)}
+    }
+    if(url.pathname.startsWith("/api/decks/")&&request.method==="GET"){
+      if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
+      try{const id=decodeURIComponent(url.pathname.slice("/api/decks/".length));if(!id||id.includes("/"))return json({ok:false,error:"Mã đề không hợp lệ."},400);const row=await env.DB.prepare("SELECT id, kind, title, level, topic, saved_at, result FROM decks WHERE id = ?").bind(id).first();if(!row)return json({ok:false,error:"Không tìm thấy đề."},404);let result;try{result=JSON.parse(row.result)}catch{return json({ok:false,error:"Dữ liệu đề trong kho bị lỗi."},500)}return json({ok:true,deck:{...row,result}})}catch(e){return json({ok:false,error:"Không tải được đề: "+(e instanceof Error?e.message:String(e))},500)}
+    }
+    if(url.pathname==="/api/decks"&&request.method==="POST"){
+      if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);if(!isAdmin(request,env))return json({ok:false,error:"Không có quyền ghi đề. Kiểm tra ADMIN_KEY."},403);
+      try{const raw=await request.text();if(raw.length>65000)return json({ok:false,error:"Đề quá lớn."},413);const body=JSON.parse(raw),kind=clean(body.kind,20);if(!["reading","listening","quiz","exam"].includes(kind))return json({ok:false,error:"Loại đề không hợp lệ."},400);const title=clean(body.title,200)||"Đề chung",level=clean(body.level,20)||"A1",topic=clean(body.topic,100)||"",result=body.result;if(!validDeckResult(kind,result))return json({ok:false,error:"Nội dung đề thiếu câu hỏi hoặc phương án hợp lệ."},400);const serialized=JSON.stringify(result);if(serialized.length>60000)return json({ok:false,error:"Đề quá lớn."},413);const id="deck_"+crypto.randomUUID().replace(/-/g,"").slice(0,20),savedAt=new Date().toISOString();await env.DB.prepare("INSERT INTO decks (id, kind, title, level, topic, saved_at, result, created_by) VALUES (?,?,?,?,?,?,?,?)").bind(id,kind,title,level,topic,savedAt,serialized,"admin").run();return json({ok:true,id,savedAt})}catch(e){return json({ok:false,error:"Lỗi lưu đề: "+(e instanceof Error?e.message:String(e))},500)}
+    }
+    if(url.pathname.startsWith("/api/decks/")&&request.method==="DELETE"){
+      if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);if(!isAdmin(request,env))return json({ok:false,error:"Không có quyền xóa đề. Kiểm tra ADMIN_KEY."},403);
+      try{const id=decodeURIComponent(url.pathname.slice("/api/decks/".length));if(!id||id.includes("/"))return json({ok:false,error:"Mã đề không hợp lệ."},400);const result=await env.DB.prepare("DELETE FROM decks WHERE id = ?").bind(id).run();return json({ok:true,deleted:result?.meta?.changes||0})}catch(e){return json({ok:false,error:"Lỗi xóa đề: "+(e instanceof Error?e.message:String(e))},500)}
+    }
     if (!url.pathname.startsWith("/api/generate/")) return json({error:"Không tìm thấy endpoint."},404);
     if (request.method !== "POST") return json({error:"Chỉ hỗ trợ POST."},405);
     try {
