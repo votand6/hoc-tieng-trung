@@ -145,7 +145,7 @@ function numberFacts(){
  let newPrice=pick([35,55,70,90,130,160,280,420,550]);if(newPrice===oldPrice)newPrice+=10;
  return "Dữ liệu cố định cho bài này: giờ "+time()+"; giá cũ "+oldPrice+" 元 và sửa thành "+newPrice+" 元; ngày "+(1+rnd(12))+" 月 "+(1+rnd(28))+" 日; số lượng "+(2+rnd(9))+"; số phòng hoặc xe "+(100+rnd(900))+".";
 }
-const RULES=["QUY TẮC CHẤT LƯỢNG:","- Dùng từ MỤC TIÊU đúng nghĩa và tự nhiên trong ngữ cảnh; không liệt kê khô cứng.","- Chỉ có 1 đáp án đúng. Đáp án đúng không được dài hoặc chi tiết hơn phương án sai một cách lộ liễu.","- Phương án nhiễu hợp lý nhưng sai rõ trong ngữ cảnh; không yêu cầu kiến thức ngoài bài.","- Mỗi câu hỏi dùng cách hỏi khác nhau, không lặp cùng một khuôn.","- Tiền tệ dùng 元 hoặc NT$; địa danh và văn hóa phù hợp Đài Loan.","- usedWords chỉ liệt kê từ nguồn đã dùng thật; extraWords là từ ngoài danh sách. explanation viết tiếng Việt 1-2 câu, nêu bằng chứng trong bài; translation viết tiếng Việt.","- Không dùng giản thể. Tự rà soát phồn thể trước khi trả lời."].join("\n");
+const RULES=["QUY TẮC CHẤT LƯỢNG:","- Dùng từ MỤC TIÊU đúng nghĩa và tự nhiên trong ngữ cảnh; không liệt kê khô cứng.","- Chỉ có 1 đáp án đúng. Đáp án đúng không được dài hoặc chi tiết hơn phương án sai một cách lộ liễu.","- Phương án nhiễu hợp lý nhưng sai rõ trong ngữ cảnh; không yêu cầu kiến thức ngoài bài.","- Mỗi câu hỏi dùng cách hỏi khác nhau, không lặp cùng một khuôn.","- Với quiz, 4 options trong từng câu phải là 4 nội dung KHÁC NHAU sau khi bỏ nhãn A-D; tuyệt đối không lặp option bằng cách đổi nhãn.","- Với quiz, mỗi câu phải thực sự dùng từ targetWord được phân công trong question hoặc options; không chỉ ghi targetWord ở metadata.","- Tiền tệ dùng 元 hoặc NT$; địa danh và văn hóa phù hợp Đài Loan.","- usedWords chỉ liệt kê từ nguồn đã dùng thật; extraWords là từ ngoài danh sách. explanation viết tiếng Việt 1-2 câu, nêu bằng chứng trong bài; translation viết tiếng Việt.","- Không dùng giản thể. Tự rà soát phồn thể trước khi trả lời."].join("\n");
 function header(body,words){
  const vocab=words.map(w=>[w.word,w.pinyin,w.meaning,w.example].filter(Boolean).join(" | ")).join("\n");
  return "Bạn là chuyên gia biên soạn học liệu tiếng Hoa Đài Loan và đề luyện TOCFL. Dùng chữ PHỒN THỂ, từ ngữ tự nhiên tại Đài Loan; tuyệt đối không dùng giản thể.\n"+
@@ -162,7 +162,7 @@ function prepare(kind,body,words,lastErr=""){
  const count=kind==="quiz"?Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||fmt?.count||10))):(fmt?.count??(kind==="listening"?1:kind==="reading"?5:20));
  const avoidWords=new Set((Array.isArray(body.avoid?.words)?body.avoid.words:[]).map(w=>clean(w,40)).filter(Boolean));
  const fresh=words.filter(w=>!avoidWords.has(w.word));
- const targetCount=Math.min(words.length,fmt?(kind==="quiz"?count:fmt.targets):6);
+ const targetCount=Math.min(words.length,fmt?(kind==="quiz"?count:fmt.targets):(kind==="quiz"?Math.min(4,Math.max(3,Math.ceil(count*0.5))):6));
  const targets=sample(fresh.length>=targetCount?fresh:words,targetCount),targetSet=new Set(targets.map(w=>w.word));
  const pool=sample(words.filter(w=>!targetSet.has(w.word)),14),fmtWord=w=>"「"+w.word+"」"+(w.pinyin?"("+w.pinyin+")":"")+" = "+w.meaning;
  let plan="";
@@ -210,7 +210,7 @@ function checkResult(kind,ctx,result){
  lists.forEach(list=>list.forEach((question,index)=>{
   if(!Array.isArray(question.options)||question.options.length!==4)throw new Error("Câu "+(index+1)+" không đủ 4 phương án.");
   if(!(question.answer>=0&&question.answer<=3))throw new Error("Câu "+(index+1)+" có answer không hợp lệ.");
-  if(new Set(question.options.map(option=>String(option).trim())).size!==4)throw new Error("Câu "+(index+1)+" có phương án trùng nhau.");
+  const distinct=question.options.map(option=>String(option).trim());if(new Set(distinct).size!==4){const repeated=distinct.filter((option,i)=>distinct.indexOf(option)!==i);throw new Error("Câu "+(index+1)+" có phương án trùng nhau sau khi bỏ nhãn A-D: "+repeated.join(" / ")+". Hãy thay bằng phương án khác hẳn.");}
   if(!String(question.question||"").trim())throw new Error("Câu "+(index+1)+" thiếu nội dung.");
  }));
  if(kind==="exam"){
@@ -238,7 +238,7 @@ function checkResult(kind,ctx,result){
  if(fmtId==="r_passage_cloze"){const passage=String(result.text||"");for(const n of ["1","2","3","4"])if(!new RegExp("[（(]"+n+"[）)]").test(passage))throw new Error("Đoạn văn thiếu chỗ trống（"+n+"）.")}
  if(fmtId==="r_order")result.questions.forEach((question,index)=>{if(!/[①②③]/.test(question.question))throw new Error("Câu "+(index+1)+" thiếu mảnh đánh số ①②③.")});
  if(kind==="reading"&&hanCount(result.text||"")<15)throw new Error("Đoạn đọc quá ngắn.");
- const serialized=JSON.stringify(result),used=targets.filter(word=>serialized.includes(word.word)).length,required=Math.ceil(targets.length*0.6);
+ const coverageText=kind==="quiz"&&Array.isArray(result.questions)?result.questions.map(question=>{if(!question||typeof question!=="object")return "";const {targetWord,...content}=question;return JSON.stringify(content)}).join(" "):JSON.stringify(result),used=targets.filter(word=>coverageText.includes(word.word)).length,required=Math.ceil(targets.length*0.6);
  if(targets.length&&used<required)throw new Error("Chỉ dùng "+used+"/"+targets.length+" từ mục tiêu; cần ít nhất "+required+".");
  ctx.coverage=targets.length?used+"/"+targets.length:"";
  if(/[这们说话读书时间来见后发为会学国门车东长开关问题过还让听买卖错吗给从经边进没]/.test(serialized))throw new Error("Có chữ giản thể; hãy chuyển toàn bộ nội dung tiếng Hoa sang phồn thể Đài Loan.");
@@ -409,7 +409,7 @@ export default {
     if (url.pathname === "/api/tts" && request.method === "POST")
       return handleTTS(request, env);
     if (url.pathname === "/api/health" && request.method === "GET")
-      return json({ok:true,service:"hoc-tieng-trung-ai",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
+      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-quiz-retry-v3",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
     if (url.pathname === "/api/decks" && request.method === "GET") {
       if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
       try{const limit=Math.min(50,Math.max(1,Number.parseInt(url.searchParams.get("limit")||"50",10)||50)),offset=Math.max(0,Number.parseInt(url.searchParams.get("offset")||"0",10)||0);const {results}=await env.DB.prepare("SELECT id, kind, title, level, topic, saved_at, json_extract(result,'$._format') AS format FROM decks ORDER BY saved_at DESC LIMIT ? OFFSET ?").bind(limit+1,offset).all();const rows=results||[],hasMore=rows.length>limit;if(hasMore)rows.pop();return json({ok:true,decks:rows,nextOffset:offset+rows.length,hasMore})}catch(e){return json({ok:false,error:"Không đọc được kho đề: "+(e instanceof Error?e.message:String(e))},500)}
@@ -453,7 +453,7 @@ export default {
             openings:[...(Array.isArray(prevAvoid.openings)?prevAvoid.openings:[]),...questions.slice(-12).map(q=>clean(q.question,30))]
           }};
           let batchCtx, batchResult, batchError = "";
-          for (let attempt=0;attempt<2;attempt++) {
+          for (let attempt=0;attempt<3;attempt++) {
             batchCtx = prepare(kind,batchBody,words,batchError);
             batchResult = await callCloudflareAI(env,batchCtx.prompt);
             try {
@@ -462,7 +462,7 @@ export default {
               break;
             } catch (error) {
               batchError = error instanceof Error ? error.message : String(error);
-              if (attempt===1) throw new Error("Nhóm câu "+(batchIndex+1)+" ("+(completed+1)+"–"+(completed+batchCount)+"): "+batchError);
+              if (attempt===2) throw new Error("Nhóm câu "+(batchIndex+1)+" ("+(completed+1)+"–"+(completed+batchCount)+"): "+batchError+" (đã thử 3 lần)");
             }
           }
           if (!firstTitle) firstTitle = batchResult.title || "";
