@@ -109,7 +109,7 @@ function speakSpeechPart(index,token){
  AI_SPEECH_UTT=utterance;
  const second=part.voice===1,voice=(second&&AI_SPEECH_VOICE2)||AI_SPEECH_VOICE;
  utterance.voice=voice;utterance.lang=(voice?.lang||'zh-TW').replace(/_/g,'-');
- utterance.rate=Math.max(.6,Math.min(1.3,AI_SPEECH_RATE*(/[？?]$/.test(part.text)?.94:1)));
+ utterance.rate=Math.max(.6,Math.min(1.3,AI_SPEECH_RATE*(/[？?]$/.test(part.text) ? 0.94 : 1)));
  utterance.pitch=second&&!AI_SPEECH_VOICE2?1.18:1;
  let started=false;
  utterance.onstart=()=>{started=true;clearTimeout(AI_SPEECH_WATCH);if(token===AI_SPEECH_TOKEN)speechStatus('Đang đọc câu '+(index+1)+' / '+AI_SPEECH_PARTS.length+'…')};
@@ -131,11 +131,11 @@ async function startLessonAudio(from=0,text=AI_SPEECH_TEXT,player=null){
  const content=String(text||'').trim(),setMessage=message=>{const el=player?.querySelector('[data-audio-status]');if(el)el.textContent=message};
  if(!content){setMessage('Bài này chưa có lời thoại.');return}
  if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){setMessage('Trình duyệt không hỗ trợ phát giọng đọc.');return}
- const requestToken=++AI_SPEECH_TOKEN;setMessage('Đang tìm giọng đọc tiếng Trung…');
+ const busy=stopLessonAudio(),requestToken=AI_SPEECH_TOKEN;setMessage('Đang tìm giọng đọc tiếng Trung…');
  const selected=await pickVoices();
  if(requestToken!==AI_SPEECH_TOKEN)return;
  if(!selected.main){setMessage(selected.reason==='cantonese-only'?'Thiết bị chỉ có giọng Quảng Đông (zh-HK). Hãy cài giọng Mandarin / Chinese (Taiwan).':'Không tìm thấy giọng Mandarin. Hãy cài giọng Chinese / Mandarin trong cài đặt hệ thống.');return}
- const busy=stopLessonAudio(),parts=buildSpeechParts(content);
+ const parts=buildSpeechParts(content);
  if(!parts.length){setMessage('Không tách được nội dung để phát.');return}
  AI_SPEECH_TEXT=content;AI_SPEECH_PARTS=parts;
  AI_SPEECH_INDEX=Math.max(0,Math.min(Math.floor(Number(from)||0),parts.length-1));
@@ -149,11 +149,12 @@ async function startLessonAudio(from=0,text=AI_SPEECH_TEXT,player=null){
 function say(text){
  (async()=>{
   try{
+   const busy=stopLessonAudio();
    const selected=await pickVoices();
    if(!selected.main){alert(selected.reason==='cantonese-only'?'Thiết bị chỉ có giọng Quảng Đông. Hãy cài giọng Mandarin / Chinese (Taiwan).':'Thiết bị chưa có giọng Mandarin. Hãy cài Chinese / Mandarin trong cài đặt giọng nói.');return}
    const raw=String(text||'');if(!raw)return;
    const clean=raw.length<14?raw.replace(/\(.*?\)/g,'').split('/')[0]:raw;
-   const busy=stopLessonAudio(),parts=buildSpeechParts(clean);if(!parts.length)return;
+   const parts=buildSpeechParts(clean);if(!parts.length)return;
    AI_SPEECH_TEXT=clean;AI_SPEECH_PARTS=parts;AI_SPEECH_RATE=.8;
    AI_SPEECH_VOICE=selected.main;AI_SPEECH_VOICE2=null;
    const token=AI_SPEECH_TOKEN;
