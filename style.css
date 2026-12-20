@@ -243,3 +243,38 @@ button:not(.pri){border-color:var(--track)}
 @keyframes ai-skeleton{0%{background-position:100% 0}100%{background-position:-100% 0}}
 
 .focus-work .ai-task-options{display:none}
+
+
+/* Exercise library: two primary collections, preview controls and random exam builder */
+.ai-mini-bar{align-items:center;flex-wrap:wrap}
+.ai-mini-bar>span{flex:1;min-width:220px}
+.ai-mini-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.ai-mini-actions button{min-height:40px;padding:9px 14px;border:1px solid #cbd5e1;border-radius:11px;background:#fff;color:#334155;font-weight:800}
+.ai-mini-actions button.pri{border-color:#0ea5e9;background:#0ea5e9;color:#fff}
+.ai-mini-actions button.ghost{border-color:transparent;background:transparent;color:#0369a1}
+.ai-task-tabs{display:flex;gap:8px;margin:16px 0 8px}
+.ai-library-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ai-library-tools button{padding:8px 12px;border:1px solid var(--track);border-radius:11px;background:var(--card);color:var(--blue-ink);font-weight:750}
+.ai-library-filters{display:grid;grid-template-columns:150px minmax(150px,1fr) minmax(180px,1.5fr);gap:9px;margin:14px 0 20px}
+.ai-library-filters input,.ai-library-filters select{width:100%;min-width:0}
+.ai-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 8px;padding-top:14px;border-top:1px solid var(--track)}
+.ai-preview-toolbar button{border:1px solid #bae6fd;border-radius:10px;background:#f0f9ff;color:#075985;font-weight:800}
+.ai-random-form{display:grid;gap:14px;max-width:680px;margin:18px 0}
+.ai-random-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ai-random-form label:not(.ai-check){display:flex;flex-direction:column;gap:6px;font-weight:750}
+.ai-random-form input,.ai-random-form select{width:100%;min-width:0}
+.ai-check{display:flex;align-items:center;gap:9px;font-weight:800}
+.ai-check input{width:18px;height:18px;accent-color:#0ea5e9}
+.ai-shortage{margin-top:16px;padding:16px;border:1px solid #fbbf24;border-radius:14px;background:#fffbeb;color:#78350f}
+.ai-shortage p{margin:8px 0 12px}
+.ai-shortage button{margin:4px 8px 0 0}
+@media(max-width:760px){
+ .ai-mini-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ .ai-mini-actions button{width:100%;padding:9px 7px;font-size:12px}
+ .ai-mini-actions .ghost{grid-column:1/-1}
+ .ai-library-filters{grid-template-columns:1fr 1fr}
+ .ai-library-filters input{grid-column:1/-1}
+ .ai-random-grid{grid-template-columns:1fr 1fr}
+ .ai-library-tools button{flex:1}
+}
+@media(max-width:380px){.ai-random-grid{grid-template-columns:1fr}.ai-task-tabs button{font-size:11px}}
