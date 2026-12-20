@@ -32,36 +32,56 @@ function makePrompt(kind, body, words) {
 }
 async function callCloudflareAI(env, prompt) {
   if (!env.AI || typeof env.AI.run !== "function") {
-    throw new Error("Chưa bật Workers AI binding. Hãy kiểm tra mục AI trong wrangler.toml và Cloudflare Worker Settings.");
+    throw new Error("Chưa bật Workers AI binding. Hãy kiểm tra mục AI trong Cloudflare Worker Settings.");
   }
   const model = "@cf/zai-org/glm-4.7-flash";
   let output;
   try {
     output = await env.AI.run(model, {
       messages: [
-        { role: "system", content: "Bạn là trợ lý tạo học liệu tiếng Hoa Đài Loan. Làm đúng yêu cầu và chỉ trả về JSON hợp lệ, không Markdown, không giải thích bên ngoài JSON." },
+        { role: "system", content: "Bạn là trợ lý tạo học liệu tiếng Hoa Đài Loan. Chỉ trả về một JSON object hợp lệ, không Markdown, không giải thích bên ngoài JSON." },
         { role: "user", content: prompt }
       ],
-      temperature: 0.35,
-      max_tokens: 4096
+      response_format: { type: "json_object" },
+      chat_template_kwargs: { enable_thinking: false },
+      temperature: 0.2,
+      max_completion_tokens: 4096
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new Error("Cloudflare Workers AI: " + detail.slice(0, 500));
   }
 
-  let text = "";
-  if (typeof output === "string") text = output;
-  else if (typeof output?.response === "string") text = output.response;
-  else if (typeof output?.choices?.[0]?.message?.content === "string") text = output.choices[0].message.content;
-  else if (typeof output?.result?.response === "string") text = output.result.response;
-  else if (Array.isArray(output?.content)) {
-    text = output.content.filter(part => part && typeof part.text === "string").map(part => part.text).join("\n");
-  }
+  // Workers AI model responses may use different wrappers. Extract the actual
+  // assistant text without assuming a single response shape.
+  const getText = (value) => {
+    if (typeof value === "string") return value;
+    if (!value || typeof value !== "object") return "";
+    if (typeof value.response === "string") return value.response;
+    if (typeof value.generated_text === "string") return value.generated_text;
+    if (typeof value.output_text === "string") return value.output_text;
+    if (typeof value.text === "string") return value.text;
+    if (typeof value.choices?.[0]?.message?.content === "string") return value.choices[0].message.content;
+    if (typeof value.result?.response === "string") return value.result.response;
+    if (typeof value.result?.generated_text === "string") return value.result.generated_text;
+    if (Array.isArray(value.content)) {
+      return value.content.filter(part => part && typeof part.text === "string").map(part => part.text).join("\\n");
+    }
+    if (Array.isArray(value.output)) {
+      return value.output.flatMap(item => Array.isArray(item?.content) ? item.content : [])
+        .filter(part => part && (part.type === "text" || typeof part.text === "string"))
+        .map(part => part.text || "").join("\\n");
+    }
+    return "";
+  };
 
-  text = text.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+  let text = getText(output).trim();
+  text = text.replace(/^\\`\\`\\`(?:json)?\\s*/i, "").replace(/\\s*\\`\\`\\`$/, "");
   if (!text) {
-    throw new Error("Workers AI không trả về nội dung văn bản theo định dạng mong đợi.");
+    const shape = output && typeof output === "object"
+      ? "Các trường nhận được: " + Object.keys(output).join(", ")
+      : "Kiểu dữ liệu nhận được: " + typeof output;
+    throw new Error("Workers AI đã phản hồi nhưng không tìm thấy phần văn bản. " + shape + ". Hãy gửi ảnh lỗi/log để kiểm tra cấu trúc trả về.");
   }
   try {
     return JSON.parse(text);
@@ -71,7 +91,7 @@ async function callCloudflareAI(env, prompt) {
     if (first >= 0 && last > first) {
       try { return JSON.parse(text.slice(first, last + 1)); } catch {}
     }
-    throw new Error("AI trả về JSON không hợp lệ. Hãy thử tạo lại.");
+    throw new Error("AI có trả nội dung nhưng JSON không hợp lệ. Hãy thử tạo lại.");
   }
 }
 export default {
