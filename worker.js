@@ -65,18 +65,19 @@ async function callCloudflareAI(env, prompt) {
     if (typeof value.result?.response === "string") return value.result.response;
     if (typeof value.result?.generated_text === "string") return value.result.generated_text;
     if (Array.isArray(value.content)) {
-      return value.content.filter(part => part && typeof part.text === "string").map(part => part.text).join("\\n");
+      return value.content.filter(part => part && typeof part.text === "string").map(part => part.text).join("\n");
     }
     if (Array.isArray(value.output)) {
       return value.output.flatMap(item => Array.isArray(item?.content) ? item.content : [])
         .filter(part => part && (part.type === "text" || typeof part.text === "string"))
-        .map(part => part.text || "").join("\\n");
+        .map(part => part.text || "").join("\n");
     }
     return "";
   };
 
   let text = getText(output).trim();
-  text = text.replace(/^\\`\\`\\`(?:json)?\\s*/i, "").replace(/\\s*\\`\\`\\`$/, "");
+  const fence = String.fromCharCode(96).repeat(3);
+  text = text.replace(new RegExp("^" + fence + "(?:json)?\\\\s*", "i"), "").replace(new RegExp("\\\\s*" + fence + "$"), "");
   if (!text) {
     const shape = output && typeof output === "object"
       ? "Các trường nhận được: " + Object.keys(output).join(", ")
