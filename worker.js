@@ -29,6 +29,11 @@ async function handleTTS(request,env) {
   const allowedOrigin=String(env.ALLOWED_ORIGIN||"").replace(/\/$/,"");
   if(!allowedOrigin)return json({ok:false,error:"Chưa cấu hình ALLOWED_ORIGIN cho Azure TTS."},500);
   if(origin!==allowedOrigin)return json({ok:false,error:"Origin không được phép."},403);
+  if(env.TTS_LIMITER){
+    const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+    const {success}=await env.TTS_LIMITER.limit({key:ip});
+    if(!success)return json({ok:false,error:"Quá nhiều yêu cầu giọng đọc, hãy thử lại sau."},429);
+  }
   if(!env.AZURE_TTS_KEY||!env.AZURE_TTS_REGION)return json({ok:false,error:"Chưa cấu hình AZURE_TTS_KEY / AZURE_TTS_REGION."},500);
   const region=String(env.AZURE_TTS_REGION).trim().toLowerCase();
   if(!/^[a-z0-9-]+$/.test(region))return json({ok:false,error:"AZURE_TTS_REGION không hợp lệ."},500);
@@ -98,7 +103,7 @@ const FORMATS={
  l_announce:{kind:"listening",label:"Thông báo / độc thoại",count:1,targets:4,minChars:35,spec:"Độc thoại một speaker, khoảng 40-70 chữ Hán ở A1/A2 (tăng tự nhiên ở cấp cao hơn), như thông báo ga tàu, trường học, cửa hàng hoặc ký túc xá. audioScript chỉ có 1 phần tử. Hỏi người nghe nên làm gì, khi nào hoặc ở đâu."},
  r_cloze:{kind:"quiz",label:"Chọn từ điền chỗ trống",count:10,targets:0,spec:"Mỗi câu là 1 câu hoặc hội thoại ngắn có đúng 1 chỗ trống ____ nằm trong question. 4 options cùng loại từ; chỉ 1 từ đúng nghĩa và đúng kết hợp từ. Không dùng câu hỏi chung chung kiểu 'chọn đáp án đúng'."},
  r_grammar:{kind:"quiz",label:"Ngữ pháp / chọn câu đúng",count:10,targets:0,spec:"Mỗi câu kiểm tra 1 điểm ngữ pháp ghi trong kế hoạch. Xen kẽ câu hoàn chỉnh và câu có chỗ trống. Câu sai phải là lỗi người học hay mắc như sai trật tự từ hoặc dùng sai 了/在/都/也, không sai vô lý."},
- r_order:{kind:"quiz",label:"Sắp xếp câu",count:6,targets:0,spec:"Mỗi câu cho 3-4 mảnh đánh số ngay trong question, ví dụ ①昨天 ②我 ③買了 ④一本書. 4 options là 4 thứ tự khác nhau dạng 'A. ②①③④'. Chỉ 1 thứ tự tạo thành câu đúng, không mơ hồ. KHÔNG xáo options của dạng này."},
+ r_order:{kind:"quiz",label:"Sắp xếp câu",count:6,targets:0,spec:"Mỗi câu cho 3-4 mảnh đánh số ngay trong question, ví dụ ①昨天 ②我 ③買了 ④一本書. 4 options là 4 thứ tự khác nhau chỉ gồm chuỗi số dạng '②①③④', KHÔNG thêm nhãn A-D vì giao diện tự thêm. Chỉ 1 thứ tự tạo thành câu đúng, không mơ hồ. KHÔNG xáo options của dạng này."},
  r_passage_cloze:{kind:"reading",label:"Điền từ vào đoạn văn",count:4,targets:6,spec:"Đoạn văn khoảng 60-120 chữ Hán có đúng 4 chỗ trống đánh số （1）（2）（3）（4） nằm ngay trong text. Mỗi câu hỏi ứng với một chỗ trống, question ghi rõ 'Chỗ trống（n）'. 4 options là 4 từ cùng loại; chỉ 1 từ hợp lý theo cả câu và ý toàn đoạn."},
  r_passage:{kind:"reading",label:"Đọc hiểu đoạn văn",count:4,targets:8,spec:"Đoạn văn tự nhiên có mở đầu, diễn biến và kết. Mỗi câu hỏi theo một kỹ năng riêng trong kế hoạch. Đáp án phải suy ra được chỉ từ đoạn văn."},
  r_notice:{kind:"reading",label:"Đọc thông báo / lịch / quảng cáo",count:3,targets:6,spec:"text là thông báo, tin nhắn, email ngắn, lịch trình hoặc quảng cáo; có thể trình bày dạng bảng bằng dòng. Câu hỏi phải tra được thông tin trong text (giờ, giá, địa điểm, điều kiện, hạn chót), có ít nhất một câu cần kết hợp hai thông tin."}
@@ -174,7 +179,16 @@ function prepare(kind,body,words,lastErr=""){
 }
 function toIndex(answer,options){
  if(Number.isInteger(answer))return answer;
- if(typeof answer==="string"){const value=answer.trim();if(/^[A-D]$/i.test(value))return value.toUpperCase().charCodeAt(0)-65;if(/^\d+$/.test(value))return Number(value);return options.findIndex(option=>String(option).trim()===value)}
+ if(typeof answer==="string"){
+  const value=answer.trim(),label=value.match(/^([A-D])(?:[.．、:：)）]|\s)/i);
+  if(label)return label[1].toUpperCase().charCodeAt(0)-65;
+  if(/^[A-D]$/i.test(value))return value.toUpperCase().charCodeAt(0)-65;
+  if(/^\d+$/.test(value))return Number(value);
+  const strip=option=>String(option).replace(/^\s*[A-D][.．、:：)）]\s*/,"").trim();
+  let index=options.findIndex(option=>String(option).trim()===value);
+  if(index<0)index=options.findIndex(option=>strip(option)===value);
+  return index;
+ }
  return -1;
 }
 function questionLists(result){
@@ -187,7 +201,11 @@ function checkResult(kind,ctx,result){
  const {fmt,fmtId,targets,count}=ctx;
  if(!result||typeof result!=="object"||Array.isArray(result))throw new Error("Kết quả AI không hợp lệ.");
  const lists=questionLists(result);
- lists.forEach(list=>list.forEach(question=>{if(Array.isArray(question.options))question.answer=toIndex(question.answer,question.options)}));
+ lists.forEach(list=>list.forEach(question=>{
+  if(!Array.isArray(question.options))return;
+  question.answer=toIndex(question.answer,question.options);
+  question.options=question.options.map(option=>String(option).replace(/^\s*[A-D][.．、:：)）]\s*/,""));
+ }));
  if(kind!=="exam"&&(!Array.isArray(result.questions)||result.questions.length!==count))throw new Error("AI tạo "+(result.questions?.length||0)+"/"+count+" câu.");
  lists.forEach(list=>list.forEach((question,index)=>{
   if(!Array.isArray(question.options)||question.options.length!==4)throw new Error("Câu "+(index+1)+" không đủ 4 phương án.");
@@ -391,10 +409,10 @@ export default {
     if (url.pathname === "/api/tts" && request.method === "POST")
       return handleTTS(request, env);
     if (url.pathname === "/api/health" && request.method === "GET")
-      return json({ok:true,service:"hoc-tieng-trung-ai",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB)});
+      return json({ok:true,service:"hoc-tieng-trung-ai",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
     if (url.pathname === "/api/decks" && request.method === "GET") {
       if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
-      try{const limit=Math.min(50,Math.max(1,Number.parseInt(url.searchParams.get("limit")||"50",10)||50)),offset=Math.max(0,Number.parseInt(url.searchParams.get("offset")||"0",10)||0);const {results}=await env.DB.prepare("SELECT id, kind, title, level, topic, saved_at FROM decks ORDER BY saved_at DESC LIMIT ? OFFSET ?").bind(limit+1,offset).all();const rows=results||[],hasMore=rows.length>limit;if(hasMore)rows.pop();return json({ok:true,decks:rows,nextOffset:offset+rows.length,hasMore})}catch(e){return json({ok:false,error:"Không đọc được kho đề: "+(e instanceof Error?e.message:String(e))},500)}
+      try{const limit=Math.min(50,Math.max(1,Number.parseInt(url.searchParams.get("limit")||"50",10)||50)),offset=Math.max(0,Number.parseInt(url.searchParams.get("offset")||"0",10)||0);const {results}=await env.DB.prepare("SELECT id, kind, title, level, topic, saved_at, json_extract(result,'$._format') AS format FROM decks ORDER BY saved_at DESC LIMIT ? OFFSET ?").bind(limit+1,offset).all();const rows=results||[],hasMore=rows.length>limit;if(hasMore)rows.pop();return json({ok:true,decks:rows,nextOffset:offset+rows.length,hasMore})}catch(e){return json({ok:false,error:"Không đọc được kho đề: "+(e instanceof Error?e.message:String(e))},500)}
     }
     if(url.pathname.startsWith("/api/decks/")&&request.method==="GET"){
       if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
@@ -422,12 +440,17 @@ export default {
       if (kind === "quiz" && Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||10))) > 10) {
         const total = Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||10)));
         const questions = [], usedWords = new Set(), extraWords = new Set(), allTargets = [];
-        let completed = 0, batchIndex = 0;
-        while (completed < total) {
-          const batchCount = Math.min(8,total-completed);
+        const batchTotal = Math.ceil(total / 8);
+        const baseSize = Math.floor(total / batchTotal), extraSize = total % batchTotal;
+        const sizes = Array.from({length:batchTotal},(_,i)=>baseSize+(i<extraSize?1:0));
+        let completed = 0, firstTitle = "";
+        for (let batchIndex = 0; batchIndex < sizes.length; batchIndex++) {
+          const batchCount = sizes[batchIndex];
+          const prevAvoid = body.avoid && typeof body.avoid === "object" ? body.avoid : {};
           const batchBody = {...body,questionCount:batchCount,avoid:{
-            ...(body.avoid&&typeof body.avoid==="object"?body.avoid:{}),
-            words:[...(Array.isArray(body.avoid?.words)?body.avoid.words:[]),...Array.from(usedWords)]
+            ...prevAvoid,
+            words:[...(Array.isArray(prevAvoid.words)?prevAvoid.words:[]),...Array.from(usedWords)],
+            openings:[...(Array.isArray(prevAvoid.openings)?prevAvoid.openings:[]),...questions.slice(-12).map(q=>clean(q.question,30))]
           }};
           let batchCtx, batchResult, batchError = "";
           for (let attempt=0;attempt<2;attempt++) {
@@ -442,15 +465,15 @@ export default {
               if (attempt===1) throw new Error("Nhóm câu "+(batchIndex+1)+" ("+(completed+1)+"–"+(completed+batchCount)+"): "+batchError);
             }
           }
+          if (!firstTitle) firstTitle = batchResult.title || "";
           questions.push(...batchResult.questions);
           (batchResult.usedWords||[]).forEach(word=>usedWords.add(String(word)));
           (batchResult.extraWords||[]).forEach(word=>extraWords.add(String(word)));
           allTargets.push(...batchCtx.targets);
           ctx = batchCtx;
           completed += batchCount;
-          batchIndex++;
         }
-        result = {title:body.title||"Bộ câu hỏi TOCFL",questions,usedWords:Array.from(usedWords),extraWords:Array.from(extraWords)};
+        result = {title:firstTitle||body.title||"Bộ câu hỏi TOCFL",questions,usedWords:Array.from(usedWords),extraWords:Array.from(extraWords)};
         ctx = {...ctx,count:total,targets:allTargets,coverage:""};
         checkResult(kind,ctx,result);
       } else {
