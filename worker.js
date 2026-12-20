@@ -51,8 +51,12 @@ const FOCI_GRAMMAR_LOW=["在 + động từ","了 hoàn thành","過 kinh nghi�
 const FOCI_GRAMMAR_HIGH=["把","被","雖然…但是…","如果…就…","一邊…一邊…","連…都","越…越…","除了…以外","才 và 就","不但…而且…","對…來說","會…的"];
 function sceneBlock(body,low){
  const topic=clean(body.topic,100),hasTopic=topic&&topic!=="Đời sống hằng ngày";
- const scene="bối cảnh gợi ý: "+pick(low?SETTINGS_LOW:SETTINGS_HIGH)+"; nhân vật: "+pick(CHARS)+" (tên: "+sample(NAMES,2).join(", ")+"); tình tiết: "+pick(TWISTS);
- return hasTopic?"Chủ đề người dùng chọn là ưu tiên số 1. Chỉ dùng gợi ý nếu không mâu thuẫn với chủ đề; hãy chọn góc nhìn khác nếu cần: "+scene+".":"BỐI CẢNH BẮT BUỘC, không thay bằng bối cảnh quen thuộc: "+scene+".";
+ const recentNames=new Set((Array.isArray(body.avoid?.names)?body.avoid.names:[]).map(name=>clean(name,8)).filter(Boolean));
+ const availableNames=NAMES.filter(name=>!recentNames.has(name));
+ const chosenNames=sample(availableNames.length>=2?availableNames:NAMES,2);
+ const scene="bối cảnh gợi ý: "+pick(low?SETTINGS_LOW:SETTINGS_HIGH)+"; nhân vật: "+pick(CHARS)+" (tên Đài Loan mới: "+chosenNames.join(", ")+"); tình tiết: "+pick(TWISTS);
+ const instruction=" Dùng đúng tên mới đã chọn; không dùng lại tên trong danh sách cấm: "+[...recentNames].join("、")+"; tuyệt đối không dùng 小明、小美、大明.";
+ return hasTopic?"Chủ đề người dùng chọn là ưu tiên số 1. Chỉ dùng gợi ý nếu không mâu thuẫn với chủ đề; hãy chọn góc nhìn khác nếu cần: "+scene+"."+instruction:"BỐI CẢNH BẮT BUỘC, không thay bằng bối cảnh quen thuộc: "+scene+"."+instruction;
 }
 function avoidBlock(body){
  const avoid=body.avoid&&typeof body.avoid==="object"?body.avoid:{};
