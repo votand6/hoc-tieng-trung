@@ -6,6 +6,75 @@ const CORS_HEADERS = {
 };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: CORS_HEADERS });
 const clean = (v, n = 500) => typeof v === "string" ? v.trim().slice(0, n) : "";
+/* ---------------- Azure Neural TTS ---------------- */
+const TTS_VOICES = ["zh-TW-HsiaoChenNeural", "zh-TW-YunJheNeural"];
+const xmlEsc = value => String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2,"0")).join("");
+}
+function buildSSML(segments) {
+  const body = segments.map((segment,index) => {
+    const voice = TTS_VOICES[segment.speaker === 1 ? 1 : 0];
+    const speech = xmlEsc(segment.text)
+      .replace(/([，、,])/g,'$1<break time="180ms"/>')
+      .replace(/([。！？!?；])/g,'$1<break time="380ms"/>');
+    const gap = index < segments.length - 1 ? '<break time="650ms"/>' : "";
+    return '<voice name="'+voice+'"><prosody rate="-12%">'+speech+'</prosody>'+gap+'</voice>';
+  }).join("");
+  return '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="zh-TW">'+body+'</speak>';
+}
+async function handleTTS(request,env) {
+  const origin=request.headers.get("Origin")||"";
+  const allowedOrigin=String(env.ALLOWED_ORIGIN||"").replace(/\/$/,"");
+  if(!allowedOrigin)return json({ok:false,error:"Chưa cấu hình ALLOWED_ORIGIN cho Azure TTS."},500);
+  if(origin!==allowedOrigin)return json({ok:false,error:"Origin không được phép."},403);
+  if(!env.AZURE_TTS_KEY||!env.AZURE_TTS_REGION)return json({ok:false,error:"Chưa cấu hình AZURE_TTS_KEY / AZURE_TTS_REGION."},500);
+  const region=String(env.AZURE_TTS_REGION).trim().toLowerCase();
+  if(!/^[a-z0-9-]+$/.test(region))return json({ok:false,error:"AZURE_TTS_REGION không hợp lệ."},500);
+  let raw,body;
+  try{raw=await request.text();if(raw.length>12000)return json({ok:false,error:"Yêu cầu quá lớn."},413);body=JSON.parse(raw)}
+  catch{return json({ok:false,error:"JSON không hợp lệ."},400)}
+  const segments=(Array.isArray(body?.segments)?body.segments:[]).slice(0,12)
+    .map(segment=>({speaker:Number(segment?.speaker)===1?1:0,text:clean(segment?.text,300)}))
+    .filter(segment=>segment.text);
+  const total=segments.reduce((sum,segment)=>sum+segment.text.length,0);
+  if(!segments.length)return json({ok:false,error:"Không có lời thoại."},400);
+  if(total>600)return json({ok:false,error:"Lời thoại quá dài (tối đa 600 ký tự)."},413);
+  const ssml=buildSSML(segments);
+  const cacheKey="tts/"+await sha256Hex("azure-zh-tw-v1\n"+ssml)+".mp3";
+  const headers={
+    "Access-Control-Allow-Origin":allowedOrigin,
+    "Access-Control-Allow-Methods":"POST, OPTIONS",
+    "Access-Control-Allow-Headers":"Content-Type",
+    "Vary":"Origin",
+    "Content-Type":"audio/mpeg",
+    "Cache-Control":"public, max-age=31536000, immutable"
+  };
+  try{
+    if(env.AUDIO){
+      const cached=await env.AUDIO.get(cacheKey);
+      if(cached)return new Response(cached.body,{headers:{...headers,"X-TTS-Cache":"hit"}});
+    }
+    const response=await fetch("https://"+region+".tts.speech.microsoft.com/cognitiveservices/v1",{
+      method:"POST",
+      headers:{
+        "Ocp-Apim-Subscription-Key":env.AZURE_TTS_KEY,
+        "Content-Type":"application/ssml+xml",
+        "X-Microsoft-OutputFormat":"audio-24khz-48kbitrate-mono-mp3",
+        "User-Agent":"hoc-tieng-trung"
+      },
+      body:ssml
+    });
+    if(!response.ok)return json({ok:false,error:"Azure TTS lỗi "+response.status},502);
+    const audio=await response.arrayBuffer();
+    if(env.AUDIO)await env.AUDIO.put(cacheKey,audio,{httpMetadata:{contentType:"audio/mpeg"}});
+    return new Response(audio,{headers:{...headers,"X-TTS-Cache":"miss"}});
+  }catch(error){
+    return json({ok:false,error:"Không thể kết nối dịch vụ Azure TTS."},502);
+  }
+}
+
 function normalizeWords(input) {
   if (!Array.isArray(input)) return [];
   return input.slice(0, 80).map(w => ({
@@ -319,6 +388,8 @@ export default {
     if (request.method === "OPTIONS") return new Response(null,{headers:CORS_HEADERS});
     if (url.pathname === "/api/formats" && request.method === "GET")
       return json({ok:true,byLevel:FORMAT_LEVELS,formats:Object.entries(FORMATS).map(([id,format])=>({id,kind:format.kind,label:format.label,count:format.count}))});
+    if (url.pathname === "/api/tts" && request.method === "POST")
+      return handleTTS(request, env);
     if (url.pathname === "/api/health" && request.method === "GET")
       return json({ok:true,service:"hoc-tieng-trung-ai",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB)});
     if (url.pathname === "/api/decks" && request.method === "GET") {

@@ -365,6 +365,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
  if(!e.target.matches('[data-audio-rate]'))return;
  const rate=+e.target.value;if(Number.isFinite(rate))AI_SPEECH_RATE=rate;
+ if(AI_TTS_AUDIO){AI_TTS_AUDIO.playbackRate=Math.max(.5,Math.min(2,rate));return}
  const p=e.target.closest('[data-audio-player]');
  if(p&&activePlayer()===p&&AI_SPEECH_PARTS.length&&!AI_SPEECH_PAUSED&&AI_SPEECH_INDEX<AI_SPEECH_PARTS.length)
   startLessonAudio(AI_SPEECH_INDEX,p.dataset.audioText,p);
