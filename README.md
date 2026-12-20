@@ -22,8 +22,9 @@
 - Có bộ đếm thời gian tùy chọn cho các chế độ hỗ trợ.
 
 ### 3. Ôn tập và thống kê
-- Lịch ôn ngắt quãng lưu theo từng từ.
+- Lịch ôn ngắt quãng lưu mốc `last` và `due` dưới dạng ISO-8601 UTC; vẫn đọc được mốc thời gian số từ dữ liệu cũ.
 - Câu trả lời sai được lên lịch ôn sớm hơn.
+- Thống kê streak ngày học và số từ đã đến hạn ôn hôm nay (ngày học được tính theo UTC để không đổi khi thay múi giờ).
 - Theo dõi số từ đã ghi nhớ và lịch sử luyện tập.
 
 ### 4. AI học tập
