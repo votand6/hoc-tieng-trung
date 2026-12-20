@@ -4,3 +4,9 @@ compatibility_date = "2026-12-20"
 
 [ai]
 binding = "AI"
+
+# Replace this placeholder with the database_id shown in Cloudflare D1.
+[[d1_databases]]
+binding = "DB"
+database_name = "hoc-tieng-trung"
+database_id = "34fe70c9-e812-461c-b6ea-310b98e08056"
