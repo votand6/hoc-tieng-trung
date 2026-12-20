@@ -78,8 +78,81 @@ function activePlayer(){
 function speechStatus(message){const el=activePlayer()?.querySelector('[data-audio-status]');if(el)el.textContent=message}
 function updateAudioUI(){const el=activePlayer()?.querySelector('[data-audio-progress]');if(el)el.textContent=AI_SPEECH_PARTS.length?Math.min(AI_SPEECH_INDEX+1,AI_SPEECH_PARTS.length)+' / '+AI_SPEECH_PARTS.length+' câu':'0 / 0 câu'}
 
-/* Stop always invalidates queued callbacks. Returns whether synthesis was busy. */
+
+/* ---------------- Azure Neural TTS client ---------------- */
+let AI_TTS_AUDIO=null,AI_TTS_TOKEN=0;
+const AI_TTS_URLS=new Map();
+function ttsSegments(text){
+ const turns=String(text||"").split(/\n+/).map(value=>value.trim()).filter(Boolean);
+ return turns.map((value,index)=>({speaker:turns.length>1?index%2:0,text:value}));
+}
+async function getNeuralUrl(text){
+ const base=aiWorkerBase();
+ if(!base)throw new Error("no-worker");
+ const key=base+"\n"+text;
+ if(AI_TTS_URLS.has(key))return AI_TTS_URLS.get(key);
+ const pending=(async()=>{
+  const response=await fetch(base+"/api/tts",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({segments:ttsSegments(text)})
+  });
+  if(!response.ok)throw new Error("tts-"+response.status);
+  const blob=await response.blob();
+  if(!blob.type.includes("audio"))throw new Error("invalid-audio");
+  return URL.createObjectURL(blob);
+ })();
+ AI_TTS_URLS.set(key,pending);
+ try{
+  const url=await pending;
+  AI_TTS_URLS.set(key,url);
+  while(AI_TTS_URLS.size>24){
+   const firstKey=AI_TTS_URLS.keys().next().value,old=AI_TTS_URLS.get(firstKey);
+   AI_TTS_URLS.delete(firstKey);
+   if(typeof old==="string")URL.revokeObjectURL(old);
+  }
+  return url;
+ }catch(error){AI_TTS_URLS.delete(key);throw error}
+}
+function prefetchNeural(text){
+ const content=String(text||"").trim();
+ if(content&&content.length<=600)getNeuralUrl(content).catch(()=>{});
+}
+async function tryNeural(content,player,token){
+ const setMessage=message=>{const status=player?.querySelector("[data-audio-status]");if(status)status.textContent=message};
+ try{
+  setMessage("Đang tải giọng tự nhiên…");
+  const url=await getNeuralUrl(content);
+  if(token!==AI_TTS_TOKEN)return true;
+  const audio=new Audio(url);
+  audio.preload="auto";
+  audio.playbackRate=Math.max(.5,Math.min(2,+(player?.querySelector("[data-audio-rate]")?.value||1)));
+  audio.preservesPitch=true;
+  AI_TTS_AUDIO=audio;AI_SPEECH_TEXT=content;AI_SPEECH_PLAYER=player;AI_SPEECH_PAUSED=false;
+  AI_SPEECH_PARTS=[];AI_SPEECH_INDEX=0;
+  audio.onended=()=>{if(AI_TTS_AUDIO!==audio)return;AI_TTS_AUDIO=null;AI_SPEECH_PAUSED=false;setMessage("Đã phát xong · giọng Đài Loan Neural")};
+  audio.onerror=()=>{if(AI_TTS_AUDIO===audio){AI_TTS_AUDIO=null;setMessage("Không phát được âm thanh Neural.")}};
+  audio.ontimeupdate=()=>{
+   if(AI_TTS_AUDIO!==audio)return;
+   const progress=player?.querySelector("[data-audio-progress]");
+   if(progress&&Number.isFinite(audio.duration))progress.textContent=Math.floor(audio.currentTime)+" / "+Math.ceil(audio.duration)+" giây";
+  };
+  await audio.play();
+  if(token!==AI_TTS_TOKEN){audio.pause();return true}
+  setMessage("Đang phát · giọng Đài Loan Neural");
+  return true;
+ }catch(error){
+  if(token===AI_TTS_TOKEN&&AI_TTS_AUDIO){AI_TTS_AUDIO.pause();AI_TTS_AUDIO=null}
+  return false;
+ }
+}
+window.addEventListener("pagehide",()=>{
+ for(const value of AI_TTS_URLS.values())if(typeof value==="string")URL.revokeObjectURL(value);
+ AI_TTS_URLS.clear();
+});
+\n/* Stop always invalidates queued callbacks. Returns whether synthesis was busy. */
 function stopLessonAudio(){
+ AI_TTS_TOKEN++;
+ if(AI_TTS_AUDIO){try{AI_TTS_AUDIO.pause();AI_TTS_AUDIO.currentTime=0}catch(e){}AI_TTS_AUDIO=null}
  let busy=false;
  try{if('speechSynthesis'in window){const synth=window.speechSynthesis;busy=!!(synth.speaking||synth.pending);synth.cancel()}}catch(e){}
  clearTimeout(AI_SPEECH_TIMER);clearTimeout(AI_SPEECH_WATCH);
@@ -88,6 +161,7 @@ function stopLessonAudio(){
  AI_SPEECH_PAUSED=false;AI_SPEECH_UTT=null;return busy;
 }
 function pauseLessonAudio(){
+ if(AI_TTS_AUDIO&&!AI_TTS_AUDIO.paused){AI_TTS_AUDIO.pause();AI_SPEECH_PAUSED=true;speechStatus("Đã tạm dừng.");return}
  if(!AI_SPEECH_PARTS.length||AI_SPEECH_PAUSED||AI_SPEECH_INDEX>=AI_SPEECH_PARTS.length)return;
  AI_SPEECH_PAUSED=true;AI_SPEECH_TOKEN++;
  clearTimeout(AI_SPEECH_TIMER);clearTimeout(AI_SPEECH_WATCH);
@@ -95,6 +169,10 @@ function pauseLessonAudio(){
  speechStatus('Đã tạm dừng. Bấm Phát để nghe tiếp từ câu '+(AI_SPEECH_INDEX+1)+'.');
 }
 function resumeLessonAudio(){
+ if(AI_TTS_AUDIO&&AI_SPEECH_PAUSED){
+  AI_TTS_AUDIO.play().then(()=>{AI_SPEECH_PAUSED=false;speechStatus("Đang phát · giọng Đài Loan Neural")}).catch(()=>speechStatus("Không thể tiếp tục phát. Bấm Phát lại."));
+  return;
+ }
  if(!AI_SPEECH_PAUSED)return;
  AI_SPEECH_PAUSED=false;const token=++AI_SPEECH_TOKEN;
  AI_SPEECH_TIMER=setTimeout(()=>speakSpeechPart(AI_SPEECH_INDEX,token),90);
@@ -130,8 +208,11 @@ function speakSpeechPart(index,token){
 async function startLessonAudio(from=0,text=AI_SPEECH_TEXT,player=null){
  const content=String(text||'').trim(),setMessage=message=>{const el=player?.querySelector('[data-audio-status]');if(el)el.textContent=message};
  if(!content){setMessage('Bài này chưa có lời thoại.');return}
- if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){setMessage('Trình duyệt không hỗ trợ phát giọng đọc.');return}
- const busy=stopLessonAudio(),requestToken=AI_SPEECH_TOKEN;setMessage('Đang tìm giọng đọc tiếng Trung…');
+ const busy=stopLessonAudio(),requestToken=AI_TTS_TOKEN;
+ if(await tryNeural(content,player,requestToken))return;
+ if(requestToken!==AI_TTS_TOKEN)return;
+ if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){setMessage('Azure Neural TTS chưa sẵn sàng và trình duyệt không hỗ trợ Web Speech.');return}
+ setMessage('Đang tìm giọng đọc tiếng Trung…');
  const selected=await pickVoices();
  if(requestToken!==AI_SPEECH_TOKEN)return;
  if(!selected.main){setMessage(selected.reason==='cantonese-only'?'Thiết bị chỉ có giọng Quảng Đông (zh-HK). Hãy cài giọng Mandarin / Chinese (Taiwan).':'Không tìm thấy giọng Mandarin. Hãy cài giọng Chinese / Mandarin trong cài đặt hệ thống.');return}
@@ -165,6 +246,7 @@ function say(text){
 function audioPlayerHTML(text){
  const content=String(text||'').trim();
  if(!content)return '<p class=mut>Không có lời thoại để phát. Hãy tạo lại bài nghe.</p>';
+ prefetchNeural(content);
  const count=buildSpeechParts(content).length;
  return '<div class="ai-audio-player" data-audio-player data-audio-text="'+E(content)+'"><div class=ai-audio-controls><button data-a=audio-play>▶ Phát lời thoại</button><button data-a=audio-pause>Ⅱ Tạm dừng</button><button data-a=audio-stop>■ Dừng</button><select data-audio-rate aria-label="Tốc độ"><option value=.75>0.75x</option><option value=.8 selected>0.8x</option><option value=1>1.0x</option><option value=1.2>1.2x</option></select><span class=ai-audio-status data-audio-status role=status aria-live=polite>Sẵn sàng phát · '+count+' câu</span></div><div class=ai-audio-progress><span data-audio-progress>0 / '+count+' câu</span><span>Đọc lần lượt từng câu</span></div></div>';
 }
