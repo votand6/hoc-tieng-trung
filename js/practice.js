@@ -12,7 +12,7 @@ function qnPractice(){
  const w=C.it[C.i],mode=C.kind,key=mode==='py'?'p':mode==='vi2zh'?'w':'m';
  const related=W.filter(x=>x!==w&&x[key]&&x[key]!==w[key]&&w.tp&&x.tp===w.tp),other=W.filter(x=>x!==w&&x[key]&&x[key]!==w[key]&&!related.includes(x));
  C.o=sh([w,...sh(related).concat(sh(other)).slice(0,3)]);
- C.answer=null;C.correct=null;
+ C.answer=null;C.correct=null;C.typed='';C.hint=0;
 }
 function startPractice(kind,review=false){
  let it=review?W.filter(w=>w.srs&&srsTime(w.srs.due)<=Date.now()).sort((a,b)=>srsTime(a.srs.due)-srsTime(b.srs.due)):pool();
@@ -37,7 +37,7 @@ function syncPracticeClock(){
   if(label)label.textContent=left+'s';
   if(fill)fill.style.width=Math.max(0,left/C.limit*100)+'%';
   if(left===0){
-   C.answer=-1;C.correct=false;C.bad=(C.bad||0)+1;scheduleWord(C.it[C.i],false);
+   C.answer=-1;C.correct=false;C.bad=(C.bad||0)+1;(C.wrong||(C.wrong=[])).push(C.it[C.i]);scheduleWord(C.it[C.i],false);
    const panel=$('#v');if(panel){panel.innerHTML=V.card();applyProgressWidths();} 
   }
  },250);
@@ -45,7 +45,7 @@ function syncPracticeClock(){
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-t],[data-a],[data-say]');if(!t)return;
  if(t.dataset.say){say(t.dataset.say);return}
- if(t.dataset.t){if(tab==='tasks')stopLessonAudio();if(C?.session&&t.dataset.t!=='card'){clearInterval(practiceClock);C=null}tab=t.dataset.t;return rd()}
+ if(t.dataset.t){stopLessonAudio();if(C?.session&&t.dataset.t!=='card'){clearInterval(practiceClock);C=null}tab=t.dataset.t;return rd()}
  const a=t.dataset.a,i=+t.dataset.i;
  if(a==='practice-mode'){startPractice(t.dataset.mode);return}
  if(a==='practice-start'){startPractice(C?.kind||'quiz');return}
@@ -70,7 +70,7 @@ document.addEventListener('click',e=>{
  }
  if(a==='next-question'){nextPracticeQuestion();return}
  if(a==='py-hint'){if(C?.kind==='py'&&C.answer==null){C.hint=Math.min(2,(C.hint||0)+1);rd();$('#han-input')?.focus()}return}
- if(a==='py-submit'){if(C?.kind==='py'&&C.answer==null){const w=C.it[C.i],v=String(C.typed||$('#han-input')?.value||'').normalize('NFC').replace(/[\\s，。！？、,.!?]/g,'');if(!v){$('#han-input')?.focus();return}C.answer=0;C.correct=v===w.w.normalize('NFC');say(w.w);if(C.correct){C.s++;scheduleWord(w,true);rd();setTimeout(()=>{if(C?.session&&C.answer!=null)nextPracticeQuestion()},700)}else{C.bad=(C.bad||0)+1;(C.wrong||(C.wrong=[])).push(w);scheduleWord(w,false);rd()}}return}
+ if(a==='py-submit'){if(C?.kind==='py'&&C.answer==null){const w=C.it[C.i],v=String(C.typed||$('#han-input')?.value||'').normalize('NFC').replace(/[\s，。！？、,.!?]/g,'');if(!v){$('#han-input')?.focus();return}C.answer=0;C.correct=v===w.w.normalize('NFC');say(w.w);if(C.correct){C.s++;scheduleWord(w,true);rd();setTimeout(()=>{if(C?.session&&C.answer!=null)nextPracticeQuestion()},700)}else{C.bad=(C.bad||0)+1;(C.wrong||(C.wrong=[])).push(w);scheduleWord(w,false);rd()}}return}
  if(a==='add'){imp($('#ta').value);rd()}else if(a==='demo')loadCSV(1);else if(a==='tk'){W[i].k=W[i].k?0:1;recordStudyDay();sv();rd()}
  else if(a==='ai')ai();else if(a==='health')checkWorker();
   else if(a==='ai-kind'){AI_KIND=t.dataset.kind;R=null;rd()}
@@ -162,7 +162,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();document.querySelector('[data-a=task-next], [data-a=task-submit]')?.click();return}
  if(e.key.toLowerCase()==='f'){e.preventDefault();document.querySelector('[data-a=task-flag]')?.click()}
 });
-document.addEventListener('input',e=>{if(e.target.id==='han-input'&&C?.kind==='py'){C.typed=e.target.value;return}if(e.target.id=='q'){S=e.target.value.toLowerCase();$('#tb').innerHTML=rows();return}if(e.target.id==='library-keyword'){const y=e.target.selectionStart;rd();const n=document.getElementById('library-keyword');if(n){n.focus();n.setSelectionRange(y,y)}}});
-document.addEventListener('change',e=>{if(e.target.id==='ai-scope')localStorage.setItem('cn_ai_scope',e.target.value);if(['library-level','library-topic'].includes(e.target.id))rd()});
+document.addEventListener('input',e=>{if(e.target.id==='han-input'&&C?.kind==='py'){C.typed=e.target.value;return}if(e.target.id=='q'){S=e.target.value.toLowerCase();$('#tb').innerHTML=rows();return}if(e.target.id==='library-keyword'){AI_LIB.kw=e.target.value;const pos=e.target.selectionStart;rd();const input=document.getElementById('library-keyword');if(input){input.focus();input.setSelectionRange(pos,pos)}}});
+document.addEventListener('change',e=>{if(e.target.id==='ai-scope')localStorage.setItem('cn_ai_scope',e.target.value)});
 
 
