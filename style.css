@@ -313,3 +313,22 @@ button:not(.pri){border-color:var(--track)}
  .ai-question-palette{gap:6px}
  .ai-question-palette button{width:33px;height:33px}
 }
+
+/* Independent document sheet and listening player */
+.ai-document-overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(15,23,42,.58)}
+.ai-document-sheet{width:min(760px,100%);max-height:min(88vh,900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--track);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 24px 70px rgba(15,23,42,.25)}
+.ai-document-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--track)}
+.ai-document-head>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}.ai-document-head small{color:var(--mut)}
+.ai-document-head button{flex-shrink:0;padding:8px 12px;border:1px solid var(--track);border-radius:10px;background:var(--soft);color:var(--ink);font-weight:800}
+.ai-document-head button:first-of-type{background:#e0f2fe;border-color:#bae6fd;color:#075985}
+.ai-document-content{overflow:auto;padding:20px;overscroll-behavior:contain}
+.ai-document-content .ai-task-question{margin:12px 0;padding:16px;border:1px solid var(--track);border-radius:13px}
+.ai-document-content .ai-task-options{display:grid;gap:7px}
+.ai-document-content .ai-task-option{display:flex;gap:10px;padding:9px;border:1px solid var(--track);border-radius:10px}
+.ai-document-content .ai-task-option.correct{background:var(--green-soft);border-color:var(--green-edge)}
+.ai-document-passage{padding:4px 0 16px}.ai-document-passage h3,.ai-sheet-section{margin:0 0 12px}
+.ai-audio-player{padding:14px;border:1px solid var(--track);border-radius:14px;background:var(--soft);margin:12px 0 18px}
+.ai-audio-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ai-audio-controls button,.ai-audio-controls select{padding:8px 11px;border:1px solid var(--track);border-radius:9px;background:var(--card);color:var(--ink);font-weight:750}
+.ai-audio-player input[type=range]{width:100%;margin:14px 0 4px;accent-color:#0ea5e9}
+.ai-audio-time{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.ai-document-overlay{padding:8px}.ai-document-sheet{max-height:94vh}.ai-document-head{gap:6px;padding:10px}.ai-document-head button{padding:8px;font-size:12px}.ai-document-content{padding:14px}}
