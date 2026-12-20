@@ -159,15 +159,15 @@ function header(body,words){
  "Từ vựng nguồn (từ | pinyin | nghĩa | ví dụ):\n"+(vocab||"(không có)")+"\n"+
  "Biên soạn theo dạng luyện TOCFL: ngữ cảnh thực tế, 4 lựa chọn A-D, chỉ 1 đáp án đúng. Không sao chép đề thi có bản quyền, không tuyên bố là đề chính thức. Trả JSON hợp lệ, không Markdown.";
 }
-function prepare(kind,body,words,lastErr=""){
+function prepare(kind,body,words,lastErr="",fixedTargets=null){
  const formatId=clean(body.format,40),fmt=FORMATS[formatId]?.kind===kind?FORMATS[formatId]:null,fmtId=fmt?formatId:"";
  const level=clean(body.level,30)||"TOCFL A1",low=/A1|A2|Novice/i.test(level);
- const count=kind==="quiz"?Math.max(1,Math.min(30,Math.round(Number(body.questionCount)||fmt?.count||10))):(fmt?.count??(kind==="listening"?1:kind==="reading"?5:20));
+ const count=kind==="quiz"?Math.max(1,Math.min(30,Math.round(Number(body.questionCount)||fmt?.count||10))):kind==="listening"?Math.max(1,Math.min(10,Math.round(Number(body.questionCount)||fmt?.count||1))):(fmt?.count??(kind==="reading"?5:20));
  const avoidWords=new Set((Array.isArray(body.avoid?.words)?body.avoid.words:[]).map(w=>clean(w,40)).filter(Boolean));
  const fresh=words.filter(w=>!avoidWords.has(w.word));
  const desiredTargets=fmt?(kind==="quiz"?count:kind==="reading"?Math.min(4,fmt.targets):kind==="listening"?Math.min(3,fmt.targets):fmt.targets):(kind==="quiz"?Math.min(4,Math.max(3,Math.ceil(count*0.5))):kind==="reading"?4:kind==="listening"?3:6);
  const targetCount=Math.min(words.length,desiredTargets);
- const targets=sample(fresh.length>=targetCount?fresh:words,targetCount),targetSet=new Set(targets.map(w=>w.word));
+ const targets=Array.isArray(fixedTargets)?fixedTargets.map(item=>typeof item==="string"?words.find(w=>w.word===item):words.find(w=>w.word===item?.word)).filter(Boolean):sample(fresh.length>=targetCount?fresh:words,targetCount),targetSet=new Set(targets.map(w=>w.word));
  const pool=sample(words.filter(w=>!targetSet.has(w.word)),14),fmtWord=w=>targetLabel(w.word)+(w.pinyin?"("+w.pinyin+")":"")+" = "+w.meaning;
  let plan="";
  if(kind==="quiz"){
@@ -205,6 +205,7 @@ function questionLists(result){
  const lists=[result?.questions,result?.listening?.questions,result?.reading?.questions,result?.languageQuestions].filter(Array.isArray);
  if(Array.isArray(result?.listening?.items))lists.push(result.listening.items.map(item=>item?.question).filter(Boolean));
  if(Array.isArray(result?.reading?.items))lists.push(result.reading.items.map(item=>item?.question).filter(Boolean));
+ if(Array.isArray(result?.items))lists.push(result.items.map(item=>item?.question).filter(Boolean));
  return lists;
 }
 function checkResult(kind,ctx,result){
@@ -216,7 +217,8 @@ function checkResult(kind,ctx,result){
   question.answer=toIndex(question.answer,question.options);
   question.options=question.options.map(option=>String(option).replace(/^\s*[A-D][.．、:：)）]\s*/,""));
  }));
- if(kind!=="exam"&&(!Array.isArray(result.questions)||result.questions.length!==count))throw new Error("AI tạo "+(result.questions?.length||0)+"/"+count+" câu.");
+ const actualQuestionCount=kind==="listening"&&Array.isArray(result.items)?result.items.length:result.questions?.length||0;
+ if(kind!=="exam"&&actualQuestionCount!==count)throw new Error("AI tạo "+actualQuestionCount+"/"+count+" câu.");
  lists.forEach(list=>list.forEach((question,index)=>{
   if(!Array.isArray(question.options)||question.options.length!==4)throw new Error("Câu "+(index+1)+" không đủ 4 phương án.");
   if(!(question.answer>=0&&question.answer<=3))throw new Error("Câu "+(index+1)+" có answer không hợp lệ.");
@@ -245,11 +247,19 @@ function checkResult(kind,ctx,result){
   });
  }
  if(kind==="listening"){
-  if(!Array.isArray(result.audioScript)||!result.audioScript.length)throw new Error("Thiếu audioScript.");
-  const chars=hanCount(result.audioScript.map(line=>line.text||"").join(""));
-  if(fmt&&chars<fmt.minChars)throw new Error("Audio quá ngắn ("+chars+" chữ Hán, cần ít nhất "+fmt.minChars+").");
-  if((fmtId==="l_announce"||fmtId==="l_response")&&result.audioScript.length!==1)throw new Error("Dạng này chỉ được có một lượt lời.");
-  if(fmtId==="l_response"&&result.questions[0].options.some(option=>hanCount(option)<2))throw new Error("Câu đáp quá ngắn.");
+  const validateAudio=(audioScript,index)=>{
+   if(!Array.isArray(audioScript)||!audioScript.length)throw new Error("Audio nghe số "+index+" bị thiếu.");
+   const chars=hanCount(audioScript.map(line=>line.text||"").join(""));
+   if(fmt&&chars<fmt.minChars)throw new Error("Audio nghe số "+index+" quá ngắn ("+chars+" chữ Hán, cần ít nhất "+fmt.minChars+").");
+   if((fmtId==="l_announce"||fmtId==="l_response")&&audioScript.length!==1)throw new Error("Dạng này chỉ được có một lượt lời.");
+  };
+  if(Array.isArray(result.items)){
+   if(result.items.length!==count)throw new Error("Bài nghe cần đúng "+count+" audio, hiện có "+result.items.length+".");
+   result.items.forEach((item,index)=>{validateAudio(item.audioScript,index+1);if(!item.question||typeof item.question!=="object")throw new Error("Audio nghe số "+(index+1)+" thiếu câu hỏi.");if(fmtId==="l_response"&&item.question.options?.some(option=>hanCount(option)<2))throw new Error("Câu đáp quá ngắn ở audio "+(index+1)+".");});
+  }else{
+   validateAudio(result.audioScript,1);
+   if(fmtId==="l_response"&&result.questions[0].options.some(option=>hanCount(option)<2))throw new Error("Câu đáp quá ngắn.");
+  }
  }
  if(fmtId==="r_passage_cloze"){const passage=String(result.text||"");for(const n of ["1","2","3","4"])if(!new RegExp("[（(]"+n+"[）)]").test(passage))throw new Error("Đoạn văn thiếu chỗ trống（"+n+"）.")}
  if(fmtId==="r_order")result.questions.forEach((question,index)=>{if(!/[①②③]/.test(question.question))throw new Error("Câu "+(index+1)+" thiếu mảnh đánh số ①②③.")});
@@ -257,7 +267,7 @@ function checkResult(kind,ctx,result){
  const serialized=JSON.stringify(result);
  let coverageText="";
  if(kind==="reading"){coverageText=String(result.text||"");if(fmtId==="r_passage_cloze")coverageText+=" "+(result.questions||[]).map(question=>[question.question,...(question.options||[])].join(" ")).join(" ");}
- else if(kind==="listening")coverageText=(Array.isArray(result.audioScript)?result.audioScript:[]).map(line=>String(line?.text||"")).join(" ");
+ else if(kind==="listening")coverageText=Array.isArray(result.items)?result.items.map(item=>(Array.isArray(item.audioScript)?item.audioScript:[]).map(line=>String(line?.text||"")).join(" ")).join(" "):(Array.isArray(result.audioScript)?result.audioScript:[]).map(line=>String(line?.text||"")).join(" ");
  else if(kind==="quiz")coverageText=(Array.isArray(result.questions)?result.questions:[]).map(question=>{if(!question||typeof question!=="object")return "";const {targetWord,...content}=question;return [content.question,...(content.options||[])].join(" ")}).join(" ");
  else coverageText=serialized;
  const used=targets.filter(word=>hasTargetForm(coverageText,word.word)).length,required=targets.length?Math.ceil(targets.length*0.6):0;
@@ -267,7 +277,8 @@ function checkResult(kind,ctx,result){
  if(/[这们说话读书时间来见后发为会学国门车东长开关问题过还让听买卖错吗给从经边进没]/.test(serialized))throw new Error("Có chữ giản thể; hãy chuyển toàn bộ nội dung tiếng Hoa sang phồn thể Đài Loan.");
 }
 function finalize(kind,ctx,result){
- if(kind==="listening"&&!result.fullText)result.fullText=result.audioScript.map(line=>line.text).join("。");
+ if(kind==="listening"&&Array.isArray(result.items))result.items.forEach(item=>{if(!item.fullText)item.fullText=(item.audioScript||[]).map(line=>line.text).join("。")});
+ else if(kind==="listening"&&!result.fullText)result.fullText=result.audioScript.map(line=>line.text).join("。");
  if(kind==="exam"&&Array.isArray(result.listening?.items))result.listening.items.forEach(item=>{if(!item.fullText)item.fullText=item.audioScript.map(line=>line.text).join("。")});
  if(!Array.isArray(result.usedWords)||!result.usedWords.length)result.usedWords=ctx.targets.filter(word=>hasTargetForm(JSON.stringify(result),word.word)).map(word=>word.word);
  if(ctx.fmtId!=="r_order")questionLists(result).forEach(list=>list.forEach(question=>{const correct=question.options[question.answer],options=sample(question.options,4);question.options=options;question.answer=options.indexOf(correct)}));
@@ -437,7 +448,7 @@ export default {
     if (url.pathname === "/api/tts" && request.method === "POST")
       return handleTTS(request, env);
     if (url.pathname === "/api/health" && request.method === "GET")
-      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-quiz-reliability-v4",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
+      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-generation-quality-v5",provider:"Cloudflare Workers AI",model:"@cf/zai-org/glm-4.7-flash",configured:Boolean(env.AI),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
     if (url.pathname === "/api/decks" && request.method === "GET") {
       if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
       try{const limit=Math.min(50,Math.max(1,Number.parseInt(url.searchParams.get("limit")||"50",10)||50)),offset=Math.max(0,Number.parseInt(url.searchParams.get("offset")||"0",10)||0);const {results}=await env.DB.prepare("SELECT id, kind, title, level, topic, saved_at, json_extract(result,'$._format') AS format FROM decks ORDER BY saved_at DESC LIMIT ? OFFSET ?").bind(limit+1,offset).all();const rows=results||[],hasMore=rows.length>limit;if(hasMore)rows.pop();return json({ok:true,decks:rows,nextOffset:offset+rows.length,hasMore})}catch(e){return json({ok:false,error:"Không đọc được kho đề: "+(e instanceof Error?e.message:String(e))},500)}
@@ -465,7 +476,50 @@ export default {
       const words = normalizeWords(body.vocabulary);
       if (!words.length) return json({error:"Chưa nhận được từ vựng hợp lệ. Hãy chọn hoặc tải CSV trước."},400);
       let ctx, result, lastError = "";
-      if (kind === "quiz") {
+      if (kind === "listening" && Math.max(1,Math.min(10,Math.round(Number(body.questionCount)||1))) > 1) {
+        const total = Math.max(1,Math.min(10,Math.round(Number(body.questionCount)||1)));
+        const items = [], usedWords = new Set(), extraWords = new Set(), allTargets = [];
+        let firstTitle = "", lastCtx = null;
+        for (let itemIndex=0; itemIndex<total; itemIndex++) {
+          const prevAvoid = body.avoid && typeof body.avoid === "object" ? body.avoid : {};
+          const itemBody = {...body,questionCount:1,avoid:{
+            ...prevAvoid,
+            words:[...(Array.isArray(prevAvoid.words)?prevAvoid.words:[]),...allTargets.map(word=>word.word)],
+            openings:[...(Array.isArray(prevAvoid.openings)?prevAvoid.openings:[]),...items.map(item=>String(item.fullText||"").slice(0,30))]
+          }};
+          let itemCtx, itemResult, lastItemError = "", fixedTargets = null, succeeded = false;
+          for (let attempt=0; attempt<3; attempt++) {
+            try {
+              itemCtx = prepare(kind,itemBody,words,lastItemError,fixedTargets);
+              if(!fixedTargets)fixedTargets=itemCtx.targets;
+              itemResult = await callCloudflareAI(env,itemCtx.prompt);
+              checkResult(kind,itemCtx,itemResult);
+              succeeded = true;
+              break;
+            } catch(error) {
+              lastItemError = error instanceof Error ? error.message : String(error);
+              if(attempt===2)throw new Error("Audio "+(itemIndex+1)+"/"+total+": "+lastItemError+" (đã thử 3 lần)");
+            }
+          }
+          if(!succeeded)throw new Error("Không tạo được audio "+(itemIndex+1)+"/"+total+".");
+          itemResult = finalize(kind,itemCtx,itemResult);
+          if(!firstTitle)firstTitle=itemResult.title||"";
+          items.push({
+            audioScript:itemResult.audioScript,
+            fullText:itemResult.fullText||"",
+            fullPinyin:itemResult.fullPinyin||"",
+            translation:itemResult.translation||"",
+            question:itemResult.questions[0]
+          });
+          itemCtx.targets.forEach(word=>allTargets.push(word));
+          itemCtx.targets.filter(word=>hasTargetForm((itemResult.audioScript||[]).map(line=>line.text||"").join(" "),word.word)).forEach(word=>usedWords.add(word.word));
+          (itemResult.extraWords||[]).forEach(word=>extraWords.add(String(word)));
+          lastCtx=itemCtx;
+        }
+        result={title:firstTitle||body.title||"Bài nghe TOCFL",items,usedWords:Array.from(usedWords),extraWords:Array.from(extraWords)};
+        ctx={...lastCtx,count:total,targets:allTargets,coverage:""};
+        checkResult(kind,ctx,result);
+      } else if (kind === "quiz") {
         const total = Math.max(5,Math.min(30,Math.round(Number(body.questionCount)||10)));
         const questions = [], usedWords = new Set(), extraWords = new Set(), allTargets = [];
         const maxBatchSize = 5;
@@ -480,13 +534,14 @@ export default {
           const prevAvoid = body.avoid && typeof body.avoid === "object" ? body.avoid : {};
           const batchBody = {...body,_internalQuizBatch:true,questionCount:batchCount,avoid:{
             ...prevAvoid,
-            words:[...(Array.isArray(prevAvoid.words)?prevAvoid.words:[]),...Array.from(usedWords)],
+            words:[...(Array.isArray(prevAvoid.words)?prevAvoid.words:[]),...allTargets.map(word=>word.word)],
             openings:[...(Array.isArray(prevAvoid.openings)?prevAvoid.openings:[]),...questions.slice(-12).map(q=>clean(q.question,30))]
           }};
-          let batchCtx, batchResult, batchError = "", truncationError = "", succeeded = false;
+          let batchCtx, batchResult, batchError = "", truncationError = "", succeeded = false, fixedTargets = null;
           for (let attempt=0; attempt<3; attempt++) {
             try {
-              batchCtx = prepare(kind,batchBody,words,batchError);
+              batchCtx = prepare(kind,batchBody,words,batchError,fixedTargets);
+              if(!fixedTargets)fixedTargets=batchCtx.targets;
               batchResult = await callCloudflareAI(env,batchCtx.prompt);
               checkResult(kind,batchCtx,batchResult);
               batchError = "";
@@ -526,9 +581,11 @@ export default {
         ctx = {...ctx,count:total,targets:allTargets,coverage:""};
         checkResult(kind,ctx,result);
       } else {
+        let fixedTargets = null;
         for (let attempt=0; attempt<3; attempt++) {
           try {
-            ctx = prepare(kind,body,words,lastError);
+            ctx = prepare(kind,body,words,lastError,fixedTargets);
+            if(!fixedTargets)fixedTargets=ctx.targets;
             result = await callCloudflareAI(env,ctx.prompt);
             checkResult(kind,ctx,result);
             lastError = "";
@@ -542,7 +599,7 @@ export default {
       result = finalize(kind,ctx,result);
       return json({ok:true,type:kind,result,meta:{
         inputWords:words.length,format:ctx.fmtId||null,coverage:ctx.coverage||"",
-        questionCount:result.questions?.length,model:"@cf/zai-org/glm-4.7-flash"
+        questionCount:result.questions?.length||result.items?.length,model:"@cf/zai-org/glm-4.7-flash"
       }});
     } catch(error) {
       return json({error:error instanceof Error ? error.message : "Lỗi máy chủ không xác định."},500);
