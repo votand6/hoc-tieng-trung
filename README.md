@@ -169,6 +169,7 @@ Một số khóa lưu trữ chính:
 
 - `cn_w`: từ vựng và trạng thái ôn tập.
 - `cn_h`: lịch sử luyện từ.
+- `cn_study_days`: các ngày có hoạt động học, lưu theo ngày UTC để tính streak.
 - `cn_cfg`: thiết lập luyện tập.
 - `cn_theme`: giao diện sáng/tối.
 - `cn_worker_url`: URL Cloudflare Worker.
