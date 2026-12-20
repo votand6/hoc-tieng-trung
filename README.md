@@ -70,7 +70,7 @@ Sau đó mở http://localhost:8000.
 ```text
 .
 ├── index.html             # Cấu trúc trang và logic ứng dụng
-├── style.css              # Giao diện, responsive và trạng thái tương tác
+├── style.css              # Toàn bộ giao diện, responsive và theme sáng/tối
 ├── tu-vung-TOCFL.csv      # Dữ liệu từ vựng
 ├── worker.js              # Backend Cloudflare Workers
 ├── wrangler.toml          # Cấu hình triển khai Worker
@@ -122,7 +122,7 @@ Ví dụ:
 
 Nên dùng chữ phồn thể Đài Loan để phù hợp mục tiêu học tập của ứng dụng.
 
-## Lưu trữ dữ liệu và quyền riêng tư
+## Giao diện sáng/tối\n\n- Giao diện mặc định tự theo chế độ sáng/tối của hệ điều hành.\n- Nút ở cuối thanh điều hướng cho phép chọn thủ công; lựa chọn được lưu trong `localStorage` bằng key `cn_theme` (`light` hoặc `dark`).\n- Chọn lại theo hệ điều hành bằng cách xóa giá trị `cn_theme` trong localStorage.\n\n## Lưu trữ dữ liệu và quyền riêng tư
 
 - Từ vựng đã nhập, trạng thái học và lịch sử luyện tập được lưu trong `localStorage` của trình duyệt trên thiết bị hiện tại.
 - Dữ liệu này không tự đồng bộ giữa các trình duyệt hoặc thiết bị.
