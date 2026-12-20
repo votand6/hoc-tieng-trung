@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pinyinHTML=s=>String(s||'').split(/(\s+)/).map(part=>{if(!part.trim())return part;const p=part.toLowerCase();const tone=/[āēīōūǖ]/.test(p)?1:/[áéíóúǘ]/.test(p)?2:/[ǎěǐǒǚ]/.test(p)?3:/[àèìòùǜ]/.test(p)?4:/[1-5]$/.test(p)?Number(p.slice(-1)):5;return '<span class="py-syllable py-tone-'+tone+'">'+E(part)+'</span>'}).join('');
+const pinyinHTML=s=>String(s||'').split(/(\s+)/).map(part=>{if(!part.trim())return part;const p=part.toLowerCase();const tone=/[āēīōūǖ]/.test(p)?1:/[áéíóúǘ]/.test(p)?2:/[ǎěǐǒǔǚ]/.test(p)?3:/[àèìòùǜ]/.test(p)?4:/[1-5]$/.test(p)?Number(p.slice(-1)):5;return '<span class="py-syllable py-tone-'+tone+'">'+E(part)+'</span>'}).join('');
 function ld(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function sv(){try{localStorage.setItem('cn_w',JSON.stringify(W));localStorage.setItem('cn_h',JSON.stringify(H));localStorage.setItem('cn_cfg',JSON.stringify(cfg))}catch(e){}}
 let W=ld('cn_w',[]),H=ld('cn_h',[]),tab='home',cfg={f:'all',n:20,m:'zh2vi',tp:'',lv:'',time:30,...ld('cn_cfg',{})},Q=null,C=null,R=null,S='';
