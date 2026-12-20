@@ -209,17 +209,17 @@ function savedPreviewHTML(){
   if(d.listening)body+='<h3 class=ai-sheet-section>Nghe hiểu</h3>'+audioHTML(d.listening.audioScript,d.listening.fullText);
   if(d.reading)body+='<h3 class=ai-sheet-section>Đọc hiểu</h3>'+passageHTML(d.reading);
  }else if(x.kind==='exam')body='<h3 class=ai-sheet-section>Đề tổng hợp · nội dung nghe và đọc được gắn riêng với từng câu</h3>';
- return '<div class=ai-document-overlay data-a=sheet-backdrop><section class=ai-document-sheet role=dialog aria-modal=true aria-label="Xem bài"><header class=ai-document-head><div><b>'+E(d.title||AI_TYPES[x.kind]?.label||'Bài tập')+'</b><small>'+E(AI_TYPES[x.kind]?.label||'')+'</small></div><button data-a=preview-answer-toggle>'+(AI_PREVIEW_ANSWERS?'Ẩn đáp án':'Xem đáp án')+'</button>'+(x.origin==='repo'?'<button data-a=repo-start data-id="'+E(x.id)+'">Làm ngay</button>':'<button data-a=saved-to-common data-id="'+E(x.id)+'">☁ Đưa lên kho chung</button>')+'<button data-a=sheet-close aria-label="Đóng">Đóng</button></header><div class=ai-document-content>'+body+previewQs.map((q,i)=>previewQuestionHTML(q,i)).join('')+'</div></section></div>';
+ return '<div class=ai-document-overlay data-a=sheet-backdrop><section class=ai-document-sheet role=dialog aria-modal=true aria-label="Xem bài"><header class=ai-document-head><div><b>'+E(d.title||AI_TYPES[x.kind]?.label||'Bài tập')+'</b><small>'+E(AI_TYPES[x.kind]?.label||'')+'</small></div><button data-a=preview-answer-toggle>'+(AI_PREVIEW_ANSWERS?'Ẩn đáp án':'Xem đáp án')+'</button>'+(x.origin==='repo'?'<button data-a=repo-start data-id="'+E(x.id)+'">Làm ngay</button><button data-a=repo-delete data-id="'+E(x.id)+'">Xóa khỏi kho chung</button>':'<button data-a=saved-to-common data-id="'+E(x.id)+'">☁ Đưa lên kho chung</button><button data-a=local-delete data-id="'+E(x.id)+'">Xóa khỏi Bài tập</button>')+'<button data-a=sheet-close aria-label="Đóng">Đóng</button></header><div class=ai-document-content>'+body+previewQs.map((q,i)=>previewQuestionHTML(q,i)).join('')+'</div></section></div>';
 }
 
-function repoLibraryHTML(){const level=$('#library-level')?.value||'',topic=$('#library-topic')?.value||'',key=($('#library-keyword')?.value||'').trim().toLowerCase();const rows=AI_REPO_DECKS.filter(x=>(!level||(x.level||'A1')===level)&&(!topic||x.topic===topic)&&(!key||((x.title||'')+' '+(x.topic||'')+' '+(x.kind||'')).toLowerCase().includes(key)));let h='<section class=ai-saved><div class=ai-library-tools><h3>Kho đề chung · '+rows.length+(AI_REPO_HAS_MORE?'+':'')+'</h3><button data-a=repo-refresh '+(AI_REPO_LOADING?'disabled':'')+'>'+(AI_REPO_LOADING?'Đang tải…':'↻ Làm mới')+'</button></div>';if(AI_REPO_ERROR)h+='<p class=mut>'+E(AI_REPO_ERROR)+'</p>';if(rows.length)h+=rows.map(x=>'<article class=ai-saved-item><div><b>'+E(x.title||AI_TYPES[x.kind]?.label||'Đề chung')+'</b><p class=mut><span class=eyebrow>CHUNG</span> · '+E(AI_TYPES[x.kind]?.label||x.kind||'')+' · '+E(x.topic||'Chủ đề chung')+' · '+E(x.level||'A1')+'</p></div><div class=ai-saved-actions><button data-a=repo-open data-id="'+E(x.id)+'">Xem bài</button><button data-a=repo-start data-id="'+E(x.id)+'">Làm ngay</button></div></article>').join('');else if(!AI_REPO_LOADING&&!AI_REPO_ERROR)h+='<p class=mut>Kho đề chung chưa có đề phù hợp.</p>';if(AI_REPO_HAS_MORE)h+='<button data-a=repo-more '+(AI_REPO_LOADING?'disabled':'')+'>Tải thêm đề</button>';return h+'</section>'}
+function repoLibraryHTML(){const level=$('#library-level')?.value||'',topic=$('#library-topic')?.value||'',key=($('#library-keyword')?.value||'').trim().toLowerCase();const rows=AI_REPO_DECKS.filter(x=>(!level||(x.level||'A1')===level)&&(!topic||x.topic===topic)&&(!key||((x.title||'')+' '+(x.topic||'')+' '+(x.kind||'')).toLowerCase().includes(key)));let h='<section class=ai-saved><div class=ai-library-tools><h3>Kho đề chung · '+rows.length+(AI_REPO_HAS_MORE?'+':'')+'</h3><button data-a=repo-refresh '+(AI_REPO_LOADING?'disabled':'')+'>'+(AI_REPO_LOADING?'Đang tải…':'↻ Làm mới')+'</button></div>';if(AI_REPO_ERROR)h+='<p class=mut>'+E(AI_REPO_ERROR)+'</p>';if(rows.length)h+=rows.map(x=>'<article class=ai-saved-item><div><b>'+E(x.title||AI_TYPES[x.kind]?.label||'Đề chung')+'</b><p class=mut><span class=eyebrow>CHUNG</span> · '+E(AI_TYPES[x.kind]?.label||x.kind||'')+' · '+E(x.topic||'Chủ đề chung')+' · '+E(x.level||'A1')+'</p></div><div class=ai-saved-actions><button data-a=repo-open data-id="'+E(x.id)+'">Xem bài</button><button data-a=repo-start data-id="'+E(x.id)+'">Làm ngay</button><button data-a=repo-delete data-id="'+E(x.id)+'">Xóa</button></div></article>').join('');else if(!AI_REPO_LOADING&&!AI_REPO_ERROR)h+='<p class=mut>Kho đề chung chưa có đề phù hợp.</p>';if(AI_REPO_HAS_MORE)h+='<button data-a=repo-more '+(AI_REPO_LOADING?'disabled':'')+'>Tải thêm đề</button>';return h+'</section>'}
 function taskViewHTML(){
  const grouped=AI_SAVED.filter(x=>['reading','listening','exam'].includes(x.kind)).filter(matchesLibrary);
  const quizSets=AI_SAVED.filter(x=>x.kind==='quiz').filter(matchesLibrary);
- const quizDecksHTML=quizSets.length?'<h3>Bộ trắc nghiệm đã lưu · '+quizSets.length+'</h3>'+quizSets.slice().reverse().map(x=>'<article class=ai-saved-item><div><b>'+E(x.result?.title||'Bộ trắc nghiệm')+'</b><p class=mut>Trắc nghiệm · '+E(x.topic||'')+' · '+E(x.level||x.scope||'A1')+' · '+collectAIQuestions(x).length+' câu</p></div><div class=ai-saved-actions><button data-a=task-view data-id="'+E(x.id)+'">Xem bài</button><button data-a=task-start data-id="'+E(x.id)+'">Làm ngay</button><button data-a=saved-to-common data-id="'+E(x.id)+'" '+(AI_COMMON_SAVING_ID===x.id?'disabled':'')+'>'+(AI_COMMON_SAVING_ID===x.id?'Đang tải…':'☁ Đưa lên kho chung')+'</button></div></article>').join(''):'';
+ const quizDecksHTML=quizSets.length?'<h3>Bộ trắc nghiệm đã lưu · '+quizSets.length+'</h3>'+quizSets.slice().reverse().map(x=>'<article class=ai-saved-item><div><b>'+E(x.result?.title||'Bộ trắc nghiệm')+'</b><p class=mut>Trắc nghiệm · '+E(x.topic||'')+' · '+E(x.level||x.scope||'A1')+' · '+collectAIQuestions(x).length+' câu</p></div><div class=ai-saved-actions><button data-a=task-view data-id="'+E(x.id)+'">Xem bài</button><button data-a=task-start data-id="'+E(x.id)+'">Làm ngay</button><button data-a=saved-to-common data-id="'+E(x.id)+'" '+(AI_COMMON_SAVING_ID===x.id?'disabled':'')+'>'+(AI_COMMON_SAVING_ID===x.id?'Đang tải…':'☁ Đưa lên kho chung')+'</button><button data-a=local-delete data-id="'+E(x.id)+'">Xóa</button></div></article>').join(''):'';
  const singles=AI_SAVED.flatMap(standaloneQuestions).filter(q=>{const lv=$('#library-level')?.value||'',tp=$('#library-topic')?.value||'',kw=($('#library-keyword')?.value||'').trim().toLowerCase();return(!lv||q.level===lv)&&(!tp||q.topic===tp)&&(!kw||(q.question+' '+q.options.join(' ')+' '+q.topic).toLowerCase().includes(kw))});
  let h='<section class=ai-hero><div class=eyebrow>TOCFL PRACTICE LIBRARY</div><h2>Kho bài</h2><p>Lưu bài đọc, bài nghe và ngân hàng câu hỏi để tạo đề luyện lại.</p>'+(AI_COMMON_STATUS?'<p class=mut role=status>'+E(AI_COMMON_STATUS)+'</p>':'')+'<div class=ai-task-tabs><button class="'+(['bank','detail'].includes(AI_TASK_TAB)?'active':'')+'" data-a=task-tab data-tab=bank>Bài đọc &amp; Bài nghe</button><button class="'+(AI_TASK_TAB==='single'?'active':'')+'" data-a=task-tab data-tab=single>Câu trắc nghiệm</button></div><div class=ai-library-tools><button data-a=task-tab data-tab=random>＋ Tạo đề ngẫu nhiên</button><button data-a=task-tab data-tab=history>Lịch sử làm bài ('+AI_ATTEMPTS.length+')</button><button data-t=read>＋ AI học tập</button></div></section>';
- if(['bank','single'].includes(AI_TASK_TAB))h+='<section class=ai-saved>'+libraryFilters()+(AI_TASK_TAB==='bank'?'<h3>Bài đọc &amp; Bài nghe · '+grouped.length+'</h3>': '<h3>Câu hỏi độc lập · '+singles.length+'</h3>')+(AI_TASK_TAB==='bank'?(grouped.length?grouped.slice().reverse().map(x=>'<article class=ai-saved-item><div><b>'+E(x.result?.title||AI_TYPES[x.kind]?.label||'Bài tập')+'</b><p class=mut>'+E(AI_TYPES[x.kind]?.label||'')+' · '+E(x.topic||'')+' · '+E(x.level||x.scope||'A1')+' · '+collectAIQuestions(x).length+' câu</p></div><div class=ai-saved-actions><button data-a=task-view data-id="'+E(x.id)+'">Xem bài</button><button data-a=task-start data-id="'+E(x.id)+'">Làm ngay</button><button data-a=saved-to-common data-id="'+E(x.id)+'" '+(AI_COMMON_SAVING_ID===x.id?'disabled':'')+'>'+(AI_COMMON_SAVING_ID===x.id?'Đang tải…':'☁ Đưa lên kho chung')+'</button></div></article>').join(''):'<p class=mut>Chưa có bài đọc hoặc bài nghe phù hợp bộ lọc.</p>'):quizDecksHTML+(singles.length?singles.map(q=>'<article class=ai-saved-item><div><b>'+E(q.question)+'</b><p class=mut>'+E(q.topic)+' · '+E(q.level)+' · '+E(q.section)+'</p></div><div class=ai-saved-actions><button data-a=single-question data-id="'+E(q.sourceId)+'" data-i='+q.index+' data-sec="'+E(q.section)+'">Làm câu này</button></div></article>').join(''):'<p class=mut>Chưa có câu trắc nghiệm độc lập phù hợp. Tạo dạng Trắc nghiệm hoặc Đề tổng hợp trong AI học tập.</p>'))+'</section>';
+ if(['bank','single'].includes(AI_TASK_TAB))h+='<section class=ai-saved>'+libraryFilters()+(AI_TASK_TAB==='bank'?'<h3>Bài đọc &amp; Bài nghe · '+grouped.length+'</h3>': '<h3>Câu hỏi độc lập · '+singles.length+'</h3>')+(AI_TASK_TAB==='bank'?(grouped.length?grouped.slice().reverse().map(x=>'<article class=ai-saved-item><div><b>'+E(x.result?.title||AI_TYPES[x.kind]?.label||'Bài tập')+'</b><p class=mut>'+E(AI_TYPES[x.kind]?.label||'')+' · '+E(x.topic||'')+' · '+E(x.level||x.scope||'A1')+' · '+collectAIQuestions(x).length+' câu</p></div><div class=ai-saved-actions><button data-a=task-view data-id="'+E(x.id)+'">Xem bài</button><button data-a=task-start data-id="'+E(x.id)+'">Làm ngay</button><button data-a=saved-to-common data-id="'+E(x.id)+'" '+(AI_COMMON_SAVING_ID===x.id?'disabled':'')+'>'+(AI_COMMON_SAVING_ID===x.id?'Đang tải…':'☁ Đưa lên kho chung')+'</button><button data-a=local-delete data-id="'+E(x.id)+'">Xóa</button></div></article>').join(''):'<p class=mut>Chưa có bài đọc hoặc bài nghe phù hợp bộ lọc.</p>'):quizDecksHTML+(singles.length?singles.map(q=>'<article class=ai-saved-item><div><b>'+E(q.question)+'</b><p class=mut>'+E(q.topic)+' · '+E(q.level)+' · '+E(q.section)+'</p></div><div class=ai-saved-actions><button data-a=single-question data-id="'+E(q.sourceId)+'" data-i='+q.index+' data-sec="'+E(q.section)+'">Làm câu này</button></div></article>').join(''):'<p class=mut>Chưa có câu trắc nghiệm độc lập phù hợp. Tạo dạng Trắc nghiệm hoặc Đề tổng hợp trong AI học tập.</p>'))+'</section>';
  if(AI_TASK_TAB==='bank')h+=repoLibraryHTML();
  if(AI_TASK_TAB==='detail'&&AI_VIEW_ITEM)h+=savedPreviewHTML();
  if(AI_TASK_TAB==='history')h+='<section class=ai-saved><button data-a=task-tab data-tab=bank>← Kho bài</button><h3>Lịch sử làm bài</h3>'+(AI_ATTEMPTS.length?AI_ATTEMPTS.map(x=>'<article class=ai-saved-item><div><b>'+E(x.title)+'</b><p class=mut>'+new Date(x.completedAt).toLocaleString('vi-VN')+' · '+x.score+'/'+x.total+' câu đúng</p></div><button data-a=task-review data-id="'+E(x.id)+'">Xem lại</button></article>').join(''):'<p class=mut>Chưa có lượt làm bài nào.</p>')+'</section>';
@@ -259,6 +259,31 @@ async function ai(){
  }catch(err){R={kind:AI_KIND,topic,scope,format,instructions,err:err.message||'Không kết nối được Worker.'}}
  rd();
 }
+function deleteLocalLesson(id){
+ const item=AI_SAVED.find(x=>x.id===id);if(!item)return;
+ const title=item.result?.title||'bài tập này';
+ if(!confirm('Xóa “'+title+'” khỏi Bài tập trên thiết bị này? Thao tác này không thể hoàn tác.'))return;
+ AI_SAVED=AI_SAVED.filter(x=>x.id!==id);persistAISaved();
+ if(AI_VIEW_ITEM?.id===id){AI_VIEW_ITEM=null;AI_TASK_TAB='bank'}
+ AI_COMMON_STATUS='Đã xóa “'+title+'” khỏi Bài tập trên thiết bị này.';rd();
+}
+async function deleteRepoDeck(id){
+ const item=AI_REPO_DECKS.find(x=>x.id===id),title=item?.title||'đề này';
+ if(!confirm('Xóa “'+title+'” khỏi KHO CHUNG? Tất cả người dùng sẽ không còn thấy đề này.'))return;
+ const base=aiWorkerBase();if(!base){AI_COMMON_STATUS='Chưa có URL Worker.';return rd()}
+ let key=sessionStorage.getItem(AI_ADMIN_KEY_SESSION)||'';
+ if(!key){key=prompt('Nhập admin key để xóa đề khỏi kho chung:')||'';if(!key)return;sessionStorage.setItem(AI_ADMIN_KEY_SESSION,key)}
+ AI_COMMON_STATUS='Đang xóa “'+title+'” khỏi kho đề chung…';rd();
+ try{
+  const res=await fetch(base+'/api/decks/'+encodeURIComponent(id),{method:'DELETE',headers:{'X-Admin-Key':key}});
+  const data=await res.json();
+  if(!res.ok||!data.ok){if(res.status===403)sessionStorage.removeItem(AI_ADMIN_KEY_SESSION);throw new Error(data.error||'Không xóa được đề.')}
+  AI_REPO_DECKS=AI_REPO_DECKS.filter(x=>x.id!==id);
+  if(AI_VIEW_ITEM?.id===id){AI_VIEW_ITEM=null;AI_TASK_TAB='bank'}
+  AI_COMMON_STATUS='Đã xóa “'+title+'” khỏi kho đề chung.';
+  await loadRepoDecks(true);
+ }catch(e){AI_COMMON_STATUS='Xóa khỏi kho chung thất bại: '+(e.message||'Lỗi không xác định.');rd()}
+}
 async function uploadSavedToCommon(id){
  const item=AI_SAVED.find(x=>x.id===id);
  if(!item?.result)return;
@@ -272,7 +297,10 @@ async function uploadSavedToCommon(id){
   const res=await fetch(base+'/api/decks',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':key},body:JSON.stringify(payload)});
   const data=await res.json();
   if(!res.ok||!data.ok){if(res.status===403)sessionStorage.removeItem(AI_ADMIN_KEY_SESSION);throw new Error(data.error||'Không lưu được đề.')}
-  AI_COMMON_STATUS='Đã đưa “'+(payload.title)+'” lên kho đề chung thành công.';
+  AI_SAVED=AI_SAVED.filter(x=>x.id!==id);
+  persistAISaved();
+  if(AI_VIEW_ITEM?.id===id){AI_VIEW_ITEM=null;AI_TASK_TAB='bank'}
+  AI_COMMON_STATUS='Đã đưa “'+(payload.title)+'” lên kho đề chung thành công. Bản local đã được chuyển khỏi Bài tập.';
   await loadRepoDecks(true);
  }catch(e){AI_COMMON_STATUS='Đưa lên kho chung thất bại: '+(e.message||'Lỗi không xác định.')}
  finally{AI_COMMON_SAVING_ID=null;rd()}
@@ -313,6 +341,8 @@ document.addEventListener('click',e=>{
  else if(a==='repo-refresh'){loadRepoDecks(true)}
  else if(a==='repo-more'){loadRepoDecks(false)}
  else if(a==='saved-to-common'){uploadSavedToCommon(t.dataset.id)}
+ else if(a==='local-delete'){deleteLocalLesson(t.dataset.id)}
+ else if(a==='repo-delete'){deleteRepoDeck(t.dataset.id)}
  else if(a==='task-start'){const x=AI_SAVED.find(v=>v.id===t.dataset.id);if(x)startAITask(collectAIQuestions(x),x.result?.title||'Làm lại bài','saved',x.id)}
  else if(a==='task-random'){AI_TASK_TAB='random';tab='tasks';rd()}
   else if(a==='random-open'){AI_TASK_TAB='random';tab='tasks';AI_RANDOM_SHORTAGE=null;rd()}
