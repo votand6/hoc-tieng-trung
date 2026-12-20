@@ -71,7 +71,7 @@ document.addEventListener('click',e=>{
  if(a==='next-question'){nextPracticeQuestion();return}
  if(a==='py-hint'){if(C?.kind==='py'&&C.answer==null){C.hint=Math.min(2,(C.hint||0)+1);rd();$('#han-input')?.focus()}return}
  if(a==='py-submit'){if(C?.kind==='py'&&C.answer==null){const w=C.it[C.i],v=String(C.typed||$('#han-input')?.value||'').normalize('NFC').replace(/[\\s，。！？、,.!?]/g,'');if(!v){$('#han-input')?.focus();return}C.answer=0;C.correct=v===w.w.normalize('NFC');say(w.w);if(C.correct){C.s++;scheduleWord(w,true);rd();setTimeout(()=>{if(C?.session&&C.answer!=null)nextPracticeQuestion()},700)}else{C.bad=(C.bad||0)+1;(C.wrong||(C.wrong=[])).push(w);scheduleWord(w,false);rd()}}return}
- if(a==='add'){imp($('#ta').value);rd()}else if(a==='demo')loadCSV(1);else if(a==='tk'){W[i].k=W[i].k?0:1;sv();rd()}
+ if(a==='add'){imp($('#ta').value);rd()}else if(a==='demo')loadCSV(1);else if(a==='tk'){W[i].k=W[i].k?0:1;recordStudyDay();sv();rd()}
  else if(a==='ai')ai();else if(a==='health')checkWorker();
   else if(a==='ai-kind'){AI_KIND=t.dataset.kind;R=null;rd()}
   else if(a==='ai-save')saveAILesson();
