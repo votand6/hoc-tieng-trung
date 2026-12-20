@@ -4,6 +4,7 @@ on:
   issue_comment:
     types: [created]
 
+# The action uses its GitHub App authentication; OIDC permission is required.
 permissions: {}
 
 concurrency:
@@ -12,8 +13,8 @@ concurrency:
 
 jobs:
   claude:
-    # Run only for @claude comments on pull requests, never ordinary issues.
-    # Claude Code Action independently verifies that the commenter has write access.
+    # Only respond to @claude comments on pull requests.
+    # Claude Code Action checks that the commenter has write access.
     if: >-
       ${{ github.event.issue.pull_request &&
           contains(github.event.comment.body, '@claude') &&
@@ -24,13 +25,7 @@ jobs:
       pull-requests: write
       issues: write
       id-token: write
-      actions: read
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 1
-
       - name: Run Claude Code
         uses: anthropics/claude-code-action@v1
         with:
