@@ -60,5 +60,7 @@ Frontend lưu bài đã tạo vào `localStorage` trên trình duyệt, bằng k
 
 - Hạn mức Workers AI phụ thuộc gói và chính sách Cloudflare tại thời điểm sử dụng.
 - CORS đang mở để GitHub Pages gọi được. CORS không phải cơ chế chống lạm dụng; nếu Worker công khai rộng rãi nên bổ sung rate limit.
-- Worker không lưu từ vựng hay bài học; việc lưu bài hiện do frontend thực hiện.
+- Worker không lưu từ vựng hay bài học; frontend lưu kho bài bằng `cn_ai_saved` và lịch sử làm bài bằng `cn_ai_attempts` trong localStorage.
+- Phạm vi từ vựng frontend ánh xạ `1 → Novice 1`, `2 → Novice 2`, `A1 → Level 1`, `A2 → Level 2`, `B1 → Level 3`, `B2 → Level 4` theo cột cấp độ của CSV.
+- Không đặt độ dài bài hoặc số câu thủ công trong giao diện. Worker tự áp dụng số câu mặc định theo dạng: đọc 5, nghe 5, trắc nghiệm 10, đề tổng hợp 20 (5 nghe + 5 đọc + 10 ngôn ngữ). Đây là cấu trúc luyện tập theo phong cách TOCFL, không phải đề thi chính thức.
 - Bài nghe trả về lời thoại văn bản; trình duyệt phát bằng Web Speech API với ngôn ngữ zh-TW. Giọng đọc phụ thuộc thiết bị/trình duyệt.
