@@ -49,7 +49,7 @@ const IC={home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9
 const TABS={home:'Tổng quan',list:'Từ vựng',card:'Flashcard',quiz:'Bài tập',read:'AI học tập',stat:'Thống kê'};
 const MODES={zh2vi:'Hán → Việt',vi2zh:'Việt → Hán',listen:'Nghe → nghĩa',fill:'Điền từ'};
 const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-const normPy=t=>String(t||'').toLowerCase().trim().replace(/u:/g,'v').replace(/ü/g,'v').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zv]/g,'');
+const normPy=t=>String(t||'').toLowerCase().trim().replace(/u:/g,'v').replace(/[üǖǘǚǜ]/g,'v').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zv]/g,'');
 const say=t=>{try{t=String(t);if(t.length<14)t=t.replace(/\(.*?\)/g,'').split('/')[0];speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.8;speechSynthesis.speak(u)}catch(e){}};
 const zh=w=>(w.ex||'').split(/[（(]/)[0].trim(),vi=w=>((w.ex||'').match(/[（(](.*)[)）]/)||[])[1]||'';
 const fl=w=>(!cfg.tp||w.tp==cfg.tp)&&(!cfg.lv||w.lv==cfg.lv),pool=()=>sh(W.filter(w=>fl(w)&&(cfg.f=='all'||(cfg.f=='k')==!!w.k))).slice(0,cfg.n);
