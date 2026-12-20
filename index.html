@@ -245,7 +245,7 @@ function persistAISaved(){try{localStorage.setItem('cn_ai_saved',JSON.stringify(
 function persistAIAttempts(){try{localStorage.setItem('cn_ai_attempts',JSON.stringify(AI_ATTEMPTS))}catch(e){}}
 function qHTML(list,sec){
  if(!Array.isArray(list))return '';
- return list.map((q,i)=>{const a=R.answers&&R.answers[sec]&&R.answers[sec][i];return '<div class="card text-left"><b>'+(i+1)+'. '+E(q.question||'')+'</b>'+(q.options||[]).map((o,j)=>'<button class="opt '+(a==null?'':j===q.answer?'ok':j===a?'no':'')+'" data-a=ai-answer data-section="'+sec+'" data-i='+i+' data-j='+j+' '+(a==null?'':'disabled')+'>'+E(o)+'</button>').join('')+' '+'</div>'}).join('');
+ return list.map((q,i)=>{const a=R.answers&&R.answers[sec]&&R.answers[sec][i];return '<div class="card text-left"><b>'+(i+1)+'. '+E(q.question||'')+'</b>'+(AI_TRANSLATIONS?'<p class=mut>'+E(q.translation||'')+'</p>':'')+(q.options||[]).map((o,j)=>'<button class="opt '+(a==null?'':j===q.answer?'ok':j===a?'no':'')+'" data-a=ai-answer data-section="'+sec+'" data-i='+i+' data-j='+j+' '+(a==null?'':'disabled')+'>'+E(o)+'</button>').join('')+' '+'</div>'}).join('');
 }
 function passageHTML(d){
  const txt=d.text||d.fullText||'';
