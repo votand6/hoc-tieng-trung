@@ -120,3 +120,5 @@ nav button.on{background:var(--nav-active-bg);color:var(--nav-text);font-weight:
 .progress-heading{justify-content:space-between;align-items:center;margin-top:0}
 .home-shortcut{flex:1;min-width:145px;padding:16px;text-align:left}
 .history-score{min-width:0}
+
+.srs-panel h3:before{display:inline-block;margin-right:9px;content:"↻";font-size:1.1em}
