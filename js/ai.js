@@ -57,8 +57,14 @@ function normalizeAIQuestion(q){
 }
 function qHTML(list,sec){
  if(!Array.isArray(list))return '';
- return list.map((raw,i)=>{const q=normalizeAIQuestion(raw);if(!q.question||q.options.length<2)return '';const a=R.answers&&R.answers[sec]&&R.answers[sec][i];return '<div class="card text-left"><b>'+(i+1)+'. '+E(q.question)+'</b>'+(AI_TRANSLATIONS?'<p class=mut>'+E(q.translation||'')+'</p>':'')+q.options.map((o,j)=>'<button class="opt '+(a==null?'':j===answerIndex(q.answer,q.options)?'ok':j===a?'no':'')+'" data-a=ai-answer data-section="'+sec+'" data-i='+i+' data-j='+j+' '+(a==null?'':'disabled')+'>'+E(o)+'</button>').join('')+' '+'</div>'}).join('');
+ return list.map((raw,i)=>{
+  const q=normalizeAIQuestion(raw);if(!q.question||q.options.length<2)return '';
+  const a=R.answers&&R.answers[sec]&&R.answers[sec][i];
+  const media=(raw?.audioText?audioPlayerHTML(raw.audioText):'')+(raw?.passageText?'<div class=ai-document-passage><div class=ai-passage>'+E(raw.passageText)+'</div></div>':'');
+  return '<div class="card text-left">'+media+'<b>'+(i+1)+'. '+E(q.question)+'</b>'+(AI_TRANSLATIONS?'<p class=mut>'+E(q.translation||'')+'</p>':'')+q.options.map((o,j)=>'<button class="opt '+(a==null?'':j===answerIndex(q.answer,q.options)?'ok':j===a?'no':'')+'" data-a=ai-answer data-section="'+sec+'" data-i='+i+' data-j='+j+' '+(a==null?'':'disabled')+'>'+E(o)+'</button>').join('')+' </div>';
+ }).join('');
 }
+
 function normalizeLessonFields(d){
  if(!d||typeof d!=='object')return d;
  d.contentZh=d.contentZh||d.text||d.fullText||d.passage||'';
@@ -67,9 +73,14 @@ function normalizeLessonFields(d){
  d.explanationVi=d.explanationVi||d.explanation||'';
  if(d.reading)normalizeLessonFields(d.reading);
  if(d.listening)normalizeLessonFields(d.listening);
- (Array.isArray(d.questions)?d.questions:[]).forEach(q=>{q.translationVi=q.translationVi||q.vietnameseTranslation||q.translation||'';q.explanationVi=q.explanationVi||q.explanation||''});
+ const normalizeQ=q=>{if(!q||typeof q!=='object')return;q.translationVi=q.translationVi||q.vietnameseTranslation||q.translation||'';q.explanationVi=q.explanationVi||q.explanation||''};
+ (Array.isArray(d.questions)?d.questions:[]).forEach(normalizeQ);
+ [d.reading,d.listening].forEach(section=>{
+  (Array.isArray(section?.items)?section.items:[]).forEach(item=>normalizeQ(item.question));
+ });
  return d;
 }
+
 function answerIndex(value,options=[]){
  if(typeof value==='string'){
   const v=value.trim(),label=v.match(/(?:answer|đáp án|答案)\s*(?:là|是|[:：])?\s*([A-D])\b/i),letter=v.match(/(?:^|[\s([{])([A-D])(?=$|[\s).,;:：、\]}])/i);
@@ -110,36 +121,63 @@ function resultHTML(){
  if(R.kind==='listening')h+='<div class="card text-left"><h3>'+E(d.title||'Bài nghe')+'</h3><button data-say="'+E(d.fullText||'')+'">▶ Nghe toàn bài</button>'+(AI_TRANSLATIONS?'<p>'+E(d.translation||'')+'</p>':'')+'</div>'+audioHTML(d.audioScript,d.fullText)+qHTML(d.questions,'main');
  if(R.kind==='quiz')h+=qHTML(d.questions,'main');
  if(R.kind==='exam'){
-  if(d.listening)h+='<h3>Phần 1 · Nghe hiểu</h3>'+audioHTML(d.listening.audioScript,d.listening.fullText)+qHTML(d.listening.questions,'listen');
-  if(d.reading)h+='<h3>Phần 2 · Đọc hiểu</h3>'+passageHTML(d.reading)+qHTML(d.reading.questions,'read');
+  if(Array.isArray(d.listening?.items)){
+   h+='<h3>Phần 1 · Nghe hiểu · 5 audio, mỗi audio 1 câu</h3>'+d.listening.items.map((item,i)=>qHTML([{...item.question,audioText:audioScriptText(item.audioScript,item.fullText)}],'listen'+i)).join('');
+  }else if(d.listening)h+='<h3>Phần 1 · Nghe hiểu</h3>'+audioHTML(d.listening.audioScript,d.listening.fullText)+qHTML(d.listening.questions,'listen');
+  if(Array.isArray(d.reading?.items)){
+   h+='<h3>Phần 2 · Đọc hiểu · 5 văn bản, mỗi văn bản 1 câu</h3>'+d.reading.items.map((item,i)=>qHTML([{...item.question,passageText:item.text}],'read'+i)).join('');
+  }else if(d.reading)h+='<h3>Phần 2 · Đọc hiểu</h3>'+passageHTML(d.reading)+qHTML(d.reading.questions,'read');
   if(d.languageQuestions)h+='<h3>Phần 3 · Ngôn ngữ</h3>'+qHTML(d.languageQuestions,'language');
  }
  return h;
 }
 
 function collectAIQuestions(item){
- const d=item?.result||{},out=[],add=(list,section,audioText='')=>{(Array.isArray(list)?list:[]).forEach((raw,i)=>{const q=normalizeAIQuestion(raw);if(q.question&&q.options.length>=2)out.push({question:q.question,translationVi:q.translationVi||q.vietnameseTranslation||'',translation:q.translation||'',options:q.options,answer:answerIndex(q.answer,q.options),explanationVi:q.explanationVi||'',explanation:q.explanation||'',section,index:i,sourceId:item.id,audioText})})};
- if(item.kind==='exam'){add(d.listening?.questions,'Nghe hiểu',audioScriptText(d.listening?.audioScript,d.listening?.fullText));add(d.reading?.questions,'Đọc hiểu');add(d.languageQuestions,'Ngôn ngữ')}else if(item.kind==='listening')add(d.questions,'Nghe hiểu',audioScriptText(d.audioScript,d.fullText));else add(d.questions,'');
+ const d=item?.result||{},out=[];
+ const add=(list,section,audioText='',passageText='',passagePinyin='',passageTranslation='')=>{
+  (Array.isArray(list)?list:[]).forEach((raw,i)=>{
+   const q=normalizeAIQuestion(raw);
+   if(q.question&&q.options.length>=2)out.push({
+    question:q.question,translationVi:q.translationVi||q.vietnameseTranslation||'',translation:q.translation||'',
+    options:q.options,answer:answerIndex(q.answer,q.options),explanationVi:q.explanationVi||'',
+    explanation:q.explanation||'',section,index:i,sourceId:item.id,audioText,passageText,passagePinyin,passageTranslation
+   });
+  });
+ };
+ if(item.kind==='exam'){
+  if(Array.isArray(d.listening?.items))d.listening.items.forEach((entry,i)=>add([entry.question],'Nghe '+(i+1),audioScriptText(entry.audioScript,entry.fullText)));
+  else add(d.listening?.questions,'Nghe hiểu',audioScriptText(d.listening?.audioScript,d.listening?.fullText));
+  if(Array.isArray(d.reading?.items))d.reading.items.forEach((entry,i)=>add([entry.question],'Đọc '+(i+1),'',entry.text||'',entry.pinyin||'',entry.translation||''));
+  else add(d.reading?.questions,'Đọc hiểu','',d.reading?.text||'',d.reading?.pinyin||'',d.reading?.translation||'');
+  add(d.languageQuestions,'Ngôn ngữ');
+ }else if(item.kind==='listening')add(d.questions,'Nghe hiểu',audioScriptText(d.audioScript,d.fullText));
+ else add(d.questions,'');
  return out;
 }
+
 function startAITask(qs,title,mode,itemId=null){if(!qs.length){AI_TASK_TAB='bank';alert('Bài này chưa có câu hỏi hợp lệ hoặc dữ liệu câu hỏi bị thiếu. Hãy tạo lại bài trong AI học tập.');return rd()}AI_EXIT_FROM=tab==='read'?'studio':'bank';clearInterval(AI_CLOCK);AI_FOCUS=true;AI_QSESSION={questions:qs.map(q=>({...q,options:q.options.slice(),selected:null})),index:0,score:0,title,mode,sourceId:itemId,flags:[],done:false,startedAt:Date.now()};AI_REVIEW=null;tab='tasks';AI_TASK_TAB='session';rd();AI_CLOCK=setInterval(()=>{const el=document.getElementById('focus-clock');if(el&&AI_QSESSION&&!AI_QSESSION.done)el.textContent=formatAITime(Date.now()-AI_QSESSION.startedAt)},1000)}
 function formatAITime(ms){const n=Math.floor(ms/1000),m=Math.floor(n/60),sec=n%60;return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')}
 function finishAITask(){const s=AI_QSESSION;if(!s||s.done)return;recordStudyDay();clearInterval(AI_CLOCK);AI_CLOCK=null;s.done=true;s.completedAt=Date.now();const a={id:'at_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),sourceId:s.sourceId,title:s.title,mode:s.mode,score:s.score,total:s.questions.length,completedAt:s.completedAt,questions:s.questions.map(q=>({...q}))};AI_ATTEMPTS.unshift(a);AI_ATTEMPTS=AI_ATTEMPTS.slice(0,100);persistAIAttempts();AI_FOCUS=false;AI_TASK_TAB='result';rd()}
 function taskQuestionHTML(q,i,review=false,interactive=false){
  q=normalizeAIQuestion(q);const a=answerIndex(q.answer,q.options),s=q.selected,showVi=review&&AI_TRANSLATIONS;
  const feedback=review?(s==null?'Chưa trả lời. ':s===a?'✓ Trả lời đúng. ':'✕ Bạn chọn '+E(q.options[s]||'')+'. ')+(a>=0?'Đáp án đúng: '+E(q.options[a]||''):'AI không cung cấp đáp án hợp lệ cho câu này.'):'';
- return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' / '+(AI_QSESSION?.questions.length||i+1)+(q.section?' • '+E(q.section):'')+'</div>'+(interactive&&!review&&q.audioText?audioPlayerHTML(q.audioText):'')+'<h3>'+E(q.question)+'</h3>'+(showVi?'<p class=mut>'+E(q.translationVi||q.translation||'Chưa có bản dịch cho câu này')+'</p>':'')+'<div class=ai-task-options>'+q.options.map((o,j)=>interactive?'<button class="ai-task-option '+(j===s?'selected':'')+'" data-a=task-answer data-j='+j+' '+(s!=null?'disabled':'')+'><span>'+'ABCD'[j]+'</span>'+E(o)+'</button>':'<div class="ai-task-option '+(review&&a>=0&&j===a?'correct':review&&j===s&&s!==a?'incorrect':(!review&&j===s?'selected':''))+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(review&&a>=0&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(review?'<p class=ai-task-feedback>'+feedback+'</p>'+(showVi?(q.explanationVi||q.explanation?'<p class=mut>'+E(q.explanationVi||q.explanation)+'</p>':''):''):'')+'</article>';
+ const media=(q.audioText?audioPlayerHTML(q.audioText):'')+(q.passageText?'<div class=ai-document-passage><div class=ai-passage>'+E(q.passageText)+'</div>'+(showVi?'<details open><summary>Pinyin và bản dịch</summary><p>'+E(q.passagePinyin||'Chưa có pinyin')+'</p><p>'+E(q.passageTranslation||'Chưa có bản dịch')+'</p></details>':'')+'</div>':'');
+ return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' / '+(AI_QSESSION?.questions.length||i+1)+(q.section?' • '+E(q.section):'')+'</div>'+media+'<h3>'+E(q.question)+'</h3>'+(showVi?'<p class=mut>'+E(q.translationVi||q.translation||'Chưa có bản dịch cho câu này')+'</p>':'')+'<div class=ai-task-options>'+q.options.map((o,j)=>interactive?'<button class="ai-task-option '+(j===s?'selected':'')+'" data-a=task-answer data-j='+j+' '+(s!=null?'disabled':'')+'><span>'+'ABCD'[j]+'</span>'+E(o)+'</button>':'<div class="ai-task-option '+(review&&a>=0&&j===a?'correct':review&&j===s&&s!==a?'incorrect':(!review&&j===s?'selected':''))+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(review&&a>=0&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(review?'<p class=ai-task-feedback>'+feedback+'</p>'+(showVi?(q.explanationVi||q.explanation?'<p class=mut>'+E(q.explanationVi||q.explanation)+'</p>':''):''):'')+'</article>';
 }
+
 function previewQuestionHTML(q,i){
  q=normalizeAIQuestion(q);const a=answerIndex(q.answer,q.options);
- return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' · '+E(q.section||'')+'</div>'+'<h3>'+E(q.question)+'</h3><div class=ai-task-options>'+q.options.map((o,j)=>'<div class="ai-task-option '+(AI_PREVIEW_ANSWERS&&j===a?'correct':'')+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(AI_PREVIEW_ANSWERS&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(AI_PREVIEW_ANSWERS?'<p class=ai-task-feedback>'+(a>=0?'Đáp án đúng: '+E(q.options[a]||''):'AI không cung cấp đáp án hợp lệ cho câu này.')+(q.explanationVi||q.explanation?' · '+E(q.explanationVi||q.explanation):'')+'</p>':'')+'</article>';
+ const media=(q.audioText?audioPlayerHTML(q.audioText):'')+(q.passageText?'<div class=ai-document-passage><div class=ai-passage>'+E(q.passageText)+'</div></div>':'');
+ return '<article class="card text-left ai-task-question"><div class=ai-task-qmeta>CÂU '+(i+1)+' · '+E(q.section||'')+'</div>'+media+'<h3>'+E(q.question)+'</h3><div class=ai-task-options>'+q.options.map((o,j)=>'<div class="ai-task-option '+(AI_PREVIEW_ANSWERS&&j===a?'correct':'')+'"><span>'+'ABCD'[j]+'</span>'+E(o)+(AI_PREVIEW_ANSWERS&&j===a?' ✓':'')+'</div>').join('')+'</div>'+(AI_PREVIEW_ANSWERS?'<p class=ai-task-feedback>'+(a>=0?'Đáp án đúng: '+E(q.options[a]||''):'AI không cung cấp đáp án hợp lệ cho câu này.')+(q.explanationVi||q.explanation?' · '+E(q.explanationVi||q.explanation):'')+'</p>':'')+'</article>';
 }
+
 function contextQuestions(item,kind){
  const d=item?.result||{};
  if(item.kind!=='exam')return item.kind===kind?collectAIQuestions(item):[];
- const section=kind==='reading'?d.reading:d.listening,list=section?.questions||[],audio=kind==='listening'?audioScriptText(d.listening?.audioScript,d.listening?.fullText):'';
- return list.map(normalizeAIQuestion).filter(q=>q.question&&q.options.length>=2).map((q,i)=>({question:q.question,translationVi:q.translationVi||q.vietnameseTranslation||'',translation:q.translation||'',options:q.options,answer:answerIndex(q.answer,q.options),explanationVi:q.explanationVi||'',explanation:q.explanation||'',section:kind==='reading'?'Đọc hiểu':'Nghe hiểu',index:i,sourceId:item.id,audioText:audio}));
+ const all=collectAIQuestions(item);
+ return kind==='reading'?all.filter(q=>String(q.section||'').startsWith('Đọc')):all.filter(q=>String(q.section||'').startsWith('Nghe'));
 }
+
 function standaloneQuestions(item){
  const d=item?.result||{},out=[];
  const add=(list,section)=>{(Array.isArray(list)?list:[]).forEach((raw,i)=>{const q=normalizeAIQuestion(raw);if(q.question&&q.options.length>=2)out.push({question:q.question,translationVi:q.translationVi||q.vietnameseTranslation||'',translation:q.translation||'',options:q.options,answer:answerIndex(q.answer,q.options),explanationVi:q.explanationVi||'',explanation:q.explanation||'',section,index:i,sourceId:item.id,topic:item.topic||'',level:item.level||item.scope||'A1'})})};
@@ -150,7 +188,19 @@ function standaloneQuestions(item){
 function questionStats(q){let seen=0,wrong=0;AI_ATTEMPTS.forEach(a=>(a.questions||[]).forEach(x=>{if(x.sourceId===q.sourceId&&x.section===q.section&&x.index===q.index){seen++;if(x.selected!==Number(x.answer))wrong++}}));return{seen,wrong};}
 function matchesLibrary(x){const level=$('#library-level')?.value||'',topic=$('#library-topic')?.value||'',key=($('#library-keyword')?.value||'').trim().toLowerCase();return(!level||(x.level||x.scope||'A1')===level)&&(!topic||x.topic===topic)&&(!key||((x.result?.title||'')+' '+(x.topic||'')+' '+JSON.stringify(x.result||{})).toLowerCase().includes(key))}
 function libraryFilters(){const topics=[...new Set(AI_SAVED.map(x=>x.topic).concat(AI_REPO_DECKS.map(x=>x.topic)).filter(Boolean))].sort();return '<div class=ai-library-filters><select id=library-level><option value="">Mọi cấp độ</option>'+['A1','A2','B1','B2','C1','C2'].map(x=>'<option>'+x+'</option>').join('')+'</select><select id=library-topic><option value="">Mọi chủ đề</option>'+topics.map(x=>'<option>'+E(x)+'</option>').join('')+'</select><input id=library-keyword type=search placeholder="Tìm chủ đề, từ khóa..." /></div>';}
-function savedPreviewHTML(){if(!AI_VIEW_ITEM)return '';const x=AI_VIEW_ITEM,d=normalizeLessonFields(x.result||{}),qs=collectAIQuestions(x);let body='';if(x.kind==='reading')body=passageHTML(d);else if(x.kind==='listening')body='<h3 class=ai-sheet-section>Nghe hiểu</h3>'+audioHTML(d.audioScript,d.fullText);else if(x.kind==='exam'){if(d.listening)body+='<h3 class=ai-sheet-section>Nghe hiểu</h3>'+audioHTML(d.listening.audioScript,d.listening.fullText);if(d.reading)body+='<h3 class=ai-sheet-section>Đọc hiểu</h3>'+passageHTML(d.reading)}return '<div class=ai-document-overlay data-a=sheet-backdrop><section class=ai-document-sheet role=dialog aria-modal=true aria-label="Xem bài"><header class=ai-document-head><div><b>'+E(d.title||AI_TYPES[x.kind]?.label||'Bài tập')+'</b><small>'+E(AI_TYPES[x.kind]?.label||'')+'</small></div><button data-a=preview-answer-toggle>'+(AI_PREVIEW_ANSWERS?'Ẩn đáp án':'Xem đáp án')+'</button>'+(x.origin==='repo'?'<button data-a=repo-start data-id="'+E(x.id)+'">Làm ngay</button>':'<button data-a=saved-to-common data-id="'+E(x.id)+'">☁ Đưa lên kho chung</button>')+'<button data-a=sheet-close aria-label="Đóng">Đóng</button></header><div class=ai-document-content>'+body+qs.map((q,i)=>previewQuestionHTML(q,i)).join('')+'</div></section></div>'}
+function savedPreviewHTML(){
+ if(!AI_VIEW_ITEM)return '';
+ const x=AI_VIEW_ITEM,d=normalizeLessonFields(x.result||{}),qs=collectAIQuestions(x);
+ let body='';
+ if(x.kind==='reading')body=passageHTML(d);
+ else if(x.kind==='listening')body='<h3 class=ai-sheet-section>Nghe hiểu</h3>';
+ else if(x.kind==='exam'&&!Array.isArray(d.listening?.items)&&!Array.isArray(d.reading?.items)){
+  if(d.listening)body+='<h3 class=ai-sheet-section>Nghe hiểu</h3>'+audioHTML(d.listening.audioScript,d.listening.fullText);
+  if(d.reading)body+='<h3 class=ai-sheet-section>Đọc hiểu</h3>'+passageHTML(d.reading);
+ }else if(x.kind==='exam')body='<h3 class=ai-sheet-section>Đề tổng hợp · nội dung nghe và đọc được gắn riêng với từng câu</h3>';
+ return '<div class=ai-document-overlay data-a=sheet-backdrop><section class=ai-document-sheet role=dialog aria-modal=true aria-label="Xem bài"><header class=ai-document-head><div><b>'+E(d.title||AI_TYPES[x.kind]?.label||'Bài tập')+'</b><small>'+E(AI_TYPES[x.kind]?.label||'')+'</small></div><button data-a=preview-answer-toggle>'+(AI_PREVIEW_ANSWERS?'Ẩn đáp án':'Xem đáp án')+'</button>'+(x.origin==='repo'?'<button data-a=repo-start data-id="'+E(x.id)+'">Làm ngay</button>':'<button data-a=saved-to-common data-id="'+E(x.id)+'">☁ Đưa lên kho chung</button>')+'<button data-a=sheet-close aria-label="Đóng">Đóng</button></header><div class=ai-document-content>'+body+qs.map((q,i)=>previewQuestionHTML(q,i)).join('')+'</div></section></div>';
+}
+
 function repoLibraryHTML(){const level=$('#library-level')?.value||'',topic=$('#library-topic')?.value||'',key=($('#library-keyword')?.value||'').trim().toLowerCase();const rows=AI_REPO_DECKS.filter(x=>(!level||(x.level||'A1')===level)&&(!topic||x.topic===topic)&&(!key||((x.title||'')+' '+(x.topic||'')+' '+(x.kind||'')).toLowerCase().includes(key)));let h='<section class=ai-saved><div class=ai-library-tools><h3>Kho đề chung · '+rows.length+(AI_REPO_HAS_MORE?'+':'')+'</h3><button data-a=repo-refresh '+(AI_REPO_LOADING?'disabled':'')+'>'+(AI_REPO_LOADING?'Đang tải…':'↻ Làm mới')+'</button></div>';if(AI_REPO_ERROR)h+='<p class=mut>'+E(AI_REPO_ERROR)+'</p>';if(rows.length)h+=rows.map(x=>'<article class=ai-saved-item><div><b>'+E(x.title||AI_TYPES[x.kind]?.label||'Đề chung')+'</b><p class=mut><span class=eyebrow>CHUNG</span> · '+E(AI_TYPES[x.kind]?.label||x.kind||'')+' · '+E(x.topic||'Chủ đề chung')+' · '+E(x.level||'A1')+'</p></div><div class=ai-saved-actions><button data-a=repo-open data-id="'+E(x.id)+'">Xem bài</button><button data-a=repo-start data-id="'+E(x.id)+'">Làm ngay</button></div></article>').join('');else if(!AI_REPO_LOADING&&!AI_REPO_ERROR)h+='<p class=mut>Kho đề chung chưa có đề phù hợp.</p>';if(AI_REPO_HAS_MORE)h+='<button data-a=repo-more '+(AI_REPO_LOADING?'disabled':'')+'>Tải thêm đề</button>';return h+'</section>'}
 function taskViewHTML(){
  const grouped=AI_SAVED.filter(x=>['reading','listening','exam'].includes(x.kind)).filter(matchesLibrary);
