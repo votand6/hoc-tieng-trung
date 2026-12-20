@@ -62,8 +62,9 @@ async function callCloudflareAI(env, prompt) {
       return value.map(part => {
         if (typeof part === "string") return part;
         if (!part || typeof part !== "object") return "";
+        if (part.type === "thinking") return "";
         if (typeof part.text === "string") return part.text;
-        if (typeof part.content === "string" && part.type !== "thinking") return part.content;
+        if (typeof part.content === "string") return part.content;
         return "";
       }).filter(Boolean).join("\n");
     }
