@@ -52,11 +52,10 @@ async function callGemini(env, prompt) {
     .flatMap(step => step.content || [])
     .filter(part => part.type === "text" && typeof part.text === "string")
     .map(part => part.text)
-    .join("\\n").trim();
+    .join("\n").trim();
   if (!text) throw new Error("Gemini không trả về nội dung văn bản; trạng thái: " + (data.status || "không rõ") + ".");
   try {
-    const cleaned = text.replace(/^\\s*\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`\\s*$/, "");
-    return JSON.parse(cleaned);
+    return JSON.parse(text);
   } catch {
     throw new Error("AI trả về JSON không hợp lệ. Hãy thử tạo lại.");
   }
