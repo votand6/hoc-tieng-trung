@@ -16,19 +16,22 @@ function normalizeWords(input) {
 }
 function makePrompt(kind, body, words) {
   const vocab = words.map(w => [w.word,w.pinyin,w.meaning,w.example].filter(Boolean).join(" | ")).join("\n");
-  const common = "Bạn là giáo viên tiếng Hoa Đài Loan, dùng chữ PHỒN THỂ và cách dùng tự nhiên tại Đài Loan.\n" +
+  const count = Math.min(kind === "quiz" ? 50 : 40, Math.max(1, Number(body.questionCount) || 10));
+  const common = "Bạn là chuyên gia biên soạn học liệu tiếng Hoa Đài Loan và đề luyện TOCFL. Dùng chữ PHỒN THỂ, từ ngữ tự nhiên tại Đài Loan. Không dùng giản thể.\n" +
     "Cấp độ: " + (clean(body.level,30) || "TOCFL A1") + ".\n" +
     "Chủ đề: " + (clean(body.topic,100) || "Đời sống hằng ngày") + ".\n" +
     "Độ dài: " + (clean(body.length,50) || "vừa") + ".\n" +
-    "Yêu cầu thêm: " + (clean(body.instructions,1200) || "Viết tự nhiên, phù hợp trình độ.") + ".\n" +
-    "Từ vựng ưu tiên (từ | pinyin | nghĩa | ví dụ):\n" + (vocab || "(không có)") + "\n" +
-    "Ưu tiên dùng từ trong danh sách, không nhồi từ thiếu tự nhiên. Từ ngoài danh sách phải liệt kê. " +
-    "Câu hỏi phải dựa trên nội dung, chỉ có một đáp án đúng. Dùng phồn thể, trả về JSON hợp lệ, không Markdown.";
-  const count = Math.min(kind === "quiz" ? 40 : 30, Math.max(3, Number(body.questionCount) || 5));
-  if (kind === "reading") return common + "\nTạo bài đọc mạch lạc. JSON: {title,text,pinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]} Có " + count + " câu hỏi. answer là chỉ số 0-3.";
-  if (kind === "listening") return common + "\nTạo hội thoại nghe tự nhiên với phồn thể Đài Loan. JSON: {title,dialogue:[{speaker,text,pinyin,translation}],fullText,fullPinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]} Có " + count + " câu hỏi. Mỗi câu thoại ngắn để phát bằng speechSynthesis.";
-  if (kind === "quiz") return common + "\nTạo câu hỏi kiểm tra từ vựng, đa dạng nghĩa và ngữ cảnh, không cần bài đọc. JSON: {title,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation,targetWord}]} Có " + count + " câu hỏi.";
-  return common + "\nTạo đề tổng hợp gồm bài đọc, hội thoại và câu hỏi. JSON: {title,reading:{text,pinyin,translation},listening:{dialogue:[{speaker,text,pinyin,translation}]},usedWords:[...],extraWords:[...],questions:[{section,question,translation,options:[4 lựa chọn],answer:0,explanation}]} Có " + count + " câu hỏi.";
+    "Số câu: " + count + ".\n" +
+    "Dạng câu hỏi: " + clean(body.questionType,100) + ".\n" +
+    "Phạm vi từ vựng: " + clean(body.vocabularyScope,100) + ".\n" +
+    "Cách dùng từ: " + (body.vocabularyMode === "strict" ? "Ưu tiên nghiêm ngặt từ danh sách; chỉ thêm từ chức năng thiết yếu." : "Tự nhiên: AI được chọn thêm từ ngoài danh sách ở mức cần thiết, nhưng ưu tiên từ danh sách.") + ".\n" +
+    "Yêu cầu thêm: " + (clean(body.instructions,1600) || "Phù hợp trình độ.") + ".\n" +
+    "Từ vựng nguồn (từ | pinyin | nghĩa | ví dụ):\n" + (vocab || "(không có)") + "\n" +
+    "Bám sát phong cách bài luyện TOCFL Band A: chỉ dẫn ngắn, câu hỏi rõ, 4 lựa chọn A-D, một đáp án đúng duy nhất, phương án nhiễu hợp lý. Không tuyên bố đây là đề thi chính thức. Tất cả tiếng Hoa dùng phồn thể. Trả JSON hợp lệ, không Markdown.";
+  if (kind === "reading") return common + "\nTạo một bài đọc và câu hỏi đọc hiểu theo TOCFL. JSON: {title,text,pinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]} Có đúng " + count + " câu. answer là chỉ số 0-3.";
+  if (kind === "listening") return common + "\nTạo một bài nghe dạng hội thoại/độc thoại. JSON: {title,audioScript:[{speaker,text,pinyin,translation}],fullText,fullPinyin,translation,usedWords:[...],extraWords:[...],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]} Có đúng " + count + " câu. Hội thoại tự nhiên, câu thoại ngắn.";
+  if (kind === "quiz") return common + "\nTạo bộ câu hỏi độc lập theo dạng TOCFL: " + (clean(body.questionType,100) || "chọn từ/cụm từ phù hợp để hoàn thành câu") + ". Không cần bài đọc. JSON: {title,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation,targetWord}]} Có đúng " + count + " câu.";
+  return common + "\nTạo mini đề luyện tổng hợp TOCFL gồm nghe, đọc và câu hỏi ngôn ngữ. JSON: {title,listening:{audioScript:[{speaker,text,pinyin,translation}],questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]},reading:{text,pinyin,translation,questions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}]},languageQuestions:[{question,translation,options:[4 lựa chọn],answer:0,explanation}],usedWords:[...],extraWords:[...]}. Tổng số câu đúng " + count + ".";
 }
 async function callCloudflareAI(env, prompt) {
   if (!env.AI || typeof env.AI.run !== "function") {
