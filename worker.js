@@ -94,7 +94,7 @@ const pick = arr => Array.isArray(arr)&&arr.length ? arr[rnd(arr.length)] : "";
 function sample(arr,n){const copy=Array.isArray(arr)?[...arr]:[];for(let i=copy.length-1;i>0;i--){const j=rnd(i+1);[copy[i],copy[j]]=[copy[j],copy[i]]}return copy.slice(0,Math.max(0,Math.floor(Number(n)||0)))}
 function cycle(arr,n){if(!Array.isArray(arr)||!arr.length)return[];const out=[];while(out.length<n)out.push(...sample(arr,arr.length));return out.slice(0,n)}
 const hanCount=value=>(String(value||"").match(/[\u4e00-\u9fff]/g)||[]).length;
-const wordForms=value=>String(value||"").split(/[\\/／|]/u).map(part=>part.trim()).filter(Boolean);
+const wordForms=value=>String(value||"").split(/[\\/／|]/u).map(part=>part.trim()).filter(Boolean).flatMap(part=>{const match=part.match(/^(.+?)[（(](.+?)[）)]$/u);return match?[match[1],match[1]+match[2]]:[part]});
 const hasTargetForm=(source,value)=>{const text=String(source||"").normalize("NFKC");return wordForms(value).some(form=>text.includes(form.normalize("NFKC")))};
 const targetLabel=value=>wordForms(value).map(form=>"「"+form+"」").join(" hoặc ");
 
@@ -153,7 +153,7 @@ const RULES=["QUY TẮC CHẤT LƯỢNG:","- Dùng từ MỤC TIÊU đúng nghĩ
 "- Không dùng lượng từ sai hoặc thiếu lượng từ; ví dụ 酸辣湯 dùng 喝一碗酸辣湯, món ăn có thể dùng 一道菜/這道菜; không viết 吃道酸辣湯.",
 "- Phân biệt lượng từ chỉ công trình/không gian và đồ vật: dùng 這間房間的窗戶, không dùng 這間窗戶; dùng 把窗戶關起來.",
 "- Mỗi câu trắc nghiệm phải có phần câu hỏi rõ ràng bên ngoài lời thoại; không chỉ đưa hội thoại rồi bỏ quên câu hỏi. Câu hỏi phải xác định đúng một kỹ năng hoặc chi tiết cần tìm.",
-"- Trước khi trả JSON, tự đọc lại toàn bộ đoạn hội thoại như người bản xứ Đài Loan; sửa câu gượng, quan hệ nguyên nhân-kết quả không hợp lý và chi tiết không liên quan.","- Mỗi câu hỏi dùng cách hỏi khác nhau, không lặp cùng một khuôn.","- Tiền tệ dùng 元 hoặc NT$; địa danh và văn hóa phù hợp Đài Loan.","- usedWords chỉ liệt kê từ nguồn đã dùng thật; extraWords là từ ngoài danh sách. explanation viết tiếng Việt một câu ngắn, nêu bằng chứng; translation viết tiếng Việt ngắn gọn.","- TOÀN BỘ chữ Hán trong nội dung, tiêu đề, câu hỏi, lựa chọn và lời thoại phải là 繁體中文（臺灣正體字）; tuyệt đối không có 简体字.","- Ưu tiên chính tả và từ ngữ Đài Loan như 臺灣、機車、捷運、計程車; không tự đổi sang cách viết giản thể hoặc từ ngữ đặc trưng Trung Quốc đại lục.","- Trước khi trả JSON, rà soát từng trường tiếng Hoa để bảo đảm thống nhất phồn thể Đài Loan."].join("\n");
+"- Trước khi trả JSON, tự đọc lại toàn bộ đoạn hội thoại như người bản xứ Đài Loan; sửa câu gượng, quan hệ nguyên nhân-kết quả không hợp lý và chi tiết không liên quan.","- CẤM tạo câu hỏi hỏi nghĩa mà đáp án đúng chỉ chép lại nguyên từ đang được hỏi; nếu hỏi「X」的意思是什麼, đáp án phải giải thích bằng từ/cụm từ khác.","- Bốn lựa chọn phải khác nhau về Ý NGHĨA, không chỉ khác vài chữ; loại bỏ phương án đồng nghĩa hoặc gần như đồng nghĩa.","- Không tự bịa nghĩa từ: 草 không có nghĩa là沙拉; 名冊 là danh sách tên, không phải chính từ 名冊.","- Kiểm tra logic người gửi/nhận, đồ vật chứa bên trong, tiền bạc, thời gian và hành động; không tạo tình huống vô lý.","- Không tạo câu bị cắt cụt hoặc trợ từ vô nghĩa như 房租啦; không dùng cấu trúc sai như 有名很多學生.","- Không hỏi nội dung trò chuyện, lý do hoặc cảm xúc nếu bài không nêu rõ dữ kiện.","- Mỗi câu hỏi dùng cách hỏi khác nhau, không lặp cùng một khuôn.","- Tiền tệ dùng 元 hoặc NT$; địa danh và văn hóa phù hợp Đài Loan.","- usedWords chỉ liệt kê từ nguồn đã dùng thật; extraWords là từ ngoài danh sách. explanation viết tiếng Việt một câu ngắn, nêu bằng chứng; translation viết tiếng Việt ngắn gọn.","- TOÀN BỘ chữ Hán trong nội dung, tiêu đề, câu hỏi, lựa chọn và lời thoại phải là 繁體中文（臺灣正體字）; tuyệt đối không có 简体字.","- Ưu tiên chính tả và từ ngữ Đài Loan như 臺灣、機車、捷運、計程車; không tự đổi sang cách viết giản thể hoặc từ ngữ đặc trưng Trung Quốc đại lục.","- Trước khi trả JSON, rà soát từng trường tiếng Hoa để bảo đảm thống nhất phồn thể Đài Loan."].join("\n");
 function header(body,words){
  const vocab=words.map(w=>[w.word,w.pinyin,w.meaning,w.example].filter(Boolean).join(" | ")).join("\n");
  return "Bạn là chuyên gia biên soạn học liệu TOCFL bằng tiếng Hoa Đài Loan. BẮT BUỘC dùng 繁體中文（臺灣正體字） trong TOÀN BỘ tiêu đề, đoạn văn, lời thoại, câu hỏi, phương án và ví dụ; tuyệt đối không dùng 简体字. Dùng từ vựng và cách diễn đạt tự nhiên tại Đài Loan.\n"+
@@ -233,11 +233,15 @@ function validateNaturalTaiwaneseChinese(kind,ctx,result){
   {pattern:/(?<!把)窗戶關起來/u,message:"Cấu trúc đóng cửa sổ chưa tự nhiên/thiếu 把. Hãy viết 把窗戶關起來 hoặc 把窗戶關上."},
   {pattern:/一半的時間是空的/u,message:"Cách nói 一半的時間是空的 không tự nhiên và không rõ nghĩa; hãy nêu thời gian cụ thể, ví dụ 我下午有時間."}
  ];
+ checks.push({pattern:/菜單.{0,18}[「『]草[」』].{0,18}(?:沙拉|生菜)/u,message:"草 không có nghĩa là沙拉; hãy dùng đúng tên món ăn."},{pattern:/房東寄來的信封.{0,35}(?:房租|租金)/u,message:"Quan hệ người gửi/nhận và nội dung phong bì không hợp logic."},{pattern:/房租啦/u,message:"Cụm 房租啦 bị cụt/ngữ cảnh không rõ."},{pattern:/有名很多學生/u,message:"Sai cấu trúc; hãy dùng 有很多學生 hoặc cách diễn đạt tự nhiên."});
  for(const check of checks)if(check.pattern.test(text))throw new Error("Phát hiện cách dùng tiếng Hoa không tự nhiên: "+check.message+" Hãy sửa toàn bộ câu liên quan.");
  if(kind==="quiz"){
   const questions=Array.isArray(result.questions)?result.questions:[];
   questions.forEach((question,index)=>{
    const stem=String(question?.question||"");
+   const normalize=value=>String(value||"").normalize("NFKC").replace(/[\\s\\p{P}\\p{S}]/gu,"");
+   const meaning=stem.match(/[「『]([^」』]+)[」』].{0,16}(?:的意思是什麼|意思是什麼|是什麼意思)/u);
+   if(meaning&&Array.isArray(question.options)&&question.options.some(option=>normalize(option)===normalize(meaning[1])))throw new Error("Câu "+(index+1)+" hỏi nghĩa của「"+meaning[1]+"」nhưng một phương án chỉ lặp lại chính từ đó. Hãy thay bằng lời giải nghĩa thực sự.");
    const outsideDialogue=stem.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"/gu," ");
    const hasQuestionTask=/(?:請問|請選|哪一個|哪一句|哪一種|哪裡|什麼|為什麼|誰|幾點|多少|怎麼|怎麼樣|哪一棟|做什麼|正在做什麼|意思是|表示什麼|符合|不符合|正確的是|錯誤的是|____|（[1-4]）)/u.test(outsideDialogue);
    if(!hasQuestionTask)throw new Error("Câu "+(index+1)+" chỉ có hội thoại/miêu tả, chưa có yêu cầu làm bài rõ ràng bên ngoài lời thoại. Hãy bổ sung câu hỏi cụ thể, ví dụ「請問：家豪想吃什麼？」");
