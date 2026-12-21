@@ -285,7 +285,7 @@ function localIssue(kind,q,lang){
  if(hanCount(right)>=8&&flat(stem).includes(right))return "đáp án đúng chép nguyên văn câu trong đề";
  return "";
 }
-// Lượt 2: để model giải lại từng câu mà KHÔNG thấy đáp án; lệch đáp án hoặc báo mơ hồ thì câu đó bị loại.
+// Kiểm tra chất lượng cục bộ: không gọi model lần hai, để tiết kiệm Neurons.
 async function qualityGate(_env,kind,result,{salvage=false,last=false}={}){
  const units=collectUnits(kind,result),problems=[];
  // Chỉ kiểm tra cục bộ để không gọi model thêm lần nữa cho cùng một đề.
