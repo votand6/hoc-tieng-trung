@@ -187,9 +187,11 @@ function prepare(kind,body,words,lastErr="",fixedTargets=null){
  const fresh=words.filter(w=>!avoidWords.has(w.word));
  const desiredTargets=fmt?(kind==="quiz"?count:kind==="reading"?Math.min(4,fmt.targets):kind==="listening"?Math.min(3,fmt.targets):fmt.targets):(kind==="quiz"?Math.min(4,Math.max(3,Math.ceil(count*0.5))):kind==="reading"?4:kind==="listening"?3:6);
  const targetCount=Math.min(words.length,desiredTargets);
- let targets=Array.isArray(fixedTargets)?fixedTargets.map(item=>typeof item==="string"?words.find(w=>w.word===item):words.find(w=>w.word===item?.word)).filter(Boolean):pickTargets(fresh,words,targetCount,kind!=="quiz");
-  if(targets.length<targetCount){const have=new Set(targets.map(w=>w.word));targets=targets.concat(pickTargets(fresh.filter(w=>!have.has(w.word)),words.filter(w=>!have.has(w.word)),targetCount-targets.length,false))}
-  const targetSet=new Set(targets.map(w=>w.word));
+ const hasFixed=Array.isArray(fixedTargets);
+ let targets=hasFixed?fixedTargets.map(item=>typeof item==="string"?words.find(w=>w.word===item):words.find(w=>w.word===item?.word)).filter(Boolean):pickTargets(fresh,words,targetCount,kind!=="quiz");
+ // Chỉ bù từ khi chưa có danh sách cố định; nếu không, retry sau lỗi COVERAGE sẽ chọn lại đúng những từ vừa bị bỏ.
+ if(!hasFixed&&targets.length<targetCount){const have=new Set(targets.map(w=>w.word));targets=targets.concat(pickTargets(fresh.filter(w=>!have.has(w.word)),words.filter(w=>!have.has(w.word)),targetCount-targets.length,false))}
+ const targetSet=new Set(targets.map(w=>w.word));
  const pool=sample(words.filter(w=>!targetSet.has(w.word)),14),fmtWord=w=>targetLabel(w.word)+(w.pinyin?"("+w.pinyin+")":"")+" = "+w.meaning;
  let plan="";
  if(kind==="quiz"){
@@ -204,7 +206,7 @@ function prepare(kind,body,words,lastErr="",fixedTargets=null){
  const repair=[];
  if(lastErr&&/phương án trùng nhau/i.test(lastErr))repair.push("SỬA LỖI TRÙNG PHƯƠNG ÁN: câu được nêu trong lỗi phải có bốn lựa chọn khác nhau thực sự. Tìm lựa chọn bị lặp, thay nó bằng một phương án nhiễu mới phù hợp; kiểm tra lại cả bốn options sau khi bỏ nhãn và dấu câu. Không đổi đáp án đúng; nếu cần đổi vị trí đáp án thì cập nhật answer chính xác.");
  if(lastErr&&/Chỉ dùng/i.test(lastErr))repair.push("SỬA LỖI THIẾU TỪ MỤC TIÊU: đưa từng từ đang thiếu vào câu có ngữ cảnh tự nhiên. Với biến thể trong ngoặc như 刀(子), dùng 刀 hoặc 刀子 nếu đúng nghĩa, không chép dấu ngoặc. Với 次, dùng trong cụm tự nhiên như 下一次、這次、每次、一次. Không bỏ qua từ thiếu, không nhồi từ vô nghĩa hoặc thêm vào metadata; bài đọc phải sửa result.text.");
- if(lastErr&&/Kiểm tra chéo/i.test(lastErr))repair.push("SỬA LỖI KIỂM TRA CHÉO: chỉ viết lại đúng các câu được nêu. Mỗi câu phải có DUY NHẤT một đáp án đúng, ba phương án còn lại sai rõ ràng; đáp án không được chép nguyên văn từ đề; câu hỏi phải trả lời được hoàn toàn từ nội dung đề.");
+ if(lastErr&&/Kiểm tra chéo/i.test(lastErr))repair.push("SỬA LỖI KIỂM TRA CHÉO: hãy tạo lại TOÀN BỘ JSON; các câu có nội dung được trích trong lỗi phải được thay bằng câu mới không mắc lỗi tương tự. Mỗi câu phải có DUY NHẤT một đáp án đúng, ba phương án còn lại sai rõ ràng; đáp án không được chép nguyên văn từ đề; câu hỏi phải trả lời được hoàn toàn từ nội dung đề.");
  if(lastErr&&/thân phận|quan hệ|dữ kiện|căn cứ/i.test(lastErr))repair.push("SỬA LỖI CÂU HỎI THIẾU CĂN CỨ: chỉ hỏi điều có thông tin xác nhận rõ trong câu dẫn. Nếu không có dữ kiện về nghề nghiệp, thân phận, quan hệ hoặc tính cách, hãy đổi sang câu hỏi về chi tiết thực sự được nêu; không được tự suy đoán.");
   if(lastErr&&/kết hợp từ|lượng từ|không tự nhiên|yêu cầu làm bài rõ ràng/i.test(lastErr))repair.push("SỬA LỖI NGÔN NGỮ: rà soát toàn bộ câu tiếng Hoa liên quan; sửa kết hợp động từ-danh từ, lượng từ, cấu trúc 把 và cách diễn đạt theo tiếng Hoa Đài Loan. Không chỉ thay từ mục tiêu; viết lại cả câu nếu cần. Mỗi câu trắc nghiệm phải có câu hỏi rõ ràng bên ngoài lời thoại.");
  const block=["\n=== YÊU CẦU ĐA DẠNG VÀ TẬN DỤNG TỪ VỰNG ===",sceneBlock(body,low),avoidBlock(body),"Từ MỤC TIÊU ưu tiên phải dùng: "+(targets.map(fmtWord).join("; ")||"(không có)"),targetUse,"NGƯỠNG ĐỘ PHỦ: "+(targets.length?minimumCoverage+"/"+targets.length+" mục từ phải xuất hiện trong nội dung chính.":"không áp dụng vì không có từ mục tiêu."),"Kho từ làm phương án nhiễu: "+(pool.map(w=>w.word).join("、")||"(không có)"),plan,RULES,repair.join("\n"),lastErr?"LỖI LẦN TRƯỚC: "+lastErr+". Hãy sửa trong JSON hoàn chỉnh lần này.":""].filter(Boolean).join("\n");
@@ -239,7 +241,7 @@ function findSimplified(text){
  const found=new Set(),s=String(text||"");
  for(const ch of s)if(SIMPLIFIED.has(ch))found.add(ch);
  if(/(?<![皇王太天])后/u.test(s))found.add("后");              // 以后/然后…; 皇后 vẫn hợp lệ
- if(/(?<![公英海千萬鄰鄉故一二三四五六七八九十兩幾百])里(?![長程約])/u.test(s))found.add("里"); // 這里/哪里…; 公里、里長 vẫn hợp lệ
+ if(/(?<![公英海千萬鄰鄉故一二三四五六七八九十兩幾百])里(?![長程約民辦])/u.test(s))found.add("里"); // 這里/哪里…; 公里、里長、里民 vẫn hợp lệ
  return [...found].slice(0,10);
 }
 function stripMd(v){if(typeof v==="string")return v.replace(/\*\*/g,"");if(Array.isArray(v))return v.map(stripMd);if(v&&typeof v==="object"){for(const k of Object.keys(v))v[k]=stripMd(v[k]);return v}return v}
@@ -255,23 +257,24 @@ function coverageTextOf(kind,fmtId,result){
 }
 const lineText=a=>(Array.isArray(a)?a:[]).map(line=>(line?.speaker?line.speaker+"：":"")+String(line?.text||"")).join("\n");
 function collectUnits(kind,result){
- const units=[],add=(q,context)=>{if(q&&typeof q==="object"&&Array.isArray(q.options))units.push({q,context:context||""})};
+ const units=[],add=(q,context,lang)=>{if(q&&typeof q==="object"&&Array.isArray(q.options))units.push({q,context:context||"",lang:Boolean(lang)})};
  if(kind==="exam"){
   (result.listening?.items||[]).forEach(item=>add(item?.question,lineText(item?.audioScript)));
   (result.reading?.items||[]).forEach(item=>add(item?.question,String(item?.text||"")));
-  (result.languageQuestions||[]).forEach(q=>add(q,""));
+  (result.languageQuestions||[]).forEach(q=>add(q,"",true));
  }else if(kind==="listening"&&Array.isArray(result.items))result.items.forEach(item=>add(item?.question,lineText(item?.audioScript)));
  else if(kind==="listening")(result.questions||[]).forEach(q=>add(q,lineText(result.audioScript)));
  else if(kind==="reading")(result.questions||[]).forEach(q=>add(q,String(result.text||"")));
- else(result.questions||[]).forEach(q=>add(q,""));
+ else(result.questions||[]).forEach(q=>add(q,"",true));
  return units;
 }
-function localIssue(kind,q){
+// lang=true: câu ngôn ngữ độc lập (quiz hoặc languageQuestions của exam) → áp dụng thêm kiểm tra khung câu hỏi/đáp án.
+function localIssue(kind,q,lang){
  const stem=String(q.question||"");
  if((stem.match(/請問/g)||[]).length>=2)return "phần câu hỏi「請問」bị lặp hai lần";
- if(kind!=="quiz")return "";
+ if(kind!=="quiz"&&!lang)return "";
  const outside=stem.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"/gu," ");
- if(!/(?:請問|請選|哪|什麼|為什麼|誰|幾|多少|怎麼|意思|表示|符合|正確|錯誤|____|（[1-4]）|[①②③④])/u.test(outside))return "chưa có yêu cầu làm bài rõ ràng ngoài lời thoại";
+ if(!/(?:請問|請選|哪|什麼|為什麼|誰|幾|多少|怎麼|意思|表示|符合|正確|錯誤|_{2,}|＿{2,}|（\s*[1-4]?\s*）|[①②③④])/u.test(outside))return "chưa có yêu cầu làm bài rõ ràng ngoài lời thoại";
  const meaning=stem.match(/[「『]([^」』]+)[」』].{0,16}(?:意思是什麼|是什麼意思)/u);
  if(meaning&&q.options.some(o=>flat(o)===flat(meaning[1])))return "đáp án chỉ lặp lại chính từ được hỏi nghĩa";
  const right=flat(q.options[q.answer]);
@@ -283,7 +286,11 @@ async function verifyUnits(env,units){
  const verdict=new Map(),letters="ABCD";
  for(let start=0;start<units.length;start+=8){
   const group=units.slice(start,start+8);
-  const body=group.map((u,i)=>"[#"+(i+1)+"]"+(u.context?"\nNgữ cảnh:\n"+u.context:"")+"\nCâu hỏi: "+u.q.question+"\n"+u.q.options.map((o,j)=>letters[j]+". "+o).join("\n")).join("\n\n");
+  // Gom ngữ cảnh trùng nhau (ví dụ nhiều câu hỏi cùng một đoạn đọc) để không lặp lại cả đoạn cho từng câu.
+  const contexts=[],contextId=new Map();
+  group.forEach(u=>{if(u.context&&!contextId.has(u.context)){contextId.set(u.context,contexts.length);contexts.push(u.context)}});
+  const head=contexts.map((c,i)=>"=== Ngữ cảnh "+(i+1)+" ===\n"+c).join("\n\n");
+  const body=(head?head+"\n\n":"")+group.map((u,i)=>"[#"+(i+1)+"]"+(u.context?" (dùng Ngữ cảnh "+(contextId.get(u.context)+1)+")":"")+"\nCâu hỏi: "+u.q.question+"\n"+u.q.options.map((o,j)=>letters[j]+". "+o).join("\n")).join("\n\n");
   const prompt="Hãy GIẢI ĐỀ trắc nghiệm tiếng Hoa Đài Loan dưới đây như một thí sinh cẩn thận. Với mỗi câu, chỉ dựa vào ngữ cảnh và câu hỏi: viết reason (1 câu ngắn nêu bằng chứng) rồi chọn choice là A/B/C/D. Nếu có từ 2 đáp án cùng đúng, không đáp án nào đúng, hoặc thiếu dữ kiện để kết luận thì đặt ok=false; ngược lại ok=true.\nTrả JSON: {\"results\":[{\"n\":1,\"reason\":\"...\",\"choice\":\"A\",\"ok\":true}]} với đủ "+group.length+" câu.\n\n"+body;
   try{
    const out=await callCloudflareAI(env,prompt,null,{system:"Bạn là giáo viên tiếng Hoa Đài Loan chấm và giải đề trắc nghiệm. Chỉ trả về một JSON object hợp lệ, không Markdown.",temperature:0,provider:"cloudflare"});
@@ -296,15 +303,17 @@ async function verifyUnits(env,units){
 async function qualityGate(env,kind,result,{salvage=false,last=false}={}){
  const units=collectUnits(kind,result),verdict=await verifyUnits(env,units),problems=[];
  units.forEach((u,i)=>{
-  const reasons=[],local=localIssue(kind,u.q),v=verdict.get(u.q);
+  const reasons=[],local=localIssue(kind,u.q,u.lang),v=verdict.get(u.q);
   if(local)reasons.push(local);
   if(v){const key="ABCD"[u.q.answer];if(!v.ok)reasons.push("kiểm tra chéo: mơ hồ hoặc thiếu dữ kiện"+(v.reason?" ("+v.reason+")":""));else if(v.choice!==key)reasons.push("kiểm tra chéo chọn "+(v.choice||"?")+" nhưng đáp án ghi là "+key+(v.reason?" ("+v.reason+")":""))}
   if(reasons.length)problems.push({q:u.q,n:i+1,reason:reasons.join("; ")});
  });
  const stat={verified:verdict.size,total:units.length,flagged:problems.length,dropped:0};
  if(!problems.length)return stat;
+ // Log để theo dõi tỷ lệ câu bị cờ trong Worker Logs và chỉnh prompt verify nếu quá gắt.
+ console.warn("[quality] flagged",JSON.stringify({kind,flagged:problems.length,total:units.length,items:problems.map(p=>({n:p.n,reason:p.reason}))}));
  if(salvage){const bad=new Set(problems.map(p=>p.q));result.questions=result.questions.filter(q=>!bad.has(q));stat.dropped=bad.size;return stat}
- if(!last)throw new Error("Kiểm tra chéo phát hiện câu có vấn đề: "+problems.map(p=>"câu "+p.n+" – "+p.reason).join(" | ")+". Hãy viết lại đúng các câu này, giữ nguyên các câu còn lại.");
+ if(!last)throw new Error("Kiểm tra chéo phát hiện câu có vấn đề: "+problems.map(p=>"câu "+p.n+" 「"+clean(String(p.q.question||""),60)+"」 – "+p.reason).join(" | ")+". Hãy tạo lại toàn bộ JSON và tránh đúng các lỗi này.");
  return stat;
 }
 
@@ -607,7 +616,7 @@ export default {
     if (url.pathname === "/api/tts" && request.method === "POST")
       return handleTTS(request, env);
     if (url.pathname === "/api/health" && request.method === "GET")
-      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-quality-v3",provider:env.OPENROUTER_API_KEY?"OpenRouter (primary)":"Cloudflare Workers AI",model:env.OPENROUTER_API_KEY?"google/gemma-4-31b-it:free":"@cf/zai-org/glm-4.7-flash",fallback:Boolean(env.OPENROUTER_API_KEY&&env.AI&&typeof env.AI.run==="function"),fallbackModel:env.OPENROUTER_API_KEY&&env.AI&&typeof env.AI.run==="function"?"@cf/zai-org/glm-4.7-flash":null,configured:Boolean(env.OPENROUTER_API_KEY||(env.AI&&typeof env.AI.run==="function")),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
+      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-quality-v4",provider:env.OPENROUTER_API_KEY?"OpenRouter (primary)":"Cloudflare Workers AI",model:env.OPENROUTER_API_KEY?"google/gemma-4-31b-it:free":"@cf/zai-org/glm-4.7-flash",fallback:Boolean(env.OPENROUTER_API_KEY&&env.AI&&typeof env.AI.run==="function"),fallbackModel:env.OPENROUTER_API_KEY&&env.AI&&typeof env.AI.run==="function"?"@cf/zai-org/glm-4.7-flash":null,configured:Boolean(env.OPENROUTER_API_KEY||(env.AI&&typeof env.AI.run==="function")),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
     if (url.pathname === "/api/decks" && request.method === "GET") {
       if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
       try{const limit=Math.min(50,Math.max(1,Number.parseInt(url.searchParams.get("limit")||"50",10)||50)),offset=Math.max(0,Number.parseInt(url.searchParams.get("offset")||"0",10)||0);const {results}=await env.DB.prepare("SELECT id, kind, title, level, topic, saved_at, json_extract(result,'$._format') AS format FROM decks ORDER BY saved_at DESC LIMIT ? OFFSET ?").bind(limit+1,offset).all();const rows=results||[],hasMore=rows.length>limit;if(hasMore)rows.pop();return json({ok:true,decks:rows,nextOffset:offset+rows.length,hasMore})}catch(e){return json({ok:false,error:"Không đọc được kho đề: "+(e instanceof Error?e.message:String(e))},500)}
@@ -636,7 +645,8 @@ export default {
       if (!words.length) return json({error:"Chưa nhận được từ vựng hợp lệ. Hãy chọn hoặc tải CSV trước."},400);
       const aiProviders = new Set(), qstat = {verified:0,total:0,flagged:0,dropped:0};
       const addStat = s => { if(!s)return; for(const k of Object.keys(qstat))qstat[k]+=s[k]||0; };
-      const retryTargets = (error, fixed) => error?.code==="COVERAGE" ? error.usedWords : fixed;
+      // Sau lỗi COVERAGE chỉ giữ các từ đã dùng được; nếu không từ nào dùng được thì giữ nguyên danh sách cũ.
+      const retryTargets = (error, fixed) => error?.code==="COVERAGE"&&error.usedWords?.length ? error.usedWords : fixed;
       let ctx, result, lastError = "", shortfall = 0;
       if (kind === "listening" && Math.max(1,Math.min(10,Math.round(Number(body.questionCount)||1))) > 1) {
         const total = Math.max(1,Math.min(10,Math.round(Number(body.questionCount)||1)));
