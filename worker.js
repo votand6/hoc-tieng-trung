@@ -409,7 +409,7 @@ function makePromptLegacy(kind, body, words) {
 async function callCloudflareAI(env, prompt, providerTrace, opts = {}) {
   const systemPrompt = opts.system || "Bạn là trợ lý tạo học liệu TOCFL bằng tiếng Hoa Đài Loan. BẮT BUỘC sử dụng 繁體中文（臺灣正體字） trong toàn bộ nội dung tiếng Hoa; tuyệt đối không dùng 简体字. Ưu tiên từ vựng, chính tả, dấu câu và cách diễn đạt tự nhiên tại Đài Loan. Chỉ trả về một JSON object hợp lệ, không Markdown, không giải thích bên ngoài JSON.";
   const model = "@cf/zai-org/glm-4.7-flash";
-  const openRouterModel = "google/gemma-4-31b-it:free";
+  const openRouterModel = "openrouter/free";
   const hasCloudflare = Boolean(env.AI && typeof env.AI.run === "function");
   const hasOpenRouter = Boolean(env.OPENROUTER_API_KEY);
   let output;
@@ -473,7 +473,7 @@ async function callCloudflareAI(env, prompt, providerTrace, opts = {}) {
       throw error;
     }
 
-    if (providerTrace) providerTrace.add("OpenRouter/Gemma (fallback)");
+    if (providerTrace) providerTrace.add("OpenRouter/free (fallback)");
   };
 
   if (hasCloudflare) {
@@ -640,7 +640,7 @@ export default {
     if (url.pathname === "/api/tts" && request.method === "POST")
       return handleTTS(request, env);
     if (url.pathname === "/api/health" && request.method === "GET")
-      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-cloudflare-primary-v1",provider:env.AI&&typeof env.AI.run==="function"?"Cloudflare Workers AI (primary)":env.OPENROUTER_API_KEY?"OpenRouter (only available)":"Chưa cấu hình",model:env.AI&&typeof env.AI.run==="function"?"@cf/zai-org/glm-4.7-flash":env.OPENROUTER_API_KEY?"google/gemma-4-31b-it:free":null,fallback:Boolean(env.AI&&typeof env.AI.run==="function"&&env.OPENROUTER_API_KEY),fallbackModel:env.AI&&typeof env.AI.run==="function"&&env.OPENROUTER_API_KEY?"google/gemma-4-31b-it:free":null,configured:Boolean((env.AI&&typeof env.AI.run==="function")||env.OPENROUTER_API_KEY),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
+      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-cloudflare-primary-free-router-v2",provider:env.AI&&typeof env.AI.run==="function"?"Cloudflare Workers AI (primary)":env.OPENROUTER_API_KEY?"OpenRouter free router (only available)":"Chưa cấu hình",model:env.AI&&typeof env.AI.run==="function"?"@cf/zai-org/glm-4.7-flash":env.OPENROUTER_API_KEY?"openrouter/free":null,fallback:Boolean(env.AI&&typeof env.AI.run==="function"&&env.OPENROUTER_API_KEY),fallbackModel:env.AI&&typeof env.AI.run==="function"&&env.OPENROUTER_API_KEY?"openrouter/free":null,configured:Boolean((env.AI&&typeof env.AI.run==="function")||env.OPENROUTER_API_KEY),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
     if (url.pathname === "/api/decks" && request.method === "GET") {
       if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
       try{const limit=Math.min(50,Math.max(1,Number.parseInt(url.searchParams.get("limit")||"50",10)||50)),offset=Math.max(0,Number.parseInt(url.searchParams.get("offset")||"0",10)||0);const {results}=await env.DB.prepare("SELECT id, kind, title, level, topic, saved_at, json_extract(result,'$._format') AS format FROM decks ORDER BY saved_at DESC LIMIT ? OFFSET ?").bind(limit+1,offset).all();const rows=results||[],hasMore=rows.length>limit;if(hasMore)rows.pop();return json({ok:true,decks:rows,nextOffset:offset+rows.length,hasMore})}catch(e){return json({ok:false,error:"Không đọc được kho đề: "+(e instanceof Error?e.message:String(e))},500)}
@@ -695,6 +695,7 @@ export default {
               succeeded = true;
               break;
             } catch(error) {
+              if (error?.code === "AI_PROVIDER_UNAVAILABLE" || error?.code === "AI_PROVIDER_INVALID_RESPONSE") throw error;
               lastItemError = error instanceof Error ? error.message : String(error);
               fixedTargets = retryTargets(error,fixedTargets);
               if(attempt===2)throw new Error("Audio "+(itemIndex+1)+"/"+total+": "+lastItemError+" (đã thử 3 lần)");
@@ -745,6 +746,7 @@ export default {
               succeeded = true;
               break;
             } catch (error) {
+              if (error?.code === "AI_PROVIDER_UNAVAILABLE" || error?.code === "AI_PROVIDER_INVALID_RESPONSE") throw error;
               batchError = error instanceof Error ? error.message : String(error);
               fixedTargets = retryTargets(error,fixedTargets);
               if (error?.code === "AI_OUTPUT_TRUNCATED") {
@@ -793,6 +795,7 @@ export default {
             lastError = "";
             break;
           } catch (error) {
+            if (error?.code === "AI_PROVIDER_UNAVAILABLE" || error?.code === "AI_PROVIDER_INVALID_RESPONSE") throw error;
             lastError = error instanceof Error ? error.message : String(error);
             fixedTargets = retryTargets(error,fixedTargets);
             if (attempt===2) throw new Error(lastError+" (đã thử 3 lần; hãy bấm tạo lại)");
@@ -802,7 +805,7 @@ export default {
       result = finalize(kind,ctx,result);
       return json({ok:true,type:kind,result,meta:{
         inputWords:words.length,format:ctx.fmtId||null,coverage:ctx.coverage||"",
-        questionCount:result.questions?.length||result.items?.length,quality:{checked:qstat.verified,of:qstat.total,flagged:qstat.flagged,dropped:qstat.dropped,shortfall},provider:Array.from(aiProviders).join(" → ")||"Không xác định",model:[...(aiProviders.has("Cloudflare Workers AI (primary)")?["@cf/zai-org/glm-4.7-flash"]:[]),...(aiProviders.has("OpenRouter/Gemma (fallback)")?["google/gemma-4-31b-it:free"]:[])].join(" + ")||"@cf/zai-org/glm-4.7-flash"
+        questionCount:result.questions?.length||result.items?.length,quality:{checked:qstat.verified,of:qstat.total,flagged:qstat.flagged,dropped:qstat.dropped,shortfall},provider:Array.from(aiProviders).join(" → ")||"Không xác định",model:[...(aiProviders.has("Cloudflare Workers AI (primary)")?["@cf/zai-org/glm-4.7-flash"]:[]),...(aiProviders.has("OpenRouter/free (fallback)")?["openrouter/free"]:[])].join(" + ")||"@cf/zai-org/glm-4.7-flash"
       }});
     } catch(error) {
       return json({error:error instanceof Error ? error.message : "Lỗi máy chủ không xác định."},error?.status||500);
