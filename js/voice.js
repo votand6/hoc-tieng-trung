@@ -65,7 +65,7 @@ function splitSpeechSentences(text){
 function buildSpeechParts(text){
  const turns=String(text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean),multi=turns.length>1;
  return turns.flatMap((turn,turnIndex)=>{
-  const sentences=splitSpeechSentences(turn);
+  const sentences=splitSpeechSentences(turn.replace(/^※/,''));
   return sentences.map((sentence,index)=>({text:sentence,voice:multi?turnIndex%2:0,turnEnd:index===sentences.length-1}));
  });
 }
@@ -76,7 +76,7 @@ function activePlayer(){
  return AI_SPEECH_PLAYER;
 }
 function speechStatus(message){const el=activePlayer()?.querySelector('[data-audio-status]');if(el)el.textContent=message}
-function updateAudioUI(){const el=activePlayer()?.querySelector('[data-audio-progress]');if(el)el.textContent=AI_SPEECH_PARTS.length?Math.min(AI_SPEECH_INDEX+1,AI_SPEECH_PARTS.length)+' / '+AI_SPEECH_PARTS.length+' câu':'0 / 0 câu'}
+function updateAudioUI(){const el=activePlayer()?.querySelector('[data-audio-progress]');if(el)el.textContent=AI_SPEECH_PARTS.length?Math.min(AI_SPEECH_INDEX+1,AI_SPEECH_PARTS.length)+' / '+AI_SPEECH_PARTS.length+' câu thoại':'0 / 0 câu thoại'}
 
 
 /* ---------------- Azure Neural TTS client ---------------- */
@@ -84,7 +84,8 @@ let AI_TTS_AUDIO=null,AI_TTS_TOKEN=0;
 const AI_TTS_URLS=new Map(),AI_TTS_PREFETCHED=new Set();
 function ttsSegments(text){
  const turns=String(text||"").split(/\n+/).map(value=>value.trim()).filter(Boolean);
- return turns.map((value,index)=>({speaker:turns.length>1?index%2:0,text:value}));
+ let turn=0;
+ return turns.map(value=>value.startsWith("※")?{speaker:2,text:value.slice(1)}:{speaker:turn++%2,text:value});
 }
 async function getNeuralUrl(text){
  const base=aiWorkerBase();
@@ -115,7 +116,7 @@ async function getNeuralUrl(text){
 }
 function prefetchNeural(text){
  const content=String(text||"").trim();
- if(!content||content.length>600||AI_TTS_PREFETCHED.has(content))return;
+ if(!content||content.length>1400||AI_TTS_PREFETCHED.has(content))return;
  AI_TTS_PREFETCHED.add(content);
  getNeuralUrl(content).catch(()=>{});
 }
@@ -251,10 +252,20 @@ function say(text){
   }catch(e){alert('Không thể phát giọng đọc trên thiết bị này. Hãy kiểm tra cài đặt giọng nói và thử lại.')}
  })();
 }
+async function downloadLessonAudio(player){
+ const status=player?.querySelector('[data-audio-status]');
+ try{
+  if(status)status.textContent='Đang tạo file MP3…';
+  const link=document.createElement('a');
+  link.href=await getNeuralUrl(String(player?.dataset.audioText||'').trim());
+  link.download='tocfl-nghe.mp3';document.body.appendChild(link);link.click();link.remove();
+  if(status)status.textContent='Đã tải file MP3.';
+ }catch(e){if(status)status.textContent='Không tạo được MP3. Kiểm tra cấu hình Azure TTS.'}
+}
 function audioPlayerHTML(text){
  const content=String(text||'').trim();
  if(!content)return '<p class=mut>Không có lời thoại để phát. Hãy tạo lại bài nghe.</p>';
  const count=buildSpeechParts(content).length;
- return '<div class="ai-audio-player" data-audio-player data-audio-text="'+E(content)+'"><div class=ai-audio-controls><button data-a=audio-play>▶ Phát lời thoại</button><button data-a=audio-pause>Ⅱ Tạm dừng</button><button data-a=audio-stop>■ Dừng</button><select data-audio-rate aria-label="Tốc độ"><option value=.85>Chậm</option><option value=1 selected>Bình thường</option><option value=1.15>Nhanh</option></select><span class=ai-audio-status data-audio-status role=status aria-live=polite>Sẵn sàng phát · '+count+' câu</span></div><div class=ai-audio-progress><span data-audio-progress>0 / '+count+' câu</span><span>Đọc lần lượt từng câu</span></div></div>';
+ return '<div class="ai-audio-player" data-audio-player data-audio-text="'+E(content)+'"><div class=ai-audio-controls><button data-a=audio-play>▶ Phát lời thoại</button><button data-a=audio-pause>Ⅱ Tạm dừng</button><button data-a=audio-stop>■ Dừng</button><button data-a=audio-download>⬇ MP3</button><select data-audio-rate aria-label="Tốc độ"><option value=.85>Chậm</option><option value=1 selected>Bình thường</option><option value=1.15>Nhanh</option></select><span class=ai-audio-status data-audio-status role=status aria-live=polite>Sẵn sàng phát · '+count+' câu</span></div><div class=ai-audio-progress><span data-audio-progress>0 / '+count+' câu thoại</span><span>Đọc lần lượt từng câu</span></div></div>';
 }
 loadVoices();
