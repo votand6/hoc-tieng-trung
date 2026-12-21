@@ -438,7 +438,7 @@ async function callCloudflareAI(env, prompt, providerTrace, opts = {}) {
         "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://votand6.github.io/hoc-tieng-trung/",
-        "X--Title": "Hoc Tieng Trung - TOCFL"
+        "X-Title": "Hoc Tieng Trung - TOCFL"
       },
       body: JSON.stringify({
         model: openRouterModel,
