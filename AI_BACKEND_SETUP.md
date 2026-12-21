@@ -1,6 +1,6 @@
 # Backend AI cho Học tiếng Trung
 
-Backend chỉ sử dụng **Cloudflare Workers AI**. Frontend gọi Worker cố định; không có Gemini hoặc OpenRouter fallback và không đặt API key của model trong frontend.
+Backend chỉ sử dụng **Cloudflare Workers AI**. Frontend gọi Worker cố định; không có nhà cung cấp AI dự phòng và không đặt API key của model trong frontend.
 
 ## Cấu hình Worker
 
@@ -14,7 +14,7 @@ Worker production của ứng dụng:
 4. Cấu hình D1 binding `DB` nếu dùng kho đề chung; TTS cần các biến Azure riêng như `AZURE_TTS_KEY`, `AZURE_TTS_REGION` và `ALLOWED_ORIGIN`.
 5. Frontend đã khóa URL kết nối về địa chỉ production ở trên. Ô URL trong phần Cấu hình kết nối chỉ đọc.
 
-Model tạo học liệu là `@cf/zai-org/glm-4.7-flash`, gọi trực tiếp qua `env.AI.run()`. Workers AI binding không cần API key riêng. Không còn nhánh code gọi OpenRouter; nếu secret `OPENROUTER_API_KEY` từng được tạo trên Cloudflare, có thể xóa tại Settings → Variables and Secrets vì Worker mới không đọc secret đó.
+Model tạo học liệu là `@cf/zai-org/glm-4.7-flash`, gọi trực tiếp qua `env.AI.run()`. Workers AI binding không cần API key riêng. Worker không cần API key của nhà cung cấp AI. Nếu còn secret API dự phòng cũ trên Cloudflare, có thể xóa tại Settings → Variables and Secrets vì Worker mới không đọc secret đó.
 
 ## Kiểm tra kết nối
 
