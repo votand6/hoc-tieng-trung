@@ -489,9 +489,10 @@ async function callCloudflareAI(env, prompt, providerTrace, opts = {}) {
         max_completion_tokens: 8192
       });
 
-      if (output == null || output?.success === false || (Array.isArray(output?.errors) && output.errors.length > 0)) {
-        const detail = output?.errors?.map(item => item?.message || JSON.stringify(item)).join("; ") || "Workers AI không trả về kết quả thành công";
-        throw new Error(detail);
+      const cloudflareErrors = Array.isArray(output?.errors) ? output.errors : (output?.errors ? [output.errors] : []);
+      if (output == null || output?.success === false || output?.error || cloudflareErrors.length > 0) {
+        const detail = output?.error?.message || output?.error || cloudflareErrors.map(item => item?.message || JSON.stringify(item)).join("; ") || "Workers AI không trả về kết quả thành công";
+        throw new Error(String(detail));
       }
 
       if (providerTrace) providerTrace.add("Cloudflare Workers AI (primary)");
@@ -639,7 +640,7 @@ export default {
     if (url.pathname === "/api/tts" && request.method === "POST")
       return handleTTS(request, env);
     if (url.pathname === "/api/health" && request.method === "GET")
-      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-cloudflare-primary-v1",provider:"Cloudflare Workers AI (primary)",model:"@cf/zai-org/glm-4.7-flash",fallback:Boolean(env.OPENROUTER_API_KEY),fallbackModel:env.OPENROUTER_API_KEY?"google/gemma-4-31b-it:free":null,configured:Boolean((env.AI&&typeof env.AI.run==="function")||env.OPENROUTER_API_KEY),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
+      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-cloudflare-primary-v1",provider:env.AI&&typeof env.AI.run==="function"?"Cloudflare Workers AI (primary)":env.OPENROUTER_API_KEY?"OpenRouter (only available)":"Chưa cấu hình",model:env.AI&&typeof env.AI.run==="function"?"@cf/zai-org/glm-4.7-flash":env.OPENROUTER_API_KEY?"google/gemma-4-31b-it:free":null,fallback:Boolean(env.AI&&typeof env.AI.run==="function"&&env.OPENROUTER_API_KEY),fallbackModel:env.AI&&typeof env.AI.run==="function"&&env.OPENROUTER_API_KEY?"google/gemma-4-31b-it:free":null,configured:Boolean((env.AI&&typeof env.AI.run==="function")||env.OPENROUTER_API_KEY),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
     if (url.pathname === "/api/decks" && request.method === "GET") {
       if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
       try{const limit=Math.min(50,Math.max(1,Number.parseInt(url.searchParams.get("limit")||"50",10)||50)),offset=Math.max(0,Number.parseInt(url.searchParams.get("offset")||"0",10)||0);const {results}=await env.DB.prepare("SELECT id, kind, title, level, topic, saved_at, json_extract(result,'$._format') AS format FROM decks ORDER BY saved_at DESC LIMIT ? OFFSET ?").bind(limit+1,offset).all();const rows=results||[],hasMore=rows.length>limit;if(hasMore)rows.pop();return json({ok:true,decks:rows,nextOffset:offset+rows.length,hasMore})}catch(e){return json({ok:false,error:"Không đọc được kho đề: "+(e instanceof Error?e.message:String(e))},500)}
