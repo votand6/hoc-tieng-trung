@@ -6,6 +6,8 @@ const CORS_HEADERS = {
 };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: CORS_HEADERS });
 const clean = (v, n = 500) => typeof v === "string" ? v.trim().slice(0, n) : "";
+const AI_MODEL = "@cf/zai-org/glm-4.7-flash";
+const WORKER_VERSION = "2026-12-21-cloudflare-only-v3";
 /* ---------------- Azure Neural TTS ---------------- */
 const TTS_VOICES = ["zh-TW-HsiaoChenNeural", "zh-TW-YunJheNeural"];
 const xmlEsc = value => String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -210,7 +212,9 @@ function prepare(kind,body,words,lastErr="",fixedTargets=null){
  if(lastErr&&/thân phận|quan hệ|dữ kiện|căn cứ/i.test(lastErr))repair.push("SỬA LỖI CÂU HỎI THIẾU CĂN CỨ: chỉ hỏi điều có thông tin xác nhận rõ trong câu dẫn. Nếu không có dữ kiện về nghề nghiệp, thân phận, quan hệ hoặc tính cách, hãy đổi sang câu hỏi về chi tiết thực sự được nêu; không được tự suy đoán.");
   if(lastErr&&/kết hợp từ|lượng từ|không tự nhiên|yêu cầu làm bài rõ ràng/i.test(lastErr))repair.push("SỬA LỖI NGÔN NGỮ: rà soát toàn bộ câu tiếng Hoa liên quan; sửa kết hợp động từ-danh từ, lượng từ, cấu trúc 把 và cách diễn đạt theo tiếng Hoa Đài Loan. Không chỉ thay từ mục tiêu; viết lại cả câu nếu cần. Mỗi câu trắc nghiệm phải có câu hỏi rõ ràng bên ngoài lời thoại.");
  const block=["\n=== YÊU CẦU ĐA DẠNG VÀ TẬN DỤNG TỪ VỰNG ===",sceneBlock(body,low),avoidBlock(body),"Từ MỤC TIÊU ưu tiên phải dùng: "+(targets.map(fmtWord).join("; ")||"(không có)"),targetUse,"NGƯỠNG ĐỘ PHỦ: "+(targets.length?minimumCoverage+"/"+targets.length+" mục từ phải xuất hiện trong nội dung chính.":"không áp dụng vì không có từ mục tiêu."),"Kho từ làm phương án nhiễu: "+(pool.map(w=>w.word).join("、")||"(không có)"),plan,RULES,repair.join("\n"),lastErr?"LỖI LẦN TRƯỚC: "+lastErr+". Hãy sửa trong JSON hoàn chỉnh lần này.":""].filter(Boolean).join("\n");
- const prompt=fmt?header(body,words)+"\nDạng bài: "+fmt.label+". "+fmt.spec+"\nCó CHÍNH XÁC "+count+" câu; answer là chỉ số 0-3. JSON: "+SHAPES[kind]+block:makePromptLegacy(kind,body,words)+block;
+ const promptWords=[...new Map([...targets,...pool].map(word=>[word.word,word])).values()];
+ // Không gửi lại 80 từ cho từng audio; chỉ gửi từ mục tiêu và nhóm từ nhiễu được chọn cho lượt này.
+ const prompt=fmt?header(body,promptWords)+"\nDạng bài: "+fmt.label+". "+fmt.spec+"\nCó CHÍNH XÁC "+count+" câu; answer là chỉ số 0-3. JSON: "+SHAPES[kind]+block:makePromptLegacy(kind,body,promptWords)+block;
  return {prompt,fmt,fmtId,targets,count};
 }
 function toIndex(answer,options){
@@ -282,38 +286,24 @@ function localIssue(kind,q,lang){
  return "";
 }
 // Lượt 2: để model giải lại từng câu mà KHÔNG thấy đáp án; lệch đáp án hoặc báo mơ hồ thì câu đó bị loại.
-async function verifyUnits(env,units){
- const verdict=new Map(),letters="ABCD";
- for(let start=0;start<units.length;start+=8){
-  const group=units.slice(start,start+8);
-  // Gom ngữ cảnh trùng nhau (ví dụ nhiều câu hỏi cùng một đoạn đọc) để không lặp lại cả đoạn cho từng câu.
-  const contexts=[],contextId=new Map();
-  group.forEach(u=>{if(u.context&&!contextId.has(u.context)){contextId.set(u.context,contexts.length);contexts.push(u.context)}});
-  const head=contexts.map((c,i)=>"=== Ngữ cảnh "+(i+1)+" ===\n"+c).join("\n\n");
-  const body=(head?head+"\n\n":"")+group.map((u,i)=>"[#"+(i+1)+"]"+(u.context?" (dùng Ngữ cảnh "+(contextId.get(u.context)+1)+")":"")+"\nCâu hỏi: "+u.q.question+"\n"+u.q.options.map((o,j)=>letters[j]+". "+o).join("\n")).join("\n\n");
-  const prompt="Hãy GIẢI ĐỀ trắc nghiệm tiếng Hoa Đài Loan dưới đây như một thí sinh cẩn thận. Với mỗi câu, chỉ dựa vào ngữ cảnh và câu hỏi: viết reason (1 câu ngắn nêu bằng chứng) rồi chọn choice là A/B/C/D. Nếu có từ 2 đáp án cùng đúng, không đáp án nào đúng, hoặc thiếu dữ kiện để kết luận thì đặt ok=false; ngược lại ok=true.\nTrả JSON: {\"results\":[{\"n\":1,\"reason\":\"...\",\"choice\":\"A\",\"ok\":true}]} với đủ "+group.length+" câu.\n\n"+body;
-  try{
-   const out=await callCloudflareAI(env,prompt,null,{system:"Bạn là giáo viên tiếng Hoa Đài Loan chấm và giải đề trắc nghiệm. Chỉ trả về một JSON object hợp lệ, không Markdown.",temperature:0,provider:"cloudflare"});
-   (Array.isArray(out?.results)?out.results:[]).forEach(r=>{const u=group[Number(r?.n)-1];if(u)verdict.set(u.q,{choice:String(r.choice||"").trim().toUpperCase().charAt(0),ok:r.ok!==false,reason:clean(String(r.reason||""),160)})});
-  }catch(error){console.warn("[verify] bỏ qua lượt kiểm tra chéo:",error instanceof Error?error.message:String(error))}
- }
- return verdict;
-}
-// salvage=true (quiz): loại câu lỗi và để vòng lặp tạo bù. Ngược lại: ném lỗi để tạo lại, riêng lần thử cuối thì chấp nhận và ghi nhận số câu bị cờ.
-async function qualityGate(env,kind,result,{salvage=false,last=false}={}){
- const units=collectUnits(kind,result),verdict=await verifyUnits(env,units),problems=[];
+async function qualityGate(_env,kind,result,{salvage=false,last=false}={}){
+ const units=collectUnits(kind,result),problems=[];
+ // Chỉ kiểm tra cục bộ để không gọi model thêm lần nữa cho cùng một đề.
+ // checkResult đã kiểm tra cấu trúc, số câu, 4 lựa chọn, đáp án và độ phủ từ vựng.
  units.forEach((u,i)=>{
-  const reasons=[],local=localIssue(kind,u.q,u.lang),v=verdict.get(u.q);
-  if(local)reasons.push(local);
-  if(v){const key="ABCD"[u.q.answer];if(!v.ok)reasons.push("kiểm tra chéo: mơ hồ hoặc thiếu dữ kiện"+(v.reason?" ("+v.reason+")":""));else if(v.choice!==key)reasons.push("kiểm tra chéo chọn "+(v.choice||"?")+" nhưng đáp án ghi là "+key+(v.reason?" ("+v.reason+")":""))}
-  if(reasons.length)problems.push({q:u.q,n:i+1,reason:reasons.join("; ")});
+  const local=localIssue(kind,u.q,u.lang);
+  if(local)problems.push({q:u.q,n:i+1,reason:local});
  });
- const stat={verified:verdict.size,total:units.length,flagged:problems.length,dropped:0};
+ const stat={checked:units.length,total:units.length,flagged:problems.length,dropped:0};
  if(!problems.length)return stat;
- // Log để theo dõi tỷ lệ câu bị cờ trong Worker Logs và chỉnh prompt verify nếu quá gắt.
  console.warn("[quality] flagged",JSON.stringify({kind,flagged:problems.length,total:units.length,items:problems.map(p=>({n:p.n,reason:p.reason}))}));
- if(salvage){const bad=new Set(problems.map(p=>p.q));result.questions=result.questions.filter(q=>!bad.has(q));stat.dropped=bad.size;return stat}
- if(!last)throw new Error("Kiểm tra chéo phát hiện câu có vấn đề: "+problems.map(p=>"câu "+p.n+" 「"+clean(String(p.q.question||""),60)+"」 – "+p.reason).join(" | ")+". Hãy tạo lại toàn bộ JSON và tránh đúng các lỗi này.");
+ if(salvage){
+  const bad=new Set(problems.map(p=>p.q)),before=result.questions.length;
+  result.questions=result.questions.filter(q=>!bad.has(q));
+  stat.dropped=before-result.questions.length;
+  return stat;
+ }
+ if(!last)throw new Error("Kiểm tra cục bộ phát hiện câu có vấn đề: "+problems.map(p=>"câu "+p.n+" 「"+clean(String(p.q.question||""),60)+"」 – "+p.reason).join(" | ")+". Hãy tạo lại toàn bộ JSON và tránh đúng các lỗi này.");
  return stat;
 }
 
@@ -408,115 +398,46 @@ function makePromptLegacy(kind, body, words) {
 }
 async function callCloudflareAI(env, prompt, providerTrace, opts = {}) {
   const systemPrompt = opts.system || "Bạn là trợ lý tạo học liệu TOCFL bằng tiếng Hoa Đài Loan. BẮT BUỘC sử dụng 繁體中文（臺灣正體字） trong toàn bộ nội dung tiếng Hoa; tuyệt đối không dùng 简体字. Ưu tiên từ vựng, chính tả, dấu câu và cách diễn đạt tự nhiên tại Đài Loan. Chỉ trả về một JSON object hợp lệ, không Markdown, không giải thích bên ngoài JSON.";
-  const model = "@cf/zai-org/glm-4.7-flash";
-  const openRouterModel = "openrouter/free";
-  const hasCloudflare = Boolean(env.AI && typeof env.AI.run === "function");
-  const hasOpenRouter = Boolean(env.OPENROUTER_API_KEY);
-  let output;
-
-  const runOpenRouterFallback = async (reason) => {
-    if (!hasOpenRouter) {
-      const error = new Error("Cloudflare Workers AI gặp lỗi" + (reason ? " (" + reason + ")" : "") + " và chưa cấu hình OPENROUTER_API_KEY để dự phòng.");
-      error.code = "AI_PROVIDER_UNAVAILABLE";
-      throw error;
-    }
-
-    let response;
-    try {
-      response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://votand6.github.io/hoc-tieng-trung/",
-          "X-Title": "Hoc Tieng Trung - TOCFL"
-        },
-        body: JSON.stringify({
-          model: openRouterModel,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: prompt }
-          ],
-          response_format: { type: "json_object" },
-          temperature: opts.temperature ?? 0.2,
-          max_tokens: 8192
-        })
-      });
-    } catch (networkError) {
-      const detail = networkError instanceof Error ? networkError.message : String(networkError);
-      const error = new Error("Cloudflare Workers AI gặp lỗi" + (reason ? " (" + reason + ")" : "") + "; OpenRouter dự phòng không kết nối được: " + detail.slice(0, 300));
-      error.code = "AI_PROVIDER_UNAVAILABLE";
-      throw error;
-    }
-
-    if (!response.ok) {
-      const detail = (await response.text()).slice(0, 350);
-      const error = new Error("Cloudflare Workers AI gặp lỗi" + (reason ? " (" + reason + ")" : "") + "; OpenRouter dự phòng HTTP " + response.status + ": " + detail);
-      error.status = response.status;
-      error.code = "AI_PROVIDER_UNAVAILABLE";
-      throw error;
-    }
-
-    try {
-      output = await response.json();
-    } catch (parseError) {
-      const detail = parseError instanceof Error ? parseError.message : String(parseError);
-      const error = new Error("OpenRouter dự phòng trả về dữ liệu không phải JSON hợp lệ: " + detail.slice(0, 250));
-      error.code = "AI_PROVIDER_INVALID_RESPONSE";
-      throw error;
-    }
-
-    if (output?.error || !output?.choices?.[0]?.message?.content) {
-      const detail = output?.error?.message || "không có nội dung trong choices[0].message.content";
-      const error = new Error("OpenRouter dự phòng không trả về nội dung hợp lệ: " + String(detail).slice(0, 300));
-      error.code = "AI_PROVIDER_INVALID_RESPONSE";
-      throw error;
-    }
-
-    if (providerTrace) providerTrace.add("OpenRouter/free (fallback)");
-  };
-
-  if (hasCloudflare) {
-    try {
-      output = await env.AI.run(model, {
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: prompt }
-        ],
-        response_format: { type: "json_object" },
-        chat_template_kwargs: { enable_thinking: false },
-        temperature: opts.temperature ?? 0.2,
-        max_completion_tokens: 8192
-      });
-
-      const cloudflareErrors = Array.isArray(output?.errors) ? output.errors : (output?.errors ? [output.errors] : []);
-      if (output == null || output?.success === false || output?.error || cloudflareErrors.length > 0) {
-        const detail = output?.error?.message || output?.error || cloudflareErrors.map(item => item?.message || JSON.stringify(item)).join("; ") || "Workers AI không trả về kết quả thành công";
-        throw new Error(String(detail));
-      }
-
-      if (providerTrace) providerTrace.add("Cloudflare Workers AI (primary)");
-    } catch (cloudflareError) {
-      const reason = cloudflareError instanceof Error ? cloudflareError.message : String(cloudflareError);
-      console.warn("[AI provider] Cloudflare Workers AI primary failed; trying OpenRouter fallback", reason);
-
-      if (hasOpenRouter) {
-        await runOpenRouterFallback(reason.slice(0, 300));
-      } else {
-        const error = new Error("Cloudflare Workers AI gặp lỗi: " + reason.slice(0, 350) + ". Chưa cấu hình OPENROUTER_API_KEY để dự phòng.");
-        error.code = "AI_PROVIDER_UNAVAILABLE";
-        throw error;
-      }
-    }
-  } else if (hasOpenRouter) {
-    await runOpenRouterFallback("chưa cấu hình Workers AI binding AI");
-  } else {
-    const error = new Error("Chưa cấu hình nhà cung cấp AI. Cần Workers AI binding tên AI hoặc secret OPENROUTER_API_KEY.");
+  if (!env.AI || typeof env.AI.run !== "function") {
+    const error = new Error("Worker chưa được gắn Cloudflare Workers AI binding tên AI. Kiểm tra Workers & Pages → Settings → Bindings.");
     error.code = "AI_PROVIDER_UNAVAILABLE";
+    error.status = 503;
     throw error;
   }
 
-  // Normalize response shapes returned by Workers AI / chat-completion models.
+  let output;
+  try {
+    output = await env.AI.run(AI_MODEL, {
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: prompt }
+      ],
+      response_format: { type: "json_object" },
+      chat_template_kwargs: { enable_thinking: false },
+      temperature: opts.temperature ?? 0.2,
+      max_completion_tokens: opts.max_completion_tokens ?? 8192
+    });
+
+    const cloudflareErrors = Array.isArray(output?.errors) ? output.errors : (output?.errors ? [output.errors] : []);
+    if (output == null || output?.success === false || output?.error || cloudflareErrors.length > 0) {
+      const detail = output?.error?.message || output?.error || cloudflareErrors.map(item => item?.message || JSON.stringify(item)).join("; ") || "Workers AI không trả về kết quả thành công";
+      throw new Error(String(detail));
+    }
+  } catch (cloudflareError) {
+    const detail = cloudflareError instanceof Error ? cloudflareError.message : String(cloudflareError);
+    const quotaError = /4006|3036|daily free allocation|10,000 neurons/i.test(detail);
+    const message = quotaError
+      ? "Cloudflare Workers AI từ chối yêu cầu do giới hạn Neurons (quota). Nếu trang Usage vẫn hiển thị 0/10,000, đây có thể là lỗi đồng bộ quota phía Cloudflare; Worker không thể tự đặt lại hạn mức. Hãy giữ mã lỗi/thời điểm và kiểm tra đúng tài khoản Cloudflare đang sở hữu binding AI. Chi tiết: "
+      : "Cloudflare Workers AI không xử lý được yêu cầu. Kiểm tra binding AI, model và Worker Logs. Chi tiết: ";
+    const error = new Error(message + detail.slice(0, 500));
+    error.code = "AI_PROVIDER_UNAVAILABLE";
+    error.status = quotaError ? 429 : (Number(cloudflareError?.status) >= 400 && Number(cloudflareError?.status) <= 599 ? Number(cloudflareError.status) : 502);
+    throw error;
+  }
+
+  if (providerTrace) providerTrace.add("Cloudflare Workers AI");
+
+  // Normalize response shapes returned by Workers AI.
   const contentText = (value) => {
     if (typeof value === "string") return value;
     if (Array.isArray(value)) {
@@ -567,8 +488,12 @@ async function callCloudflareAI(env, prompt, providerTrace, opts = {}) {
       ? "Các trường nhận được: " + Object.keys(output).join(", ")
       : "Kiểu dữ liệu nhận được: " + typeof output;
     console.warn("[AI JSON] Empty model text", { finishReason, shape });
-    if(/^(length|max_tokens|max_output_tokens|token_limit)$/i.test(String(finishReason))){const error=new Error("AI đã chạm giới hạn đầu ra trước khi hoàn tất JSON.");error.code="AI_OUTPUT_TRUNCATED";throw error;}
-    throw new Error("Workers AI đã phản hồi nhưng Worker không tìm thấy phần văn bản JSON. " + shape + ".");
+    if (/^(length|max_tokens|max_output_tokens|token_limit)$/i.test(String(finishReason))) {
+      const error = new Error("AI đã chạm giới hạn đầu ra trước khi hoàn tất JSON.");
+      error.code = "AI_OUTPUT_TRUNCATED";
+      throw error;
+    }
+    throw new Error("Cloudflare Workers AI đã phản hồi nhưng Worker không tìm thấy phần văn bản JSON. " + shape + ".");
   }
 
   // Extract the first complete JSON object, respecting braces inside quoted strings.
@@ -605,11 +530,11 @@ async function callCloudflareAI(env, prompt, providerTrace, opts = {}) {
       endsWith: text.slice(-120),
       parseError: fullError instanceof Error ? fullError.message : String(fullError)
     });
-    const hitOutputLimit=/^(length|max_tokens|max_output_tokens|token_limit)$/i.test(String(finishReason));
-    const incompleteObject=text.trimStart().startsWith("{")&&!objectText;
-    if(hitOutputLimit||incompleteObject){
-      const error=new Error("AI đã tạo nội dung quá dài và JSON chưa hoàn tất (kết thúc: "+finishReason+"). Worker sẽ tự chia nhỏ lượt tạo.");
-      error.code="AI_OUTPUT_TRUNCATED";
+    const hitOutputLimit = /^(length|max_tokens|max_output_tokens|token_limit)$/i.test(String(finishReason));
+    const incompleteObject = text.trimStart().startsWith("{") && !objectText;
+    if (hitOutputLimit || incompleteObject) {
+      const error = new Error("AI đã tạo nội dung quá dài và JSON chưa hoàn tất (kết thúc: " + finishReason + "). Worker sẽ tự chia nhỏ lượt tạo.");
+      error.code = "AI_OUTPUT_TRUNCATED";
       throw error;
     }
     throw new Error("AI trả về dữ liệu chưa phải JSON hoàn chỉnh (kết thúc: " + finishReason + "). Hãy thử tạo lại; nếu vẫn lỗi, kiểm tra Worker Logs.");
@@ -639,8 +564,10 @@ export default {
       return json({ok:true,byLevel:FORMAT_LEVELS,formats:Object.entries(FORMATS).map(([id,format])=>({id,kind:format.kind,label:format.label,count:format.count}))});
     if (url.pathname === "/api/tts" && request.method === "POST")
       return handleTTS(request, env);
-    if (url.pathname === "/api/health" && request.method === "GET")
-      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:"2026-12-21-cloudflare-primary-free-router-v2",provider:env.AI&&typeof env.AI.run==="function"?"Cloudflare Workers AI (primary)":env.OPENROUTER_API_KEY?"OpenRouter free router (only available)":"Chưa cấu hình",model:env.AI&&typeof env.AI.run==="function"?"@cf/zai-org/glm-4.7-flash":env.OPENROUTER_API_KEY?"openrouter/free":null,fallback:Boolean(env.AI&&typeof env.AI.run==="function"&&env.OPENROUTER_API_KEY),fallbackModel:env.AI&&typeof env.AI.run==="function"&&env.OPENROUTER_API_KEY?"openrouter/free":null,configured:Boolean((env.AI&&typeof env.AI.run==="function")||env.OPENROUTER_API_KEY),database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
+    if (url.pathname === "/api/health" && request.method === "GET") {
+      const aiConfigured = Boolean(env.AI && typeof env.AI.run === "function");
+      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:WORKER_VERSION,provider:"Cloudflare Workers AI",model:AI_MODEL,configured:aiConfigured,aiConfigured,fallback:false,database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
+    }
     if (url.pathname === "/api/decks" && request.method === "GET") {
       if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
       try{const limit=Math.min(50,Math.max(1,Number.parseInt(url.searchParams.get("limit")||"50",10)||50)),offset=Math.max(0,Number.parseInt(url.searchParams.get("offset")||"0",10)||0);const {results}=await env.DB.prepare("SELECT id, kind, title, level, topic, saved_at, json_extract(result,'$._format') AS format FROM decks ORDER BY saved_at DESC LIMIT ? OFFSET ?").bind(limit+1,offset).all();const rows=results||[],hasMore=rows.length>limit;if(hasMore)rows.pop();return json({ok:true,decks:rows,nextOffset:offset+rows.length,hasMore})}catch(e){return json({ok:false,error:"Không đọc được kho đề: "+(e instanceof Error?e.message:String(e))},500)}
@@ -667,7 +594,7 @@ export default {
       if (JSON.stringify(body).length > 24000) return json({error:"Yêu cầu quá lớn. Hãy giảm số từ hoặc ví dụ trong kho từ."},413);
       const words = normalizeWords(body.vocabulary);
       if (!words.length) return json({error:"Chưa nhận được từ vựng hợp lệ. Hãy chọn hoặc tải CSV trước."},400);
-      const aiProviders = new Set(), qstat = {verified:0,total:0,flagged:0,dropped:0};
+      const aiProviders = new Set(), qstat = {checked:0,total:0,flagged:0,dropped:0};
       const addStat = s => { if(!s)return; for(const k of Object.keys(qstat))qstat[k]+=s[k]||0; };
       // Sau lỗi COVERAGE chỉ giữ các từ đã dùng được; nếu không từ nào dùng được thì giữ nguyên danh sách cũ.
       const retryTargets = (error, fixed) => error?.code==="COVERAGE"&&error.usedWords?.length ? error.usedWords : fixed;
@@ -805,10 +732,10 @@ export default {
       result = finalize(kind,ctx,result);
       return json({ok:true,type:kind,result,meta:{
         inputWords:words.length,format:ctx.fmtId||null,coverage:ctx.coverage||"",
-        questionCount:result.questions?.length||result.items?.length,quality:{checked:qstat.verified,of:qstat.total,flagged:qstat.flagged,dropped:qstat.dropped,shortfall},provider:Array.from(aiProviders).join(" → ")||"Không xác định",model:[...(aiProviders.has("Cloudflare Workers AI (primary)")?["@cf/zai-org/glm-4.7-flash"]:[]),...(aiProviders.has("OpenRouter/free (fallback)")?["openrouter/free"]:[])].join(" + ")||"@cf/zai-org/glm-4.7-flash"
+        questionCount:result.questions?.length||result.items?.length,quality:{checked:qstat.checked,of:qstat.total,flagged:qstat.flagged,dropped:qstat.dropped,shortfall},provider:"Cloudflare Workers AI",model:AI_MODEL
       }});
     } catch(error) {
-      return json({error:error instanceof Error ? error.message : "Lỗi máy chủ không xác định."},error?.status||500);
+      return json({ok:false,error:error instanceof Error ? error.message : "Lỗi máy chủ không xác định.",code:error?.code||"AI_GENERATION_FAILED",provider:"Cloudflare Workers AI",model:AI_MODEL,workerVersion:WORKER_VERSION},error?.status||500);
     }
   }
 };
