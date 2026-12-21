@@ -194,7 +194,7 @@ Một số khóa lưu trữ chính:
 
 Backend nhận yêu cầu tạo bài và danh sách từ vựng được gửi từ trình duyệt. Không nhập thông tin cá nhân nhạy cảm vào phần hướng dẫn AI.
 
-Không đưa API key hoặc thông tin bí mật vào `index.html`, `style.css`, CSV hay repository công khai. Worker chỉ dùng binding Workers AI tên `AI`; không cần API key cho model và frontend không chứa khóa bí mật. `OPENROUTER_API_KEY` không còn được code sử dụng; nếu secret này từng được thêm vào Cloudflare Worker, có thể xóa trong Settings → Variables and Secrets.
+Không đưa API key hoặc thông tin bí mật vào `index.html`, `style.css`, CSV hay repository công khai. Worker chỉ dùng binding Workers AI tên `AI`; không cần API key cho model và frontend không chứa khóa bí mật. Nếu Worker còn secret API dự phòng cũ, có thể xóa tại Settings → Variables and Secrets.
 
 ## Kiểm tra mã nguồn
 
