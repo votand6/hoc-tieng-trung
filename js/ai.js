@@ -340,8 +340,23 @@ function saveAILesson(){
 async function checkWorker(){
  const base=aiWorkerBase();
  if(!base){R={kind:AI_KIND,err:'Chưa có URL backend.'};return rd()}
- WORKER_URL=DEFAULT_WORKER_URL;localStorage.setItem('cn_worker_url',DEFAULT_WORKER_URL);R={kind:AI_KIND,health:'Đang kiểm tra...'};rd();
- try{const r=await fetch(base+'/api/health');const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Health check thất bại.');R={kind:AI_KIND,health:['Workers AI: '+(d.configured?'đã cấu hình':'chưa cấu hình'),'D1: '+(d.database?'đã cấu hình':'chưa cấu hình'),'Neural TTS: '+(d.tts?'đã khai báo đủ biến':'chưa đủ biến'),'Audio cache: '+(d.audioCache?'đã gắn R2':'chưa gắn R2'),'Worker: '+(d.workerVersion||'chưa có mã phiên bản')].join(' · ')}}catch(e){R={kind:AI_KIND,health:'Không kết nối được Worker: '+e.message}}rd();
+ try{WORKER_URL=DEFAULT_WORKER_URL;localStorage.setItem('cn_worker_url',DEFAULT_WORKER_URL)}catch(e){}
+ R={kind:AI_KIND,health:'Đang kiểm tra...'};rd();
+ try{
+  const r=await fetch(base+'/api/health',{cache:'no-store'});
+  const d=await r.json();
+  if(!r.ok||!d.ok)throw new Error(d.error||'Health check thất bại.');
+  const aiReady=Boolean(d.aiConfigured??d.configured);
+  R={kind:AI_KIND,health:[
+   aiReady?'AI: '+(d.provider||'Cloudflare Workers AI')+' · '+(d.model||'model chưa rõ'):'AI: chưa gắn binding AI',
+   d.fallback===false?'Dự phòng: đã tắt':'Dự phòng: trạng thái không xác định',
+   'D1: '+(d.database?'đã cấu hình':'chưa cấu hình'),
+   'Neural TTS: '+(d.tts?'đã khai báo đủ biến':'chưa đủ biến'),
+   'Audio cache: '+(d.audioCache?'đã gắn R2':'chưa gắn R2'),
+   'Worker: '+(d.workerVersion||'chưa có mã phiên bản')
+  ].join(' · ')}
+ }catch(e){R={kind:AI_KIND,health:'Không kết nối được Worker: '+e.message}}
+ rd();
 }
 
 
