@@ -7,7 +7,7 @@ const CORS_HEADERS = {
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: CORS_HEADERS });
 const clean = (v, n = 500) => typeof v === "string" ? v.trim().slice(0, n) : "";
 const AI_MODEL = "@cf/zai-org/glm-4.7-flash";
-const WORKER_VERSION = "2026-12-21-cloudflare-only-v3";
+const WORKER_VERSION = "2026-12-21-cloudflare-rest-v4";
 /* ---------------- Azure Neural TTS ---------------- */
 const TTS_VOICES = ["zh-TW-HsiaoChenNeural", "zh-TW-YunJheNeural"];
 const xmlEsc = value => String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -395,18 +395,40 @@ function makePromptLegacy(kind, body, words) {
   if (kind === "quiz") return common + "\nTạo bộ câu hỏi ngôn ngữ độc lập theo các dạng thường gặp trong TOCFL cấp " + level + ": chọn từ/cụm từ phù hợp trong ngữ cảnh, hoàn thành hội thoại/câu, chọn câu dùng đúng ngữ pháp, chọn từ đồng nghĩa/trái nghĩa nếu phù hợp cấp độ, và hiểu cách dùng từ. Phân bố dạng câu đa dạng, không cần bài đọc. Mỗi câu phải có đúng 4 lựa chọn A-D, chỉ một đáp án đúng; các phương án nhiễu phải cùng loại từ/ngữ pháp và cùng cấp độ, không được dùng lựa chọn vô lý. Tránh lặp lại cùng một cấu trúc hỏi. JSON: {title,questions:[{question,translation,options:[4 lựa chọn],explanation,answerText,answer:0,targetWord}]} Có CHÍNH XÁC " + count + " câu; answer là chỉ số từ 0 đến 3.";
   return common + "\nTạo một MINI ĐỀ TỔNG HỢP theo phong cách TOCFL cấp " + level + ", tổng cộng CHÍNH XÁC 20 câu gồm 3 phần. PHẦN 1 NGHE: đúng 5 item trong listening.items; MỖI item có audioScript riêng (hội thoại 2 người, 3-4 lượt lời, hoặc thông báo ngắn), và CHỈ 1 question gắn với audio đó. Không dùng chung một audio cho nhiều câu. Các item phải có bối cảnh và mục tiêu nghe khác nhau (thời gian, địa điểm, người, hoạt động, lý do, số liệu). PHẦN 2 ĐỌC: đúng 5 item trong reading.items; MỖI item có một văn bản riêng (tin nhắn, thông báo, lịch, quảng cáo hoặc đoạn ngắn) và CHỈ 1 question gắn với văn bản đó. Không dùng một đoạn văn chung cho cả 5 câu. PHẦN 3 NGÔN NGỮ: đúng 10 câu độc lập trong languageQuestions, phân bố từ vựng và ngữ pháp đa dạng. Mọi câu đều có đúng 4 options và 1 đáp án đúng. Độ dài, từ vựng, ngữ pháp phải phù hợp cấp độ; với A1 ưu tiên câu ngắn và văn bản rõ. JSON: {title,listening:{items:[{audioScript:[{speaker,text,pinyin,translation}],fullText,question:{question,translation,options:[4 lựa chọn],explanation,answerText,answer:0}}],usedWords:[...]},reading:{items:[{text,pinyin,translation,question:{question,translation,options:[4 lựa chọn],explanation,answerText,answer:0}}],usedWords:[...]},languageQuestions:[{question,translation,options:[4 lựa chọn],explanation,answerText,answer:0,targetWord}],usedWords:[...],extraWords:[...]}.";
 }
+// Gọi Workers AI: ưu tiên Cloudflare REST API (CF_ACCOUNT_ID + CF_API_TOKEN), nếu không có thì dùng binding env.AI.
+async function runWorkersAI(env, payload) {
+  if (env.CF_ACCOUNT_ID && env.CF_API_TOKEN) {
+    const response = await fetch(
+      "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(String(env.CF_ACCOUNT_ID).trim()) + "/ai/run/" + AI_MODEL,
+      {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + String(env.CF_API_TOKEN).trim(), "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }
+    );
+    let data = null;
+    try { data = await response.json(); } catch {}
+    if (!response.ok || data?.success === false) {
+      const errors = Array.isArray(data?.errors) ? data.errors : [];
+      const detail = errors.map(e => (e?.code ? e.code + ": " : "") + (e?.message || JSON.stringify(e))).join("; ") || ("HTTP " + response.status);
+      const error = new Error(detail);
+      error.status = response.status;
+      throw error;
+    }
+    return data; // kết quả nằm ở data.result; getText() bên dưới đã xử lý
+  }
+  if (env.AI && typeof env.AI.run === "function") return env.AI.run(AI_MODEL, payload);
+  const error = new Error("Chưa cấu hình CF_ACCOUNT_ID + CF_API_TOKEN (hoặc binding AI).");
+  error.code = "AI_PROVIDER_UNAVAILABLE";
+  error.status = 503;
+  throw error;
+}
 async function callCloudflareAI(env, prompt, opts = {}) {
   const systemPrompt = opts.system || "Bạn là trợ lý tạo học liệu TOCFL bằng tiếng Hoa Đài Loan. BẮT BUỘC sử dụng 繁體中文（臺灣正體字） trong toàn bộ nội dung tiếng Hoa; tuyệt đối không dùng 简体字. Ưu tiên từ vựng, chính tả, dấu câu và cách diễn đạt tự nhiên tại Đài Loan. Chỉ trả về một JSON object hợp lệ, không Markdown, không giải thích bên ngoài JSON.";
-  if (!env.AI || typeof env.AI.run !== "function") {
-    const error = new Error("Worker chưa được gắn Cloudflare Workers AI binding tên AI. Kiểm tra Workers & Pages → Settings → Bindings.");
-    error.code = "AI_PROVIDER_UNAVAILABLE";
-    error.status = 503;
-    throw error;
-  }
 
   let output;
   try {
-    output = await env.AI.run(AI_MODEL, {
+    output = await runWorkersAI(env, {
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: prompt }
@@ -426,8 +448,8 @@ async function callCloudflareAI(env, prompt, opts = {}) {
     const detail = cloudflareError instanceof Error ? cloudflareError.message : String(cloudflareError);
     const quotaError = /4006|3036|daily free allocation|10,000 neurons/i.test(detail);
     const message = quotaError
-      ? "Cloudflare Workers AI từ chối yêu cầu do giới hạn Neurons (quota). Nếu trang Usage vẫn hiển thị 0/10,000, đây có thể là lỗi đồng bộ quota phía Cloudflare; Worker không thể tự đặt lại hạn mức. Hãy giữ mã lỗi/thời điểm và kiểm tra đúng tài khoản Cloudflare đang sở hữu binding AI. Chi tiết: "
-      : "Cloudflare Workers AI không xử lý được yêu cầu. Kiểm tra binding AI, model và Worker Logs. Chi tiết: ";
+      ? "Cloudflare Workers AI từ chối yêu cầu do giới hạn Neurons (quota). Hãy kiểm tra Usage của đúng tài khoản Cloudflare có CF_ACCOUNT_ID đang dùng (hoặc tài khoản sở hữu binding AI). Chi tiết: "
+      : "Cloudflare Workers AI không xử lý được yêu cầu. Kiểm tra CF_ACCOUNT_ID, CF_API_TOKEN (quyền Workers AI), model và Worker Logs. Chi tiết: ";
     const error = new Error(message + detail.slice(0, 500));
     error.code = "AI_PROVIDER_UNAVAILABLE";
     error.status = quotaError ? 429 : (Number(cloudflareError?.status) >= 400 && Number(cloudflareError?.status) <= 599 ? Number(cloudflareError.status) : 502);
@@ -479,7 +501,7 @@ async function callCloudflareAI(env, prompt, opts = {}) {
   const fence = String.fromCharCode(96).repeat(3);
   if (text.startsWith(fence)) text = text.slice(3).replace(/^json/i, "").trimStart();
   if (text.endsWith(fence)) text = text.slice(0, -3).trimEnd();
-  const finishReason = output?.choices?.[0]?.finish_reason || output?.finish_reason || "unknown";
+  const finishReason = output?.choices?.[0]?.finish_reason || output?.result?.choices?.[0]?.finish_reason || output?.finish_reason || "unknown";
   if (!text) {
     const shape = output && typeof output === "object"
       ? "Các trường nhận được: " + Object.keys(output).join(", ")
@@ -562,8 +584,9 @@ export default {
     if (url.pathname === "/api/tts" && request.method === "POST")
       return handleTTS(request, env);
     if (url.pathname === "/api/health" && request.method === "GET") {
-      const aiConfigured = Boolean(env.AI && typeof env.AI.run === "function");
-      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:WORKER_VERSION,provider:"Cloudflare Workers AI",model:AI_MODEL,configured:aiConfigured,aiConfigured,fallback:false,database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
+      const restConfigured = Boolean(env.CF_ACCOUNT_ID && env.CF_API_TOKEN);
+      const aiConfigured = restConfigured || Boolean(env.AI && typeof env.AI.run === "function");
+      return json({ok:true,service:"hoc-tieng-trung-ai",workerVersion:WORKER_VERSION,provider:"Cloudflare Workers AI",access:restConfigured?"REST API":"binding AI",model:AI_MODEL,configured:aiConfigured,aiConfigured,fallback:false,database:Boolean(env.DB),tts:Boolean(env.AZURE_TTS_KEY&&env.AZURE_TTS_REGION&&env.ALLOWED_ORIGIN),audioCache:Boolean(env.AUDIO)});
     }
     if (url.pathname === "/api/decks" && request.method === "GET") {
       if(!env.DB)return json({ok:false,error:"Chưa cấu hình D1 binding DB."},500);
