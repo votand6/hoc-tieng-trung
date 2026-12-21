@@ -259,17 +259,16 @@ function coverageTextOf(kind,fmtId,result){
  if(kind==="quiz")return (Array.isArray(result.questions)?result.questions:[]).map(qText).join(" ");
  return JSON.stringify(result);
 }
-const lineText=a=>(Array.isArray(a)?a:[]).map(line=>(line?.speaker?line.speaker+"：":"")+String(line?.text||"")).join("\n");
 function collectUnits(kind,result){
- const units=[],add=(q,context,lang)=>{if(q&&typeof q==="object"&&Array.isArray(q.options))units.push({q,context:context||"",lang:Boolean(lang)})};
+ const units=[],add=(q,lang=false)=>{if(q&&typeof q==="object"&&Array.isArray(q.options))units.push({q,lang:Boolean(lang)})};
  if(kind==="exam"){
-  (result.listening?.items||[]).forEach(item=>add(item?.question,lineText(item?.audioScript)));
-  (result.reading?.items||[]).forEach(item=>add(item?.question,String(item?.text||"")));
-  (result.languageQuestions||[]).forEach(q=>add(q,"",true));
- }else if(kind==="listening"&&Array.isArray(result.items))result.items.forEach(item=>add(item?.question,lineText(item?.audioScript)));
- else if(kind==="listening")(result.questions||[]).forEach(q=>add(q,lineText(result.audioScript)));
- else if(kind==="reading")(result.questions||[]).forEach(q=>add(q,String(result.text||"")));
- else(result.questions||[]).forEach(q=>add(q,"",true));
+  (result.listening?.items||[]).forEach(item=>add(item?.question));
+  (result.reading?.items||[]).forEach(item=>add(item?.question));
+  (result.languageQuestions||[]).forEach(q=>add(q,true));
+ }else if(kind==="listening"&&Array.isArray(result.items))result.items.forEach(item=>add(item?.question));
+ else if(kind==="listening")(result.questions||[]).forEach(q=>add(q));
+ else if(kind==="reading")(result.questions||[]).forEach(q=>add(q));
+ else(result.questions||[]).forEach(q=>add(q,true));
  return units;
 }
 // lang=true: câu ngôn ngữ độc lập (quiz hoặc languageQuestions của exam) → áp dụng thêm kiểm tra khung câu hỏi/đáp án.
@@ -396,7 +395,7 @@ function makePromptLegacy(kind, body, words) {
   if (kind === "quiz") return common + "\nTạo bộ câu hỏi ngôn ngữ độc lập theo các dạng thường gặp trong TOCFL cấp " + level + ": chọn từ/cụm từ phù hợp trong ngữ cảnh, hoàn thành hội thoại/câu, chọn câu dùng đúng ngữ pháp, chọn từ đồng nghĩa/trái nghĩa nếu phù hợp cấp độ, và hiểu cách dùng từ. Phân bố dạng câu đa dạng, không cần bài đọc. Mỗi câu phải có đúng 4 lựa chọn A-D, chỉ một đáp án đúng; các phương án nhiễu phải cùng loại từ/ngữ pháp và cùng cấp độ, không được dùng lựa chọn vô lý. Tránh lặp lại cùng một cấu trúc hỏi. JSON: {title,questions:[{question,translation,options:[4 lựa chọn],explanation,answerText,answer:0,targetWord}]} Có CHÍNH XÁC " + count + " câu; answer là chỉ số từ 0 đến 3.";
   return common + "\nTạo một MINI ĐỀ TỔNG HỢP theo phong cách TOCFL cấp " + level + ", tổng cộng CHÍNH XÁC 20 câu gồm 3 phần. PHẦN 1 NGHE: đúng 5 item trong listening.items; MỖI item có audioScript riêng (hội thoại 2 người, 3-4 lượt lời, hoặc thông báo ngắn), và CHỈ 1 question gắn với audio đó. Không dùng chung một audio cho nhiều câu. Các item phải có bối cảnh và mục tiêu nghe khác nhau (thời gian, địa điểm, người, hoạt động, lý do, số liệu). PHẦN 2 ĐỌC: đúng 5 item trong reading.items; MỖI item có một văn bản riêng (tin nhắn, thông báo, lịch, quảng cáo hoặc đoạn ngắn) và CHỈ 1 question gắn với văn bản đó. Không dùng một đoạn văn chung cho cả 5 câu. PHẦN 3 NGÔN NGỮ: đúng 10 câu độc lập trong languageQuestions, phân bố từ vựng và ngữ pháp đa dạng. Mọi câu đều có đúng 4 options và 1 đáp án đúng. Độ dài, từ vựng, ngữ pháp phải phù hợp cấp độ; với A1 ưu tiên câu ngắn và văn bản rõ. JSON: {title,listening:{items:[{audioScript:[{speaker,text,pinyin,translation}],fullText,question:{question,translation,options:[4 lựa chọn],explanation,answerText,answer:0}}],usedWords:[...]},reading:{items:[{text,pinyin,translation,question:{question,translation,options:[4 lựa chọn],explanation,answerText,answer:0}}],usedWords:[...]},languageQuestions:[{question,translation,options:[4 lựa chọn],explanation,answerText,answer:0,targetWord}],usedWords:[...],extraWords:[...]}.";
 }
-async function callCloudflareAI(env, prompt, providerTrace, opts = {}) {
+async function callCloudflareAI(env, prompt, opts = {}) {
   const systemPrompt = opts.system || "Bạn là trợ lý tạo học liệu TOCFL bằng tiếng Hoa Đài Loan. BẮT BUỘC sử dụng 繁體中文（臺灣正體字） trong toàn bộ nội dung tiếng Hoa; tuyệt đối không dùng 简体字. Ưu tiên từ vựng, chính tả, dấu câu và cách diễn đạt tự nhiên tại Đài Loan. Chỉ trả về một JSON object hợp lệ, không Markdown, không giải thích bên ngoài JSON.";
   if (!env.AI || typeof env.AI.run !== "function") {
     const error = new Error("Worker chưa được gắn Cloudflare Workers AI binding tên AI. Kiểm tra Workers & Pages → Settings → Bindings.");
@@ -434,8 +433,6 @@ async function callCloudflareAI(env, prompt, providerTrace, opts = {}) {
     error.status = quotaError ? 429 : (Number(cloudflareError?.status) >= 400 && Number(cloudflareError?.status) <= 599 ? Number(cloudflareError.status) : 502);
     throw error;
   }
-
-  if (providerTrace) providerTrace.add("Cloudflare Workers AI");
 
   // Normalize response shapes returned by Workers AI.
   const contentText = (value) => {
@@ -594,7 +591,7 @@ export default {
       if (JSON.stringify(body).length > 24000) return json({error:"Yêu cầu quá lớn. Hãy giảm số từ hoặc ví dụ trong kho từ."},413);
       const words = normalizeWords(body.vocabulary);
       if (!words.length) return json({error:"Chưa nhận được từ vựng hợp lệ. Hãy chọn hoặc tải CSV trước."},400);
-      const aiProviders = new Set(), qstat = {checked:0,total:0,flagged:0,dropped:0};
+      const qstat = {checked:0,total:0,flagged:0,dropped:0};
       const addStat = s => { if(!s)return; for(const k of Object.keys(qstat))qstat[k]+=s[k]||0; };
       // Sau lỗi COVERAGE chỉ giữ các từ đã dùng được; nếu không từ nào dùng được thì giữ nguyên danh sách cũ.
       const retryTargets = (error, fixed) => error?.code==="COVERAGE"&&error.usedWords?.length ? error.usedWords : fixed;
@@ -616,7 +613,7 @@ export default {
               itemCtx = prepare(kind,itemBody,words,lastItemError,fixedTargets);
               if(!fixedTargets)fixedTargets=itemCtx.targets;
               itemCtx.soft = attempt===2;
-              itemResult = await callCloudflareAI(env,itemCtx.prompt,aiProviders);
+              itemResult = await callCloudflareAI(env,itemCtx.prompt);
               checkResult(kind,itemCtx,itemResult);
               addStat(await qualityGate(env,kind,itemResult,{last:attempt===2}));
               succeeded = true;
@@ -666,7 +663,7 @@ export default {
               batchCtx = prepare(kind,batchBody,words,batchError,fixedTargets);
               if(!fixedTargets)fixedTargets=batchCtx.targets;
               batchCtx.soft = attempt===2;
-              batchResult = await callCloudflareAI(env,batchCtx.prompt,aiProviders);
+              batchResult = await callCloudflareAI(env,batchCtx.prompt);
               checkResult(kind,batchCtx,batchResult);
               addStat(await qualityGate(env,kind,batchResult,{salvage:true}));
               batchError = "";
@@ -716,7 +713,7 @@ export default {
             ctx = prepare(kind,body,words,lastError,fixedTargets);
             if(!fixedTargets)fixedTargets=ctx.targets;
             ctx.soft = attempt===2;
-            result = await callCloudflareAI(env,ctx.prompt,aiProviders);
+            result = await callCloudflareAI(env,ctx.prompt);
             checkResult(kind,ctx,result);
             addStat(await qualityGate(env,kind,result,{last:attempt===2}));
             lastError = "";
