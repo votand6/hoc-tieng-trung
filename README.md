@@ -118,22 +118,22 @@ Trên màn hình nhỏ, các góc nghiêng được tắt và băng dính đư�
 
 ## AI backend
 
-AI Studio cần một Cloudflare Worker riêng. Frontend gọi Worker qua URL được lưu trong trình duyệt. Backend hiện dùng **Cloudflare Workers AI** với binding `AI` và model `@cf/zai-org/glm-4.7-flash`.
+AI Studio dùng Cloudflare Worker cố định tại `https://raspy-grass-d0ee.votand6.workers.dev`. Frontend tự gắn URL này (ô URL chỉ đọc, không lấy URL tùy ý từ trình duyệt). Backend chỉ dùng **Cloudflare Workers AI** qua binding `AI`, model `@cf/zai-org/glm-4.7-flash`; không có API dự phòng.
 
 ### Triển khai
 1. Tạo hoặc mở Cloudflare Worker.
 2. Triển khai nội dung `worker.js`.
 3. Trong Worker Settings → Bindings, thêm Workers AI binding tên chính xác là `AI`.
 4. Deploy lại Worker.
-5. Mở AI học tập trong ứng dụng, nhập URL Worker và chọn **Kiểm tra kết nối**.
+5. Mở AI học tập trong ứng dụng. URL Worker đã được điền cố định; chọn **Kiểm tra kết nối**.
 
 Kiểm tra trực tiếp bằng:
 
 ```text
-GET https://TEN-WORKER.workers.dev/api/health
+GET https://raspy-grass-d0ee.votand6.workers.dev/api/health
 ```
 
-Phản hồi thành công cần có `ok: true` và `configured: true`.
+Phản hồi thành công cần có `ok: true`, `configured: true`, `provider: "Cloudflare Workers AI"` và `fallback: false`.
 
 ### Endpoint
 
@@ -156,7 +156,7 @@ Worker nhận cấp độ, chủ đề, hướng dẫn và danh sách từ vựn
 | `B1` | `Level 3` |
 | `B2` | `Level 4` |
 
-Số câu mặc định ở Worker: bài đọc 5, bài nghe 5, trắc nghiệm 10 và đề tổng hợp 20 (5 nghe, 5 đọc, 10 ngôn ngữ). Đây là cấu trúc luyện tập do ứng dụng yêu cầu, không phải cấu trúc bảo đảm giống đề thi chính thức.
+Thiết lập mặc định trên giao diện: bài đọc 5 câu (dạng cụ thể có thể quy định số câu riêng), bài nghe 7 audio/7 câu (có thể chọn 1, 3, 5, 7 hoặc 10), trắc nghiệm 10 câu và đề tổng hợp 20 câu (5 nghe, 5 đọc, 10 ngôn ngữ). Gọi trực tiếp endpoint nghe mà không gửi `questionCount` thì Worker tạo 1 audio. Đây là cấu trúc luyện tập của ứng dụng, không phải đề thi chính thức.
 
 Xem [AI_BACKEND_SETUP.md](./AI_BACKEND_SETUP.md) để biết thêm ví dụ request/response và hướng dẫn triển khai.
 
@@ -194,7 +194,7 @@ Một số khóa lưu trữ chính:
 
 Backend nhận yêu cầu tạo bài và danh sách từ vựng được gửi từ trình duyệt. Không nhập thông tin cá nhân nhạy cảm vào phần hướng dẫn AI.
 
-Không đưa API key hoặc thông tin bí mật vào `index.html`, `style.css`, CSV hay repository công khai. Worker hiện dùng binding Workers AI, không cần nhúng Gemini API key vào frontend.
+Không đưa API key hoặc thông tin bí mật vào `index.html`, `style.css`, CSV hay repository công khai. Worker chỉ dùng binding Workers AI tên `AI`; không cần API key cho model và frontend không chứa khóa bí mật. `OPENROUTER_API_KEY` không còn được code sử dụng; nếu secret này từng được thêm vào Cloudflare Worker, có thể xóa trong Settings → Variables and Secrets.
 
 ## Kiểm tra mã nguồn
 
